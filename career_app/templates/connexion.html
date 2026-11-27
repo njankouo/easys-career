@@ -1,0 +1,624 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Connexion — EasyCareer</title>
+  <meta name="theme-color" content="#123F47">
+  <link rel="icon" href="{% static 'img/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/easycareer.css' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --a: #123F47; --a2: #1E5560; --as: #DCEAE9; --hl: #F0D9B5; --ink: #123F47; }
+    .couleur { background: var(--a); }
+    .lumiere { background:
+      radial-gradient(60% 60% at 80% 20%, color-mix(in srgb, var(--hl) 30%, transparent), transparent 70%),
+      radial-gradient(60% 70% at 0% 100%, color-mix(in srgb, var(--a2) 95%, transparent), transparent 70%); }
+    .etape { display: none; }
+    .etape.active { display: block; animation: arrivee .45s cubic-bezier(.22,.61,.36,1); }
+    @keyframes arrivee { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+    .case { caret-color: var(--a); }
+    .case:focus { border-color: var(--a); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 14%, transparent); }
+    .case.remplie { border-color: color-mix(in srgb, var(--a) 45%, #E7E3DC); background: #fff; }
+    .erreur .case { border-color: #C2553F; animation: secoue .35s ease; }
+    @keyframes secoue { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+    .tourne { animation: tourne .8s linear infinite; }
+    @keyframes tourne { to { transform: rotate(360deg); } }
+    .coche path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tracer .5s ease forwards .1s; }
+    @keyframes tracer { to { stroke-dashoffset: 0; } }
+    .flotte { animation: flotte 7s ease-in-out infinite alternate; }
+    @keyframes flotte { to { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
+    :focus-visible { outline: 2px solid var(--a); outline-offset: 3px; border-radius: 12px; }
+    .couleur :focus-visible { outline-color: var(--hl); }
+    @media (prefers-reduced-motion: reduce) {
+      .etape.active, .erreur .case, .flotte, .tourne { animation: none; }
+      .coche path { animation: none; stroke-dashoffset: 0; }
+    }
+    /* ===== Ajouts ===== */
+    /* Carte de notification du panneau gauche, liée aux étapes */
+    .notif { transition: transform .6s cubic-bezier(.22,.61,.36,1), box-shadow .6s ease; }
+    .notif.envoye { transform: translateY(-6px) scale(1.02); }
+    .notif .etat { display: none; }
+    .notif[data-etat="email"] .etat-email, .notif[data-etat="code"] .etat-code, .notif[data-etat="ok"] .etat-ok { display: block; animation: arrivee .45s cubic-bezier(.22,.61,.36,1); }
+    .notif[data-etat="ok"] .etat-ok { display: flex; animation: arrivee .45s cubic-bezier(.22,.61,.36,1); }
+    .point-code { width: 10px; height: 10px; border-radius: 99px; background: #E7E3DC; transition: background-color .3s ease, transform .3s ease; }
+    .notif[data-etat="code"] .point-code { background: var(--a); animation: pointe .5s cubic-bezier(.22,.61,.36,1) both; animation-delay: calc(var(--i) * 70ms); }
+    @keyframes pointe { from { transform: scale(0); } to { transform: none; } }
+    .onde-notif::after { content: ""; position: absolute; inset: -4px; border-radius: 14px; border: 2px solid var(--hl); opacity: 0; }
+    .notif[data-etat="code"] .onde-notif::after { animation: onde 1.6s ease-out .2s 2; }
+    @keyframes onde { 0% { opacity: .8; transform: scale(.9); } 100% { opacity: 0; transform: scale(1.4); } }
+    #anneau-validite { transition: stroke-dashoffset 1s linear; }
+    /* Phrase du panneau qui suit l'étape */
+    .phrase-etape { display: inline-block; transition: opacity .35s ease, transform .45s cubic-bezier(.22,.61,.36,1); }
+    .phrase-etape.change { opacity: 0; transform: translateY(10px); }
+    /* Indicateur d'étapes */
+    .libelle-pas { transition: color .3s ease; }
+    /* Suggestion d'adresse */
+    #suggestion-email button { color: var(--a); }
+    /* Messagerie correspondant à l'adresse */
+    .compte-inconnu:not(.hidden) { animation: arrivee .45s cubic-bezier(.22,.61,.36,1); }
+    .messagerie-conseillee { background: var(--a) !important; color: #fff !important; border-color: var(--a) !important; }
+    /* ===== Ajouts : envie et finitions ===== */
+    /* Arrivée orchestrée du formulaire, une seule fois au chargement */
+    .entree > * { animation: monte .6s cubic-bezier(.22,.61,.36,1) both; animation-delay: calc(var(--n, 0) * 70ms + 80ms); }
+    @keyframes monte { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    /* Coche quand l'adresse est valide */
+    .coche-email { opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.22,.61,.36,1); }
+    #champ-email.valide .coche-email { opacity: 1; transform: none; }
+    /* Bouton principal : flèche qui avance, masquée pendant l'envoi */
+    #btn-email:hover .fleche { transform: translateX(3px); }
+    #btn-email:disabled .fleche { display: none; }
+    /* Case « se souvenir » */
+    .case-memo { appearance: none; width: 18px; height: 18px; flex-shrink: 0; border: 1.5px solid #C9CFCF; border-radius: 5px; background: #FFFDF9; cursor: pointer; transition: background-color .15s, border-color .15s; }
+    .case-memo:checked { background: var(--a) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5'/%3E%3C/svg%3E") center / 14px no-repeat; border-color: var(--a); }
+    /* Relief : la composition suit doucement la souris */
+    .relief > * { transition: translate .6s cubic-bezier(.22,.61,.36,1); }
+    @media (prefers-reduced-motion: reduce) {
+      .entree > * { animation: none; }
+      .coche-email, .relief > * { transition: none; }
+      .notif, .phrase-etape, #anneau-validite { transition: none; }
+      .notif .etat, .notif[data-etat="code"] .point-code, .notif[data-etat="code"] .onde-notif::after { animation: none; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-creme font-sans text-encre antialiased">
+  <div class="grid min-h-screen lg:grid-cols-[1fr,1.05fr]">
+
+    <!-- ================= Panneau de gauche (ordinateur) ================= -->
+    <aside class="couleur relative hidden overflow-hidden text-white lg:block" aria-hidden="true">
+      <div class="lumiere pointer-events-none absolute inset-0"></div>
+      <div class="relative flex h-full flex-col justify-between p-10 xl:p-14">
+        <a href="/" class="flex items-center gap-2.5" tabindex="-1">
+          <svg class="h-9 w-9" viewBox="0 0 64 64"><rect x="8" y="4" width="48" height="56" rx="12" fill="#FFFDF9"/><rect x="17" y="13" width="30" height="38" rx="3" style="fill:var(--hl)"/><path d="M35.5 24 H42.5 M35.5 30 H42.5 M35.5 36 H40" stroke-width="2.6" stroke-linecap="round" style="stroke:var(--a)"/><path d="M17 13 L31 18 V46 L17 51 Z" stroke-width="2" stroke-linejoin="round" style="fill:var(--a);stroke:var(--a)"/><circle cx="27.6" cy="32.5" r="1.7" style="fill:var(--hl)"/></svg>
+          <span class="font-titre text-lg font-semibold tracking-tight">EasyCareer</span>
+        </a>
+
+        <!-- Composition : CV + lettre -->
+        <div class="relative mx-auto h-[380px] w-full max-w-[440px]">
+          <div class="flotte absolute right-0 top-0 w-[58%] rounded-lg bg-papier p-4 text-[6px] leading-[1.6] text-gris shadow-feuille" style="--r:3deg;transform:rotate(3deg)">
+            <p class="font-titre text-[9px] font-semibold text-encre">Aïcha Ngo Bassa</p>
+            <p class="mt-4 text-[7px] font-semibold" style="color:var(--a)">Objet : candidature au poste de chargée MEAL</p>
+            <p class="mt-2 text-encre">Madame,</p>
+            <p class="mt-1.5">Votre programme s'appuie sur des données fiables : c'est précisément ce que je construis depuis six ans.</p>
+            <div class="mt-2 space-y-1"><div class="h-[3px] rounded bg-gris-trait"></div><div class="h-[3px] w-4/5 rounded bg-gris-trait"></div><div class="h-[3px] rounded bg-gris-trait"></div></div>
+          </div>
+          <div class="flotte absolute bottom-0 left-0 flex w-[64%] overflow-hidden rounded-lg bg-papier shadow-feuille" style="--r:-2deg;transform:rotate(-2deg);animation-delay:-3s">
+            <div class="w-[36%] p-3 text-[6px] leading-[1.6] text-white/85" style="background:var(--a2)">
+              <div class="mx-auto h-10 w-10 rounded-full" style="background:var(--hl)"></div>
+              <p class="mt-2 text-center font-titre text-[8px] font-semibold leading-tight text-white">Aïcha<br>Ngo Bassa</p>
+              <div class="mt-3 space-y-1"><div class="h-[2px] rounded bg-white/40"></div><div class="h-[2px] w-2/3 rounded bg-white/40"></div><div class="mt-2 h-[2px] rounded bg-white/25"></div><div class="h-[2px] w-3/4 rounded bg-white/25"></div></div>
+            </div>
+            <div class="flex-1 p-3 text-[6px] leading-[1.6]">
+              <p class="font-titre text-[10px] font-semibold leading-tight" style="color:var(--a)">Chargée de suivi-évaluation</p>
+              <div class="mt-2 space-y-1"><div class="h-[2px] rounded bg-gris-trait"></div><div class="h-[2px] w-5/6 rounded bg-gris-trait"></div></div>
+              <div class="mt-3 h-[2px] w-1/3 rounded" style="background:var(--a)"></div>
+              <div class="mt-1.5 space-y-1"><div class="h-[2px] rounded bg-gris-trait"></div><div class="h-[2px] rounded bg-gris-trait"></div><div class="h-[2px] w-4/6 rounded bg-gris-trait"></div></div>
+              <div class="mt-3 h-[2px] w-1/3 rounded" style="background:var(--a)"></div>
+              <div class="mt-1.5 space-y-1"><div class="h-[2px] rounded bg-gris-trait"></div><div class="h-[2px] w-3/4 rounded bg-gris-trait"></div></div>
+            </div>
+          </div>
+          <div id="notif" data-etat="email" class="notif absolute left-0 top-2 z-10 w-[64%] rounded-[18px] bg-papier p-3.5 text-encre shadow-feuille">
+            <div class="flex items-center gap-2.5">
+              <span class="onde-notif relative grid h-9 w-9 shrink-0 place-items-center rounded-[11px] text-white" style="background:var(--a)"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></span>
+              <div class="min-w-0 flex-1 text-[11px] leading-tight"><p class="flex items-center justify-between gap-2"><span class="font-semibold">EasyCareer</span><span id="notif-heure" class="text-gris-clair">maintenant</span></p><p class="mt-0.5 truncate text-gris">À : <span id="notif-a" class="text-encre">votre adresse e-mail</span></p></div>
+            </div>
+            <div class="etat etat-email mt-3 rounded-xl bg-creme px-3 py-2.5 text-[11.5px] text-gris">Votre code part dès que vous validez votre adresse.</div>
+            <div class="etat etat-code mt-3">
+              <p class="text-[12px] font-semibold">Votre code de connexion</p>
+              <div class="mt-2 flex items-center gap-1.5"><span class="point-code" style="--i:0"></span><span class="point-code" style="--i:1"></span><span class="point-code" style="--i:2"></span><span class="mx-1 h-px w-2 bg-gris-trait"></span><span class="point-code" style="--i:3"></span><span class="point-code" style="--i:4"></span><span class="point-code" style="--i:5"></span>
+                <span class="ml-auto flex items-center gap-1.5 text-[10.5px] text-gris"><svg class="h-4 w-4 -rotate-90" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#EFEAE1" stroke-width="2.5"/><circle id="anneau-validite" cx="10" cy="10" r="8" fill="none" stroke-width="2.5" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" style="stroke:var(--a)"/></svg><span id="notif-reste">10 min</span></span></div>
+            </div>
+            <div class="etat etat-ok mt-3 flex items-center gap-2 rounded-xl bg-[#E5F1EA] px-3 py-2.5 text-[12px] font-medium text-ok"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg>Connexion réussie</div>
+          </div>
+          <div class="absolute left-[40%] top-[38%] flex items-center gap-2.5 rounded-2xl bg-papier px-3.5 py-2.5 text-encre shadow-feuille">
+            <span class="grid h-8 w-8 place-items-center rounded-full bg-[#E5F1EA] text-ok"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span>
+            <span class="text-[12px] leading-tight"><span class="block font-semibold">Vos documents vous attendent</span><span class="text-gris">là où vous les avez laissés</span></span>
+          </div>
+        </div>
+
+        <div>
+          <p class="max-w-md font-titre text-[34px] font-medium leading-[1.06] tracking-[-0.025em] xl:text-[40px]">Un code, et vous voilà<br><span style="color:var(--hl)"><span id="phrase-etape" class="phrase-etape">dans votre espace.</span></span></p>
+          <ul class="mt-6 space-y-2.5 text-[15px] text-white/80">
+            <li class="flex items-center gap-3"><svg class="h-5 w-5 shrink-0" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="stroke:var(--hl)"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Aucun mot de passe à retenir</li>
+            <li class="flex items-center gap-3"><svg class="h-5 w-5 shrink-0" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="stroke:var(--hl)"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Un code valable 10 minutes, à usage unique</li>
+            <li class="flex items-center gap-3"><svg class="h-5 w-5 shrink-0" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="stroke:var(--hl)"><path d="M12 5v14M5 12h14"/></svg>Pas encore de compte ? Inscription en une minute</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= Formulaire ================= -->
+    <main class="flex min-h-screen flex-col px-5 py-6 sm:px-10">
+      <div class="flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2.5 lg:invisible" aria-label="EasyCareer, retour à l'accueil">
+          <svg class="h-8 w-8" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="4" width="48" height="56" rx="12" style="fill:var(--a)"/><rect x="17" y="13" width="30" height="38" rx="3" style="fill:var(--hl)"/><path d="M35.5 24 H42.5 M35.5 30 H42.5 M35.5 36 H40" stroke-width="2.6" stroke-linecap="round" style="stroke:var(--a)"/><path d="M17 13 L31 18 V46 L17 51 Z" fill="#FFFDF9" stroke="#FFFDF9" stroke-width="2" stroke-linejoin="round"/><circle cx="27.6" cy="32.5" r="1.7" style="fill:var(--a)"/></svg>
+          <span class="font-titre text-lg font-semibold tracking-tight">EasyCareer</span>
+        </a>
+        <div class="flex items-center gap-1">
+        <a href="{% url 'inscription' %}" class="lien-inscription-haut order-2 inline-flex whitespace-nowrap items-center gap-1.5 rounded-full border border-gris-trait bg-papier px-3.5 py-2 text-sm font-medium transition-colors hover:bg-white" style="color:var(--a)"><span class="sm:hidden">S'inscrire</span><span class="hidden sm:inline">Créer un compte</span></a>
+        <a href="/" class="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm text-gris transition-colors hover:bg-papier hover:text-encre">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg>
+          <span class="hidden sm:inline">Retour à l'accueil</span><span class="sm:hidden">Accueil</span>
+        </a>
+        </div>
+      </div>
+
+      <div class="mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center py-10">
+
+        <!-- Bandeau de marque, téléphone uniquement (le panneau de gauche y est masqué) -->
+        <div class="bandeau-mobile couleur relative mb-7 overflow-hidden rounded-[24px] p-5 text-white lg:hidden" aria-hidden="true">
+          <div class="lumiere pointer-events-none absolute inset-0"></div>
+          <div class="relative flex items-center gap-4">
+            <div class="relative h-[74px] w-[64px] shrink-0">
+              <div class="absolute right-0 top-0 h-[60px] w-[44px] rotate-[6deg] rounded-md bg-papier/90 p-1.5"><div class="h-[2px] w-3/4 rounded bg-gris-trait"></div><div class="mt-1 h-[2px] rounded bg-gris-trait"></div><div class="mt-1 h-[2px] w-2/3 rounded bg-gris-trait"></div></div>
+              <div class="absolute bottom-0 left-0 flex h-[60px] w-[46px] -rotate-[4deg] overflow-hidden rounded-md bg-papier shadow-feuille"><div class="w-[36%]" style="background:var(--a2)"><div class="mx-auto mt-1.5 h-3 w-3 rounded-full" style="background:var(--hl)"></div></div><div class="flex-1 p-1"><div class="h-[3px] rounded" style="background:var(--a)"></div><div class="mt-1 h-[2px] rounded bg-gris-trait"></div><div class="mt-1 h-[2px] w-3/4 rounded bg-gris-trait"></div></div></div>
+            </div>
+            <p class="font-titre text-[21px] font-medium leading-[1.1] tracking-[-0.02em]">Un code, et vous voilà<br><span style="color:var(--hl)">dans votre espace.</span></p>
+          </div>
+        </div>
+
+        <!-- Indicateur d'étapes -->
+        <div class="mb-8 flex items-center gap-2" aria-hidden="true">
+          <span id="pas-1" class="h-1.5 w-10 rounded-full transition-colors" style="background:var(--a)"></span>
+          <span id="pas-2" class="h-1.5 w-10 rounded-full bg-gris-trait transition-colors"></span>
+          <span id="libelle-pas" class="libelle-pas ml-2 text-[13px] text-gris">Étape 1 sur 2 · votre adresse</span>
+        </div>
+
+        <!-- ===== Étape 1 : adresse e-mail ===== -->
+        <section id="etape-email" class="etape active" aria-labelledby="titre-email">
+          <h1 id="titre-email" class="font-titre text-[34px] font-medium leading-[1.06] tracking-[-0.025em] sm:text-[40px]">Bon retour<br><span class="text-[#6B7678]">parmi nous.</span></h1>
+          <p class="mt-3 text-[16px] leading-relaxed text-gris">Entrez votre adresse e-mail : nous vous envoyons un code de connexion à 6 chiffres.</p>
+
+          <div id="adresse-memorisee" class="mt-8 hidden">
+            <button type="button" id="continuer-memo" class="group flex w-full items-center gap-3 rounded-2xl border-2 bg-white p-3 pr-4 text-left shadow-carte transition-colors" style="border-color:var(--a)">
+              <span id="memo-initiale" class="grid h-11 w-11 shrink-0 place-items-center rounded-full font-titre text-lg font-semibold text-white" style="background:var(--a)">A</span>
+              <span class="min-w-0 flex-1"><span class="block text-[15px] font-medium">Continuer avec cette adresse</span><span id="memo-email" class="block truncate text-[13.5px] text-gris"></span></span>
+              <svg class="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </button>
+            <div class="mt-5 flex items-center gap-3 text-[13px] text-gris"><span class="h-px flex-1 bg-gris-trait"></span>ou une autre adresse<span class="h-px flex-1 bg-gris-trait"></span></div>
+          </div>
+
+          <form id="form-email" class="mt-8" method="post" action="" novalidate>
+            {% csrf_token %}
+            <label for="email" class="text-sm font-medium">Adresse e-mail</label>
+            <div id="champ-email" class="mt-2 flex items-center gap-3 rounded-2xl border border-gris-trait bg-papier px-4 transition-shadow focus-within:border-[color:var(--a)] focus-within:shadow-[0_0_0_4px_color-mix(in_srgb,var(--a)_14%,transparent)]">
+              <svg class="h-5 w-5 shrink-0 text-gris" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg>
+              <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required placeholder="vous@exemple.cm" aria-describedby="erreur-email" class="w-full bg-transparent py-3.5 text-[16px] placeholder:text-gris-clair focus:outline-none">
+              <svg class="coche-email h-5 w-5 shrink-0 text-ok" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+            </div>
+            <p id="erreur-email" class="mt-2 hidden text-sm text-manque" role="alert"></p>
+            <p id="suggestion-email" class="mt-2 hidden text-sm text-gris" aria-live="polite"></p>
+            <div id="compte-inconnu" class="compte-inconnu mt-3 hidden rounded-2xl border p-4" role="alert" style="border-color:color-mix(in srgb,var(--a) 25%,#E7E3DC);background:#fff">
+              <div class="flex items-start gap-3">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg></span>
+                <div class="min-w-0 flex-1">
+                  <p class="font-medium">Aucun compte avec cette adresse</p>
+                  <p class="mt-0.5 text-[14px] leading-relaxed text-gris"><span id="inconnu-email" class="break-all font-medium text-encre"></span> n'est pas encore inscrite sur EasyCareer. Vérifiez l'orthographe, ou créez votre compte en une minute.</p>
+                  <div class="mt-3 flex flex-wrap items-center gap-2">
+                    <a id="lien-inscription-inconnu" href="{% url 'inscription' %}" data-base="{% url 'inscription' %}" class="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[14px] font-medium text-white" style="background:var(--a)">Créer mon compte avec cette adresse<svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
+                    <button type="button" id="corriger-inconnu" class="rounded-full px-3 py-2 text-[14px] font-medium text-gris hover:text-encre">Corriger l'adresse</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <label class="mt-3 flex cursor-pointer items-center gap-2.5 text-[14px] text-gris">
+              <input id="se-souvenir" type="checkbox" class="case-memo">
+              Se souvenir de mon adresse sur cet appareil
+            </label>
+
+            <button id="btn-email" type="submit" class="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[16px] font-medium text-white shadow-pose transition-opacity disabled:opacity-70" style="background:var(--a)">
+              <svg class="tourne hidden h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2.5"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+              <span>Recevoir mon code</span>
+              <svg class="fleche h-5 w-5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </button>
+          </form>
+
+          <p class="mt-6 flex items-start gap-2.5 rounded-2xl bg-papier p-4 text-[14px] leading-relaxed text-gris">
+            <svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+            <span>Aucun mot de passe à retenir : un code à 6 chiffres vous est envoyé à chaque connexion.</span>
+          </p>
+          <a href="{% url 'inscription' %}" class="lien-inscription group mt-3 flex items-center gap-4 rounded-2xl border border-gris-trait bg-papier p-4 transition-colors hover:bg-white">
+            <span class="relative grid h-11 w-11 shrink-0 place-items-center rounded-xl" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3.5"/><path d="M3.5 20a6.5 6.5 0 0 1 13 0M19 8v6M16 11h6"/></svg></span>
+            <span class="min-w-0 flex-1"><span class="block font-medium">Créer mon compte</span><span class="block text-[13.5px] text-gris">Votre CV commence à prendre forme dès l'inscription</span></span>
+            <svg class="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+          </a>
+        </section>
+
+        <!-- ===== Étape 2 : code reçu par e-mail ===== -->
+        <section id="etape-code" class="etape" aria-labelledby="titre-code">
+          <h1 id="titre-code" tabindex="-1" class="font-titre text-[34px] font-medium leading-[1.06] tracking-[-0.025em] focus:outline-none sm:text-[40px]">Vérifiez<br><span class="text-[#6B7678]">votre boîte mail.</span></h1>
+          <p class="mt-3 text-[16px] leading-relaxed text-gris">Nous avons envoyé un code à <span id="email-affiche" class="font-medium text-encre"></span>. <button type="button" id="modifier-email" class="font-medium underline underline-offset-4" style="color:var(--a)">Modifier</button></p>
+
+          <form id="form-code" class="mt-8" method="post" action="" novalidate>
+            {% csrf_token %}
+            <fieldset>
+              <legend class="text-sm font-medium">Code à 6 chiffres</legend>
+              <div id="cases" class="mt-2 flex justify-between gap-2" role="group">
+                <input class="case h-14 w-full min-w-0 rounded-2xl border border-gris-trait bg-papier text-center font-titre text-2xl font-semibold transition-shadow focus:outline-none sm:h-16" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="Chiffre 1">
+                <input class="case h-14 w-full min-w-0 rounded-2xl border border-gris-trait bg-papier text-center font-titre text-2xl font-semibold transition-shadow focus:outline-none sm:h-16" type="text" inputmode="numeric" maxlength="1" aria-label="Chiffre 2">
+                <input class="case h-14 w-full min-w-0 rounded-2xl border border-gris-trait bg-papier text-center font-titre text-2xl font-semibold transition-shadow focus:outline-none sm:h-16" type="text" inputmode="numeric" maxlength="1" aria-label="Chiffre 3">
+                <span class="hidden self-center text-gris-clair sm:block" aria-hidden="true">–</span>
+                <input class="case h-14 w-full min-w-0 rounded-2xl border border-gris-trait bg-papier text-center font-titre text-2xl font-semibold transition-shadow focus:outline-none sm:h-16" type="text" inputmode="numeric" maxlength="1" aria-label="Chiffre 4">
+                <input class="case h-14 w-full min-w-0 rounded-2xl border border-gris-trait bg-papier text-center font-titre text-2xl font-semibold transition-shadow focus:outline-none sm:h-16" type="text" inputmode="numeric" maxlength="1" aria-label="Chiffre 5">
+                <input class="case h-14 w-full min-w-0 rounded-2xl border border-gris-trait bg-papier text-center font-titre text-2xl font-semibold transition-shadow focus:outline-none sm:h-16" type="text" inputmode="numeric" maxlength="1" aria-label="Chiffre 6">
+              </div>
+              <input type="hidden" name="code" id="code">
+            </fieldset>
+            <p id="erreur-code" class="mt-2 hidden text-sm text-manque" role="alert"></p>
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+              <p id="validite-code" class="flex items-center gap-1.5 text-gris"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Code valable 10 minutes</span></p>
+              <button type="button" id="coller-code" class="hidden items-center gap-1.5 rounded-full border border-gris-trait bg-papier px-3 py-1.5 font-medium hover:bg-white"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1.5"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>Coller le code</button>
+            </div>
+            <p id="essais-restants" class="mt-2 hidden text-[13px] text-gris"></p>
+
+            <button id="btn-code" type="submit" class="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[16px] font-medium text-white shadow-pose transition-opacity disabled:opacity-60" style="background:var(--a)" disabled>
+              <svg class="tourne hidden h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2.5"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+              <span>Se connecter</span>
+            </button>
+          </form>
+
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <p class="text-gris" aria-live="polite"><span id="renvoi-attente">Renvoyer le code dans <span id="compte" class="font-medium text-encre">0:59</span></span><button type="button" id="renvoyer" class="hidden font-medium underline underline-offset-4" style="color:var(--a)">Renvoyer le code</button></p>
+            <div class="flex gap-2">
+              <a href="https://mail.google.com" target="_blank" rel="noopener" class="rounded-full border border-gris-trait bg-papier px-3 py-1.5 text-[13px] font-medium hover:bg-white">Ouvrir Gmail</a>
+              <a href="https://outlook.live.com" target="_blank" rel="noopener" class="rounded-full border border-gris-trait bg-papier px-3 py-1.5 text-[13px] font-medium hover:bg-white">Ouvrir Outlook</a>
+              <a id="lien-yahoo" href="https://mail.yahoo.com" target="_blank" rel="noopener" class="hidden rounded-full border border-gris-trait bg-papier px-3 py-1.5 text-[13px] font-medium hover:bg-white">Ouvrir Yahoo Mail</a>
+            </div>
+          </div>
+          <p class="mt-6 text-[13px] leading-relaxed text-gris">Rien reçu&nbsp;? Regardez dans les courriers indésirables. Le code reste valable 10 minutes.</p>
+        </section>
+
+        <!-- ===== Étape 3 : connecté ===== -->
+        <section id="etape-ok" class="etape text-center" aria-live="polite">
+          <span class="mx-auto grid h-20 w-20 place-items-center rounded-full" style="background:var(--as)">
+            <svg class="coche h-10 w-10" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><path pathLength="1" d="m5 12 4.5 4.5L19 7"/></svg>
+          </span>
+          <h1 class="mt-6 font-titre text-[32px] font-medium tracking-[-0.025em]">Vous êtes connecté.</h1>
+          <p class="mt-2 text-[16px] text-gris">Ouverture de votre espace…</p>
+        </section>
+      </div>
+
+      <p class="text-center text-[12px] leading-relaxed text-gris">En continuant, vous acceptez les <a href="#" class="underline underline-offset-2">conditions d'utilisation</a> et la <a href="#" class="underline underline-offset-2">politique de confidentialité</a> d'EasyCareer.</p>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      // Couleur choisie dans l'espace, si elle existe
+      const palettes = [
+        ['#123F47', '#1E5560', '#DCEAE9', '#F0D9B5'], ['#8E3A2A', '#A8503D', '#F5E1D9', '#FFD0B8'], ['#284F38', '#386A4C', '#DEE9DF', '#EDE3AE'],
+        ['#222B45', '#323E66', '#E1E4F0', '#E2BF74'], ['#46284B', '#5E3A64', '#EEDFEF', '#F6C9A0'], ['#1F2E5C', '#2E4280', '#DFE5F5', '#B9D3F2'],
+      ];
+      try {
+        const p = palettes[+localStorage.getItem('ec-couleur')];
+        if (p) ['--a', '--a2', '--as', '--hl'].forEach((k, i) => document.documentElement.style.setProperty(k, p[i]));
+      } catch (e) {}
+
+      const etapes = { email: document.getElementById('etape-email'), code: document.getElementById('etape-code'), ok: document.getElementById('etape-ok') };
+      function montrer(nom) {
+        Object.values(etapes).forEach((e) => e.classList.remove('active'));
+        etapes[nom].classList.add('active');
+        document.getElementById('pas-2').style.background = nom === 'email' ? '' : 'var(--a)';
+      }
+      function chargement(btn, oui, texte) {
+        btn.disabled = oui;
+        btn.querySelector('.tourne').classList.toggle('hidden', !oui);
+        btn.querySelector('span').textContent = texte;
+      }
+
+      // ---- Étape 1 : e-mail
+      const formEmail = document.getElementById('form-email');
+      const email = document.getElementById('email');
+      const erreurEmail = document.getElementById('erreur-email');
+      const btnEmail = document.getElementById('btn-email');
+      const valide = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+      email.addEventListener('input', () => { erreurEmail.classList.add('hidden'); email.removeAttribute('aria-invalid'); document.getElementById('compte-inconnu').classList.add('hidden'); });
+      // Lit la réponse JSON même quand le serveur répond 400, 404, 429… ; une page d'erreur HTML devient un message clair
+      const lireReponse = (r) => r.json().catch(() => ({ ok: false, erreur: r.status >= 500 ? 'Le service est momentanément indisponible. Réessayez dans un instant.' : 'Une erreur est survenue. Rechargez la page et réessayez.' }));
+      function compteInconnu(adresse) {
+        const bloc = document.getElementById('compte-inconnu'), lien = document.getElementById('lien-inscription-inconnu');
+        document.getElementById('inconnu-email').textContent = adresse;
+        lien.href = lien.dataset.base + '?email=' + encodeURIComponent(adresse);
+        bloc.classList.remove('hidden');
+        email.setAttribute('aria-invalid', 'true');
+      }
+      document.getElementById('corriger-inconnu').addEventListener('click', () => { document.getElementById('compte-inconnu').classList.add('hidden'); email.focus(); email.select(); });
+      formEmail.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const v = email.value.trim();
+        if (!valide(v)) {
+          erreurEmail.textContent = v ? 'Cette adresse ne semble pas complète. Exemple : vous@exemple.cm' : 'Indiquez votre adresse e-mail pour recevoir le code.';
+          erreurEmail.classList.remove('hidden'); email.setAttribute('aria-invalid', 'true'); email.focus();
+          return;
+        }
+        chargement(btnEmail, true, 'Envoi du code…');
+        // Django : envoyer le formulaire (fetch POST) puis passer à l'étape du code
+        document.getElementById('compte-inconnu').classList.add('hidden');
+        fetch("{% url 'envoi-code' %}", { method: "POST", body: new FormData(formEmail), headers: { "X-Requested-With": "fetch" } })
+           .then(lireReponse)
+           .then((rep) => {
+             chargement(btnEmail, false, "Recevoir mon code");
+             if (rep.code === "inconnu") { compteInconnu(v); return; }
+             if (!rep.ok) { erreurEmail.textContent = rep.erreur || "Le code n'a pas pu être envoyé. Réessayez."; erreurEmail.classList.remove("hidden"); return; }
+             document.getElementById("email-affiche").textContent = v;
+             montrer("code"); viderCases(); cases[0].focus(); lancerCompte();
+           })
+           .catch(() => { chargement(btnEmail, false, "Recevoir mon code"); erreurEmail.textContent = "Connexion impossible. Vérifiez votre réseau."; erreurEmail.classList.remove("hidden"); });
+      });
+
+      // ---- Étape 2 : code
+      const cases = [...document.querySelectorAll('.case')];
+      const zoneCases = document.getElementById('cases');
+      const btnCode = document.getElementById('btn-code');
+      const erreurCode = document.getElementById('erreur-code');
+      const champCode = document.getElementById('code');
+      const code = () => cases.map((c) => c.value).join('');
+      function maj() {
+        cases.forEach((c) => c.classList.toggle('remplie', !!c.value));
+        champCode.value = code();
+        btnCode.disabled = code().length !== 6;
+        zoneCases.classList.remove('erreur'); erreurCode.classList.add('hidden');
+        if (code().length === 6) verifier();
+      }
+      function viderCases() { cases.forEach((c) => { c.value = ''; }); maj(); }
+      function remplirDepuis(i, texte) {
+        const chiffres = texte.replace(/\D/g, '').slice(0, 6 - i).split('');
+        chiffres.forEach((ch, k) => { cases[i + k].value = ch; });
+        cases[Math.min(i + chiffres.length, 5)].focus();
+        maj();
+      }
+      cases.forEach((c, i) => {
+        c.addEventListener('input', () => {
+          const v = c.value.replace(/\D/g, '');
+          if (v.length > 1) { c.value = ''; remplirDepuis(i, v); return; }
+          c.value = v;
+          if (v && i < 5) cases[i + 1].focus();
+          maj();
+        });
+        c.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !c.value && i > 0) { cases[i - 1].focus(); cases[i - 1].value = ''; maj(); e.preventDefault(); }
+          if (e.key === 'ArrowLeft' && i > 0) { cases[i - 1].focus(); e.preventDefault(); }
+          if (e.key === 'ArrowRight' && i < 5) { cases[i + 1].focus(); e.preventDefault(); }
+        });
+        c.addEventListener('paste', (e) => { e.preventDefault(); remplirDepuis(i, (e.clipboardData || window.clipboardData).getData('text')); });
+        c.addEventListener('focus', () => c.select());
+      });
+
+      let enCours = false;
+      function verifier() {
+        if (enCours) return; enCours = true;
+        chargement(btnCode, true, 'Vérification…');
+        cases.forEach((c) => { c.disabled = true; });
+        const finVerif = () => { enCours = false; cases.forEach((c) => { c.disabled = false; }); };
+        const refuser = (message, essaisRestants) => {
+          chargement(btnCode, false, 'Se connecter');
+          zoneCases.classList.add('erreur');
+          erreurCode.textContent = message;
+          erreurCode.classList.remove('hidden');
+          cases.forEach((c) => { c.value = ''; c.classList.remove('remplie'); });
+          champCode.value = ''; btnCode.disabled = true;
+          // Le serveur fait foi pour le nombre d'essais (affiché après le compteur local)
+          if (typeof essaisRestants === 'number') setTimeout(() => {
+            const info = document.getElementById('essais-restants');
+            info.textContent = essaisRestants ? `Il vous reste ${essaisRestants} essai${essaisRestants > 1 ? 's' : ''} avec ce code.` : 'Ce code est désormais bloqué : demandez-en un nouveau.';
+            info.classList.remove('hidden'); info.classList.toggle('text-manque', essaisRestants <= 1);
+          }, 0);
+          setTimeout(() => cases[0].focus(), 50);
+        };
+        const donnees = new FormData(document.getElementById('form-code'));
+        donnees.set('code', code());
+        fetch("{% url 'verification-code' %}", { method: 'POST', body: donnees, headers: { 'X-Requested-With': 'fetch' } })
+          .then(lireReponse)
+          .then((rep) => {
+            finVerif();
+            if (!rep.ok) { refuser(rep.erreur || 'Ce code n\'est pas le bon. Vérifiez le dernier e-mail reçu, ou demandez un nouveau code.', rep.essais_restants); return; }
+            montrer('ok');
+            setTimeout(() => { window.location.href = rep.redirection || "{% url 'espace-utilisateur' %}"; }, 1200);
+          })
+          .catch(() => { finVerif(); chargement(btnCode, false, 'Se connecter'); btnCode.disabled = code().length !== 6; erreurCode.textContent = 'Connexion impossible. Vérifiez votre réseau, puis réessayez.'; erreurCode.classList.remove('hidden'); });
+      }
+      document.getElementById('form-code').addEventListener('submit', (e) => { e.preventDefault(); if (code().length === 6) verifier(); });
+
+      // Compte à rebours avant renvoi
+      let minuterie = null;
+      const attente = document.getElementById('renvoi-attente'), compte = document.getElementById('compte'), renvoyer = document.getElementById('renvoyer');
+      function lancerCompte() {
+        let reste = 59;
+        attente.classList.remove('hidden'); renvoyer.classList.add('hidden');
+        compte.textContent = '0:59';
+        clearInterval(minuterie);
+        minuterie = setInterval(() => {
+          reste -= 1;
+          compte.textContent = `0:${String(reste).padStart(2, '0')}`;
+          if (reste <= 0) { clearInterval(minuterie); attente.classList.add('hidden'); renvoyer.classList.remove('hidden'); }
+        }, 1000);
+      }
+      renvoyer.addEventListener('click', () => {
+        renvoyer.textContent = 'Envoi…'; renvoyer.disabled = true;
+        fetch("{% url 'envoi-code' %}", { method: 'POST', body: new FormData(formEmail), headers: { 'X-Requested-With': 'fetch' } })
+          .then(lireReponse)
+          .then((rep) => {
+            if (!rep.ok) { renvoyer.textContent = 'Renvoyer le code'; renvoyer.disabled = false; erreurCode.textContent = rep.erreur || 'Le code n\'a pas pu être renvoyé.'; erreurCode.classList.remove('hidden'); return; }
+            renvoyer.textContent = 'Code renvoyé';
+            setTimeout(() => { renvoyer.textContent = 'Renvoyer le code'; renvoyer.disabled = false; lancerCompte(); viderCases(); document.getElementById('essais-restants').classList.add('hidden'); cases[0].focus(); }, 900);
+          })
+          .catch(() => { renvoyer.textContent = 'Renvoyer le code'; renvoyer.disabled = false; erreurCode.textContent = 'Connexion impossible. Vérifiez votre réseau.'; erreurCode.classList.remove('hidden'); });
+      });
+      document.getElementById('modifier-email').addEventListener('click', () => {
+        clearInterval(minuterie); montrer('email'); email.focus(); email.select();
+      });
+    })();
+  </script>
+
+  <script>
+    // ================= Ajouts =================
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const email = $('email'), notif = $('notif'), notifA = $('notif-a'), phrase = $('phrase-etape');
+      const etapes = { email: $('etape-email'), code: $('etape-code'), ok: $('etape-ok') };
+
+      // ---- Suggestion quand le domaine contient une faute de frappe
+      const domaines = ['gmail.com', 'yahoo.fr', 'yahoo.com', 'outlook.com', 'outlook.fr', 'hotmail.com', 'hotmail.fr', 'live.fr', 'icloud.com', 'ymail.com'];
+      const distance = (a, b) => {
+        const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+        for (let j = 1; j <= b.length; j++) d[0][j] = j;
+        for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        return d[a.length][b.length];
+      };
+      const suggestion = $('suggestion-email');
+      function proposer() {
+        const v = email.value.trim().toLowerCase(), at = v.lastIndexOf('@');
+        suggestion.classList.add('hidden');
+        if (at < 1) return;
+        const dom = v.slice(at + 1);
+        if (!dom || domaines.includes(dom)) return;
+        let meilleur = null, min = 3;
+        domaines.forEach((d) => { const n = distance(dom, d); if (n < min) { min = n; meilleur = d; } });
+        if (!meilleur || min === 0) return;
+        const corrige = v.slice(0, at + 1) + meilleur;
+        suggestion.innerHTML = `Vouliez-vous dire <span class="font-medium text-encre"></span> ? <button type="button" class="ml-1 font-medium underline underline-offset-4">Corriger</button>`;
+        suggestion.querySelector('span').textContent = corrige;
+        suggestion.querySelector('button').addEventListener('click', () => { email.value = corrige; email.dispatchEvent(new Event('input')); suggestion.classList.add('hidden'); email.focus(); });
+        suggestion.classList.remove('hidden');
+      }
+      email.addEventListener('blur', proposer);
+      email.addEventListener('input', () => { if (!suggestion.classList.contains('hidden')) proposer(); });
+
+      // ---- Panneau gauche : l'adresse saisie apparaît dans la carte
+      email.addEventListener('input', () => { notifA.textContent = email.value.trim() || 'votre adresse e-mail'; });
+
+      // ---- Suivi des étapes (sans toucher au script existant)
+      const phrases = { email: 'dans votre espace.', code: 'à deux pas de vos CV.', ok: 'devant vos documents.' };
+      const libelles = { email: 'Étape 1 sur 2 · votre adresse', code: 'Étape 2 sur 2 · le code reçu', ok: 'C\'est fait' };
+      let etapeCourante = 'email', minuterieValidite = null, essais = 5;
+      function changerPhrase(t) {
+        if (reduit) { phrase.textContent = t; return; }
+        phrase.classList.add('change');
+        setTimeout(() => { phrase.textContent = t; phrase.classList.remove('change'); }, 350);
+      }
+      function surEtape(nom) {
+        if (nom === etapeCourante) return;
+        etapeCourante = nom;
+        notif.dataset.etat = nom;
+        notif.classList.toggle('envoye', nom === 'code');
+        changerPhrase(phrases[nom]);
+        $('libelle-pas').textContent = libelles[nom];
+        if (nom === 'code') debutCode();
+        if (nom === 'email') { clearInterval(minuterieValidite); essais = 5; $('essais-restants').classList.add('hidden'); }
+        if (nom === 'ok') clearInterval(minuterieValidite);
+      }
+      new MutationObserver(() => {
+        const actif = Object.keys(etapes).find((k) => etapes[k].classList.contains('active'));
+        if (actif) surEtape(actif);
+      }).observe($('etape-email').parentElement, { subtree: true, attributes: true, attributeFilter: ['class'] });
+
+      // ---- Étape du code : heure limite, messagerie conseillée, bouton coller
+      const heure = (d) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+      function debutCode() {
+        const fin = new Date(Date.now() + 10 * 60 * 1000);
+        $('validite-code').querySelector('span').textContent = `Code valable jusqu'à ${heure(fin)}`;
+        $('notif-heure').textContent = heure(new Date());
+        const anneau = $('anneau-validite'), reste = $('notif-reste');
+        clearInterval(minuterieValidite);
+        const maj = () => {
+          const s = Math.max(0, (fin - Date.now()) / 1000);
+          anneau.style.strokeDashoffset = String(100 - (s / 600) * 100);
+          reste.textContent = s > 60 ? `${Math.ceil(s / 60)} min` : `${Math.ceil(s)} s`;
+          if (s <= 0) { clearInterval(minuterieValidite); $('validite-code').querySelector('span').textContent = 'Ce code a expiré : demandez-en un nouveau.'; }
+        };
+        maj(); minuterieValidite = setInterval(maj, 1000);
+        // Messagerie correspondant au domaine
+        const dom = (email.value.split('@')[1] || '').toLowerCase();
+        const liens = [...document.querySelectorAll('#etape-code a[target="_blank"]')];
+        liens.forEach((a) => a.classList.remove('messagerie-conseillee'));
+        $('lien-yahoo').classList.toggle('hidden', !/yahoo|ymail/.test(dom));
+        const cible = /gmail|googlemail/.test(dom) ? 'mail.google' : /outlook|hotmail|live|msn/.test(dom) ? 'outlook' : /yahoo|ymail/.test(dom) ? 'yahoo' : null;
+        if (cible) liens.find((a) => a.href.includes(cible))?.classList.add('messagerie-conseillee');
+      }
+      // Recalcul à chaque renvoi du code
+      new MutationObserver(() => { if ($('renvoyer').textContent === 'Code renvoyé') { debutCode(); essais = 5; } }).observe($('renvoyer'), { childList: true, characterData: true, subtree: true });
+
+      // Coller le code copié depuis l'e-mail (si le navigateur le permet)
+      const coller = $('coller-code'), cases = [...document.querySelectorAll('.case')];
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        coller.classList.remove('hidden'); coller.classList.add('inline-flex');
+        coller.addEventListener('click', async () => {
+          try {
+            const t = (await navigator.clipboard.readText()).replace(/\D/g, '').slice(0, 6);
+            if (t.length !== 6) { coller.lastChild.textContent = 'Aucun code copié'; setTimeout(() => { coller.lastChild.textContent = 'Coller le code'; }, 1800); return; }
+            cases[0].focus(); cases[0].value = t; cases[0].dispatchEvent(new Event('input', { bubbles: true }));
+          } catch (e) { cases[0].focus(); }
+        });
+      }
+
+      // ---- Essais restants après un code erroné
+      const zoneCases = $('cases'), infoEssais = $('essais-restants');
+      new MutationObserver(() => {
+        if (!zoneCases.classList.contains('erreur')) return;
+        essais = Math.max(0, essais - 1);
+        infoEssais.textContent = essais ? `Il vous reste ${essais} essai${essais > 1 ? 's' : ''} avec ce code.` : 'Ce code est désormais bloqué : demandez-en un nouveau.';
+        infoEssais.classList.remove('hidden');
+        infoEssais.classList.toggle('text-manque', essais <= 1);
+      }).observe(zoneCases, { attributes: true, attributeFilter: ['class'] });
+
+      // ---- Salutation selon l'heure
+      const h = new Date().getHours(), titre = $('titre-email');
+      if (titre) titre.firstChild.textContent = h >= 18 || h < 4 ? 'Bonsoir,' : 'Bonjour,';
+      if (titre) titre.querySelector('span').textContent = 'bon retour parmi nous.';
+
+      // ---- Arrivée du formulaire
+      if (!reduit) { const e1 = $('etape-email'); [...e1.children].forEach((c, n) => c.style.setProperty('--n', n)); e1.classList.add('entree'); setTimeout(() => e1.classList.remove('entree'), 1400); }
+
+      // ---- Coche verte quand l'adresse est valide
+      const valideEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+      email.addEventListener('input', () => $('champ-email').classList.toggle('valide', valideEmail(email.value.trim())));
+
+      // ---- Adresse mémorisée sur cet appareil (seulement si la personne l'a demandé)
+      const memo = { lire: () => { try { return localStorage.getItem('ec-email-memo'); } catch (e) { return null; } }, ecrire: (v) => { try { v ? localStorage.setItem('ec-email-memo', v) : localStorage.removeItem('ec-email-memo'); } catch (e) {} } };
+      const memorise = memo.lire(), formEmail = $('form-email');
+      if (memorise) {
+        $('adresse-memorisee').classList.remove('hidden');
+        $('memo-email').textContent = memorise; $('memo-initiale').textContent = memorise[0].toUpperCase();
+        $('se-souvenir').checked = true; formEmail.classList.remove('mt-8'); formEmail.classList.add('mt-5');
+        $('continuer-memo').addEventListener('click', () => { email.value = memorise; email.dispatchEvent(new Event('input')); formEmail.requestSubmit(); });
+      }
+      formEmail.addEventListener('submit', () => { const v = email.value.trim(); if (!valideEmail(v)) return; memo.ecrire($('se-souvenir').checked ? v : null); });
+
+      // ---- Relief du panneau gauche (souris uniquement)
+      const panneau = document.querySelector('aside.couleur'), compo = panneau && panneau.querySelector('.relative.mx-auto');
+      if (compo && !reduit && matchMedia('(pointer: fine)').matches) {
+        compo.classList.add('relief');
+        const couches = [...compo.children], profondeurs = [10, 18, 30, 24];
+        panneau.addEventListener('mousemove', (e) => {
+          const r = panneau.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+          couches.forEach((c, k) => { const p = profondeurs[k % profondeurs.length]; c.style.translate = `${(x * p).toFixed(1)}px ${(y * p).toFixed(1)}px`; });
+        });
+        panneau.addEventListener('mouseleave', () => couches.forEach((c) => { c.style.translate = ''; }));
+      }
+    })();
+  </script>
+</body>
+</html>

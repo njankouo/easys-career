@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Administration — EasyCareer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            titre: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+            sans: ['"Instrument Sans"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            encre: '#141A2E',
+            gris: { DEFAULT: '#5B6275', clair: '#8C92A3', trait: '#E4E6EC' },
+            papier: '#FFFFFF',
+            creme: '#F4F5F8',
+            ok: '#1F7A4D',
+            manque: '#B5462F',
+            nuit: '#121831',
+          },
+          boxShadow: {
+            feuille: '0 1px 2px rgba(20,26,46,.06), 0 24px 48px -24px rgba(20,26,46,.35)',
+            carte: '0 1px 2px rgba(20,26,46,.05)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root { --a: #2B3A67; --a2: #3A4C82; --as: #E9ECF6; --hl: #C9A04E; --ink: #141A2E; --ligne: #E4E6EC; --fond: #F4F5F8; }
+    body { font-feature-settings: "tnum" 1, "cv11" 1; }
+    .couleur { background: var(--a); }
+    .lumiere { background: none; }
+
+    /* ---------- Structure ---------- */
+    #laterale { width: 248px; transition: width .35s cubic-bezier(.22,.61,.36,1); background: #121831; }
+    #contenu { padding-left: 248px; transition: padding-left .35s cubic-bezier(.22,.61,.36,1); }
+    body.replie #laterale { width: 72px; }
+    body.replie #contenu { padding-left: 72px; }
+    body.replie .si-deplie { display: none !important; }
+    body:not(.replie) .si-replie { display: none !important; }
+    @media (max-width: 1023px) { #contenu, body.replie #contenu { padding-left: 0; } }
+
+    .lien-lat { position: relative; display: flex; align-items: center; gap: 11px; height: 36px; padding: 0 10px; border-radius: 8px; color: rgba(255,255,255,.66); font-size: 13.5px; transition: background-color .15s, color .15s; }
+    .lien-lat:hover { background: rgba(255,255,255,.06); color: #fff; }
+    .lien-lat[aria-current="page"] { background: rgba(255,255,255,.09); color: #fff; }
+    .lien-lat[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: var(--hl); }
+    body.replie .lien-lat { justify-content: center; padding: 0; }
+
+    #bulle { position: fixed; z-index: 60; pointer-events: none; opacity: 0; transform: translate(-10px, -50%); transition: opacity .18s ease, transform .28s cubic-bezier(.22,.61,.36,1); }
+    #bulle.visible { opacity: 1; transform: translate(0, -50%); }
+    #bulle::before { content: ""; position: absolute; left: -4px; top: 50%; width: 8px; height: 8px; background: inherit; border-radius: 1px; transform: translateY(-50%) rotate(45deg); }
+
+    .page { display: none; }
+    .page.active { display: block; animation: fondu .3s ease; }
+    @keyframes fondu { from { opacity: 0; } to { opacity: 1; } }
+
+    /* ---------- Composants ---------- */
+    .panneau { background: #fff; border: 1px solid var(--ligne); border-radius: 12px; }
+    .panneau-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--ligne); }
+    .panneau-titre { font-size: 14.5px; font-weight: 600; color: var(--ink); }
+    .sous { font-size: 12.5px; color: #6B7285; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--ligne); background: #fff; color: var(--ink); font-size: 13px; font-weight: 500; white-space: nowrap; transition: background-color .15s, border-color .15s; }
+    .btn:hover { background: #F7F8FA; border-color: #D2D6DF; }
+    .btn-primaire { background: var(--a); border-color: var(--a); color: #fff; }
+    .btn-primaire:hover { background: var(--a2); border-color: var(--a2); }
+    .btn-danger { color: #B5462F; border-color: #EFD3CC; }
+    .btn-danger:hover { background: #FCF1EE; border-color: #E6BDB2; }
+    .btn-plein-danger { background: #B5462F; border-color: #B5462F; color: #fff; }
+    .btn-plein-danger:hover { background: #9E3B27; border-color: #9E3B27; }
+    .btn-fantome { border-color: transparent; background: transparent; color: #5B6275; }
+    .btn-fantome:hover { background: #F1F2F6; border-color: transparent; color: var(--ink); }
+    .btn-sm { height: 28px; padding: 0 10px; font-size: 12.5px; border-radius: 7px; }
+    .btn-icone { width: 34px; padding: 0; }
+
+    .champ { width: 100%; height: 38px; border: 1px solid var(--ligne); border-radius: 8px; background: #fff; padding: 0 12px; font-size: 14px; color: var(--ink); transition: border-color .15s, box-shadow .15s; }
+    textarea.champ { height: auto; padding: 9px 12px; line-height: 1.5; resize: none; }
+    select.champ { appearance: none; padding-right: 32px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6275' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 10px center / 16px; }
+    .champ:hover { border-color: #D2D6DF; }
+    .champ:focus { outline: none; border-color: var(--a); box-shadow: 0 0 0 3px var(--as); }
+    .champ::placeholder { color: #9AA0AF; }
+    .etiquette { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 500; color: #3D4459; }
+
+    .badge { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+    .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .badge.sans-point::before { display: none; }
+    .t-ok { background: #E8F4EE; color: #1F7A4D; }
+    .t-alerte { background: #FBEDEA; color: #B5462F; }
+    .t-attention { background: #FBF2E1; color: #8E5E0E; }
+    .t-neutre { background: #EFF1F5; color: #5B6275; }
+    .t-premium { background: #F6EEDA; color: #7D5D1C; }
+    .t-info { background: var(--as); color: var(--a); }
+
+    .segment { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: #ECEEF3; }
+    .segment .filtre { height: 28px; padding: 0 11px; border-radius: 6px; font-size: 12.5px; font-weight: 500; color: #5B6275; border: 0; white-space: nowrap; transition: background-color .15s, color .15s; }
+    .segment .filtre:hover { color: var(--ink); }
+    .segment .filtre[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 2px rgba(20,26,46,.1), 0 0 0 1px rgba(20,26,46,.04); }
+    .segment .filtre .nb { margin-left: 5px; color: #8C92A3; font-weight: 400; }
+
+    .tableau { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13.5px; text-align: left; }
+    .tableau th { position: sticky; top: 0; z-index: 1; padding: 9px 12px; background: #F8F9FB; border-bottom: 1px solid var(--ligne); font-size: 12px; font-weight: 500; color: #6B7285; white-space: nowrap; }
+    .tableau td { padding: 11px 12px; border-bottom: 1px solid #EEF0F3; vertical-align: middle; }
+    .tableau th:first-child, .tableau td:first-child { padding-left: 18px; }
+    .tableau th:last-child, .tableau td:last-child { padding-right: 18px; }
+    .tableau tbody tr:last-child td { border-bottom: 0; }
+    .tableau tbody tr { transition: background-color .12s; }
+    .tableau tbody tr:hover { background: #FAFBFC; }
+    .tableau tbody tr.choisie { background: #F5F7FC; }
+
+    input[type="checkbox"].case { appearance: none; display: grid; place-content: center; width: 16px; height: 16px; border: 1.5px solid #C3C8D3; border-radius: 4px; background: #fff; cursor: pointer; transition: background-color .12s, border-color .12s; }
+    input[type="checkbox"].case:hover { border-color: var(--a); }
+    input[type="checkbox"].case:checked { background: var(--a) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5'/%3E%3C/svg%3E") center / 14px no-repeat; border-color: var(--a); }
+
+    .interrupteur { width: 34px; height: 20px; border-radius: 99px; background: #D5D9E2; position: relative; transition: background .2s; flex-shrink: 0; }
+    .interrupteur::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(20,26,46,.25); transition: transform .22s cubic-bezier(.22,.61,.36,1); }
+    .interrupteur[aria-checked="true"] { background: var(--a); }
+    .interrupteur[aria-checked="true"]::after { transform: translateX(14px); }
+
+    .reglage { display: grid; gap: 8px 24px; padding: 16px 18px; border-bottom: 1px solid #EEF0F3; }
+    .reglage:last-child { border-bottom: 0; }
+    @media (min-width: 768px) { .reglage { grid-template-columns: minmax(0, 1fr) 260px; align-items: center; } }
+    .reglage.reglage-bascule { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+    .reglage-nom { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+    .reglage-aide { margin-top: 2px; font-size: 12.5px; color: #6B7285; }
+
+    .kpi { display: grid; gap: 1px; overflow: hidden; border: 1px solid var(--ligne); border-radius: 12px; background: var(--ligne); }
+    .kpi > div { background: #fff; padding: 14px 16px; min-width: 0; }
+    @media (max-width: 639px) { .kpi-val { font-size: 20px; } }
+    .kpi-nom { font-size: 12.5px; color: #6B7285; }
+    .kpi-val { white-space: nowrap; margin-top: 6px; font-family: "Bricolage Grotesque", system-ui, sans-serif; font-size: 22px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; color: var(--ink); }
+    .kpi-val small { font-family: "Instrument Sans", system-ui, sans-serif; font-size: 12.5px; font-weight: 500; color: #6B7285; letter-spacing: 0; }
+    .ecart { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 500; }
+    .ecart.haut { color: #1F7A4D; } .ecart.bas { color: #B5462F; } .ecart.neutre { color: #8E5E0E; }
+
+    .jauge { height: 6px; overflow: hidden; border-radius: 99px; background: #EEF0F4; }
+    .jauge > span { display: block; height: 100%; border-radius: inherit; }
+
+    .menu { opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .16s ease, transform .16s ease; }
+    .menu.ouvert { opacity: 1; transform: none; pointer-events: auto; }
+    .toast { transform: translateY(12px); opacity: 0; transition: transform .3s cubic-bezier(.22,.61,.36,1), opacity .3s ease; }
+    .toast.visible { transform: none; opacity: 1; }
+    html, body { overflow-x: clip; }
+    #tiroir { transform: translateX(105%); visibility: hidden; transition: transform .35s cubic-bezier(.22,.61,.36,1), visibility 0s .35s; }
+    #tiroir.ouvert { transform: none; visibility: visible; transition: transform .35s cubic-bezier(.22,.61,.36,1), visibility 0s; }
+    #voile, #voile-mobile { opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+    #voile.ouvert, #voile-mobile.ouvert { opacity: 1; pointer-events: auto; }
+    #feuille-mobile { transform: translateY(105%); transition: transform .35s cubic-bezier(.22,.61,.36,1); }
+    #feuille-mobile.ouvert { transform: none; }
+
+    #info-graph { opacity: 0; transition: opacity .12s; }
+    #info-graph.visible { opacity: 1; }
+
+    html { scrollbar-width: thin; scrollbar-color: #C3C8D3 transparent; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #C9CDD7; border-radius: 99px; border: 2px solid var(--fond); }
+    /* Défilement du menu : barre masquée, flèches automatiques */
+    #nav-admin { scrollbar-width: none; scroll-behavior: smooth; }
+    #nav-admin::-webkit-scrollbar { display: none; }
+    .defile { position: absolute; left: 0; right: 0; z-index: 2; display: flex; justify-content: center; height: 44px; color: rgba(255,255,255,.75); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+    .defile.visible { opacity: 1; pointer-events: auto; }
+    .defile.haut { top: 0; align-items: flex-start; padding-top: 6px; background: linear-gradient(#121831 35%, rgba(18,24,49,0)); }
+    .defile.bas { bottom: 0; align-items: flex-end; padding-bottom: 6px; background: linear-gradient(rgba(18,24,49,0), #121831 65%); }
+    .defile svg { box-sizing: content-box; padding: 4px; border-radius: 99px; background: rgba(255,255,255,.1); transition: background-color .15s, transform .2s; }
+    .defile:hover { color: #fff; }
+    .defile:hover svg { background: rgba(255,255,255,.18); }
+    .defile.bas.visible svg { animation: invite 2.4s ease-in-out 1s 2; }
+    @keyframes invite { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
+    #laterale ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-color: #121831; }
+    :focus-visible { outline: 2px solid var(--a); outline-offset: 2px; border-radius: 6px; }
+    #laterale :focus-visible { outline-color: var(--hl); }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  </style>
+</head>
+<body class="min-h-screen bg-creme pb-20 font-sans text-[14px] text-encre antialiased lg:pb-0">
+
+  <!-- ================= BARRE LATÉRALE ================= -->
+  <aside id="laterale" class="fixed inset-y-0 left-0 z-30 hidden flex-col overflow-hidden text-white lg:flex" aria-label="Navigation de l'administration">
+    <div class="flex h-[60px] shrink-0 items-center justify-between gap-2 border-b border-white/[.07] px-4">
+      <a href="accueil.html" class="flex min-w-0 items-center gap-2.5" aria-label="EasyCareer, retour au site">
+        <svg class="h-8 w-8 shrink-0" viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="4" y="2" width="20" height="24" rx="5" fill="#fff"/><path d="M9 9h10M9 13.5h10M9 18h6" stroke="#121831" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="si-deplie min-w-0 leading-tight"><span class="block font-titre text-[15px] font-semibold">EasyCareer</span><span class="block text-[11.5px] text-white/50">Administration</span></span>
+      </a>
+      <button type="button" id="replier" class="si-deplie grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/55 hover:bg-white/[.07] hover:text-white" aria-label="Replier le menu"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15.5 10 13.5 12l2 2"/></svg></button>
+    </div>
+    <button type="button" id="deplier" data-bulle="Déplier le menu" class="si-replie mx-auto mt-3 grid h-9 w-9 place-items-center rounded-lg text-white/55 hover:bg-white/[.07] hover:text-white" aria-label="Déplier le menu"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M13.5 10l2 2-2 2"/></svg></button>
+    <div class="relative min-h-0 flex-1">
+      <nav id="nav-admin" class="h-full flex-1 overflow-y-auto overflow-x-hidden px-3 py-3"></nav>
+      <button type="button" id="defile-haut" class="defile haut" aria-label="Remonter dans le menu" data-bulle="Remonter"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button>
+      <button type="button" id="defile-bas" class="defile bas" aria-label="Descendre dans le menu" data-bulle="Voir la suite du menu"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    </div>
+    <div class="si-deplie shrink-0 border-t border-white/[.07] p-3">
+      <div class="rounded-[10px] bg-white/[.05] p-3 text-[12px]">
+        <p class="flex items-center justify-between font-medium text-white/85"><span>État des services</span><span class="flex items-center gap-1.5 text-[11.5px] font-normal text-[#7FD8AE]"><span class="h-1.5 w-1.5 rounded-full bg-[#5FD3A0]"></span>Normal</span></p>
+        <ul class="mt-2 space-y-1.5 text-white/55">
+          <li class="flex items-center justify-between"><span>Envoi des codes</span><span class="text-white/75">99,9 %</span></li>
+          <li class="flex items-center justify-between"><span>Paiements</span><span class="text-[#E9C27A]">Ralenti</span></li>
+          <li class="flex items-center justify-between"><span>Assistant</span><span class="text-white/75">1,8 s</span></li>
+        </ul>
+      </div>
+    </div>
+    <span class="si-replie mx-auto mb-4 h-2 w-2 rounded-full bg-[#5FD3A0]" data-bulle="Services : normal, paiements ralentis" tabindex="0" aria-label="État des services : normal, paiements ralentis"></span>
+  </aside>
+
+  <!-- ================= CONTENU ================= -->
+  <div id="contenu" class="min-h-screen">
+    <header class="sticky top-0 z-20 border-b border-gris-trait bg-white/90 backdrop-blur-md">
+      <div class="flex h-[60px] items-center gap-3 px-4 sm:px-6">
+        <a href="accueil.html" class="flex items-center gap-2 lg:hidden" aria-label="EasyCareer">
+          <svg class="h-7 w-7" viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="4" y="2" width="20" height="24" rx="5" fill="#121831"/><path d="M9 9h10M9 13.5h10M9 18h6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </a>
+        <nav class="hidden min-w-0 items-center gap-1.5 text-[13px] text-gris sm:flex" aria-label="Fil d'Ariane">
+          <span>Administration</span>
+          <svg class="h-3.5 w-3.5 text-gris-clair" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          <span id="fil-groupe">Pilotage</span>
+          <svg class="h-3.5 w-3.5 text-gris-clair" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          <span id="fil-page" class="truncate font-medium text-encre">Vue d'ensemble</span>
+        </nav>
+        <span class="badge t-ok ml-1 hidden md:inline-flex">Production</span>
+
+        <label class="relative ml-auto w-full max-w-[340px] max-md:hidden">
+          <span class="sr-only">Rechercher</span>
+          <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-clair" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="recherche-globale" type="search" placeholder="Utilisateur, paiement, référence…" class="champ !h-9 !bg-creme !pl-9 !pr-16 !text-[13px]">
+          <kbd class="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-[5px] border border-gris-trait bg-white px-1.5 py-px text-[11px] font-medium text-gris">Ctrl K</kbd>
+        </label>
+        <div class="ml-auto flex items-center gap-1 md:ml-1">
+          <div class="relative">
+            <button type="button" data-ouvre="menu-alertes" aria-expanded="false" class="relative grid h-9 w-9 place-items-center rounded-lg text-gris hover:bg-creme hover:text-encre" aria-label="Alertes, 3 nouvelles">
+              <svg class="h-[19px] w-[19px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-manque ring-2 ring-white"></span>
+            </button>
+            <div id="menu-alertes" class="menu absolute right-0 top-11 z-40 w-[360px] overflow-hidden rounded-xl border border-gris-trait bg-white shadow-feuille max-sm:fixed max-sm:inset-x-3 max-sm:top-16 max-sm:w-auto" role="dialog" aria-label="Alertes">
+              <div class="flex items-center justify-between border-b border-gris-trait px-4 py-3"><p class="text-[14px] font-semibold">Alertes</p><span class="badge t-alerte sans-point">3 nouvelles</span></div>
+              <ul class="divide-y divide-[#EEF0F3] text-[13.5px]">
+                <li><a href="#ameliorations" class="flex gap-3 px-4 py-3 hover:bg-[#FAFBFC]"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-manque"></span><span><span class="block font-medium">3 documents dépassent le délai de 24 h</span><span class="text-[12.5px] text-gris">Améliorations à traiter · il y a 5 min</span></span></a></li>
+                <li><a href="#paiements" class="flex gap-3 px-4 py-3 hover:bg-[#FAFBFC]"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#C88A1C]"></span><span><span class="block font-medium">Taux d'échec Orange Money : 6 %</span><span class="text-[12.5px] text-gris">Seuil habituel : 3 % · il y a 40 min</span></span></a></li>
+                <li><a href="#moderation" class="flex gap-3 px-4 py-3 hover:bg-[#FAFBFC]"><span class="mt-1.5 h-2 w-2 shrink-0 rounded-full" style="background:var(--a)"></span><span><span class="block font-medium">5 témoignages attendent une validation</span><span class="text-[12.5px] text-gris">Modération · ce matin</span></span></a></li>
+              </ul>
+            </div>
+          </div>
+          <div class="relative">
+            <button type="button" data-ouvre="menu-compte" aria-expanded="false" class="flex items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 hover:bg-creme" aria-label="Mon compte administrateur">
+              <span class="grid h-8 w-8 place-items-center rounded-full bg-nuit text-[12px] font-semibold text-white">JE</span>
+              <span class="hidden text-left text-[12.5px] leading-tight xl:block"><span class="block font-medium text-encre">{{request.user.username}}</span><span class="text-gris">Super administrateur</span></span>
+              <svg class="hidden h-4 w-4 text-gris-clair xl:block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+            </button>
+            <div id="menu-compte" class="menu absolute right-0 top-11 z-40 w-60 rounded-xl border border-gris-trait bg-white p-1.5 text-[13.5px] shadow-feuille" role="menu">
+              <div class="px-2.5 pb-2 pt-1.5"><p class="font-medium">{{request.user.username}}</p><p class="text-[12.5px] text-gris">{{request.user.email}}</p></div>
+              <div class="my-1 h-px bg-gris-trait"></div>
+              <a href="#" data-aller="parametres" role="menuitem" class="block rounded-lg px-2.5 py-2 hover:bg-creme">Paramètres</a>
+              <a href="#" data-aller="journal" role="menuitem" class="block rounded-lg px-2.5 py-2 hover:bg-creme">Journal de sécurité</a>
+              <a href="{%url 'espace-utilisateur'%}" role="menuitem" class="block rounded-lg px-2.5 py-2 hover:bg-creme">Voir l'espace utilisateur</a>
+              <div class="my-1 h-px bg-gris-trait"></div>
+              <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" role="menuitem" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] text-manque hover:bg-[#FBEAE5]"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Se déconnecter</button></form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-[1400px] px-4 pb-10 pt-5 sm:px-6 lg:pt-6">
+      <!-- En-tête commun -->
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div class="min-w-0">
+          <h1 id="titre-page" class="font-titre text-[24px] font-semibold leading-tight tracking-[-.015em]">Vue d'ensemble</h1>
+          <p id="desc-page" class="mt-1 text-[13.5px] text-gris"></p>
+        </div>
+        <div id="actions-page" class="flex flex-wrap items-center gap-2"></div>
+      </div>
+
+      <!-- ========== 1. VUE D'ENSEMBLE ========== -->
+      <section data-page="ensemble" class="page active">
+        <template data-actions>
+          <div class="segment" role="group" aria-label="Période">
+            <button type="button" class="filtre" data-periode aria-pressed="false">7 jours</button>
+            <button type="button" class="filtre" data-periode aria-pressed="true">30 jours</button>
+            <button type="button" class="filtre" data-periode aria-pressed="false">12 mois</button>
+          </div>
+          <button type="button" data-toast="Export du rapport lancé : vous le recevrez par e-mail" class="btn"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Exporter</button>
+        </template>
+
+        <div id="indicateurs" class="kpi grid-cols-2 md:grid-cols-3 xl:grid-cols-6"></div>
+
+        <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr),360px]">
+          <div class="panneau min-w-0">
+            <div class="panneau-tete">
+              <div><p class="panneau-titre">Inscriptions et passages à Premium</p><p class="sous">Par jour, du 29 octobre au 27 novembre</p></div>
+              <div class="flex items-center gap-4 text-[12.5px] text-gris"><span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-[3px]" style="background:#C9D0E6"></span>Inscriptions</span><span class="flex items-center gap-1.5"><span class="h-[3px] w-3.5 rounded-full" style="background:var(--hl)"></span>Passages à Premium</span></div>
+            </div>
+            <div id="zone-graph" class="relative px-4 pb-3 pt-4">
+              <svg id="graph-inscriptions" class="block h-[260px] w-full" role="img" aria-label="Inscriptions quotidiennes sur 30 jours, en hausse de 52 à 142 par jour"></svg>
+              <div id="info-graph" class="pointer-events-none absolute left-0 top-0 rounded-lg border border-gris-trait bg-white px-3 py-2 text-[12px] shadow-feuille"></div>
+            </div>
+          </div>
+
+          <div class="panneau flex flex-col">
+            <div class="panneau-tete"><p class="panneau-titre">À traiter maintenant</p><span class="badge t-alerte sans-point">5 sujets</span></div>
+            <ul class="flex-1 divide-y divide-[#EEF0F3] text-[13.5px]">
+              <li class="flex items-center gap-3 px-[18px] py-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#FBEDEA] text-manque"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="min-w-0 flex-1"><span class="block font-medium">3 améliorations hors délai</span><span class="block text-[12.5px] text-gris">Attente maximale : 27 h</span></span><a href="#ameliorations" class="btn btn-sm">Ouvrir</a></li>
+              <li class="flex items-center gap-3 px-[18px] py-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#FBF2E1] text-[#8E5E0E]"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/></svg></span><span class="min-w-0 flex-1"><span class="block font-medium">Échecs Orange Money à 6 %</span><span class="block text-[12.5px] text-gris">12 paiements à vérifier aujourd'hui</span></span><a href="#paiements" class="btn btn-sm">Ouvrir</a></li>
+              <li class="flex items-center gap-3 px-[18px] py-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#E9ECF6] text-[#2B3A67]"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-3.6A8 8 0 1 1 8 19.2Z"/></svg></span><span class="min-w-0 flex-1"><span class="block font-medium">3 messages non lus</span><span class="block text-[12.5px] text-gris">Dont un compte suspendu</span></span><a href="#support" class="btn btn-sm">Ouvrir</a></li>
+              <li class="flex items-center gap-3 px-[18px] py-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#FBEDEA] text-manque"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg></span><span class="min-w-0 flex-1"><span class="block font-medium">2 portfolios signalés</span><span class="block text-[12.5px] text-gris">Publicité, usurpation de photo</span></span><a href="#moderation" class="btn btn-sm">Ouvrir</a></li>
+              <li class="flex items-center gap-3 px-[18px] py-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#EFF1F5] text-gris"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10M7 20h10M8 4c0 5 8 5 8 8s-8 3-8 8M16 4c0 5-8 5-8 8"/></svg></span><span class="min-w-0 flex-1"><span class="block font-medium">5 témoignages en attente</span><span class="block text-[12.5px] text-gris">Accord de publication donné</span></span><a href="#moderation" class="btn btn-sm">Ouvrir</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+          <div class="panneau">
+            <div class="panneau-tete"><div><p class="panneau-titre">Du visiteur à l'abonné</p><p class="sous">30 derniers jours</p></div></div>
+            <ol id="entonnoir" class="px-[18px] py-4"></ol>
+          </div>
+          <div class="panneau">
+            <div class="panneau-tete"><div><p class="panneau-titre">Revenus par moyen de paiement</p><p class="sous">Novembre 2026</p></div></div>
+            <div class="flex items-center gap-6 px-[18px] py-5">
+              <div class="relative shrink-0">
+                <svg id="anneau-paiement" class="h-[132px] w-[132px] -rotate-90" viewBox="0 0 42 42" role="img" aria-label="Orange Money 52 %, MTN MoMo 36 %, carte 12 %"></svg>
+                <div class="absolute inset-0 grid place-content-center text-center"><span class="font-titre text-[17px] font-semibold leading-none">2,8 M</span><span class="mt-1 text-[11.5px] text-gris">FCFA</span></div>
+              </div>
+              <ul id="legende-paiement" class="min-w-0 flex-1 space-y-3 text-[13px]"></ul>
+            </div>
+          </div>
+          <div class="panneau lg:col-span-2 xl:col-span-1">
+            <div class="panneau-tete"><div><p class="panneau-titre">Utilisateurs par pays</p><p class="sous">18 420 comptes</p></div></div>
+            <ul id="pays" class="space-y-3 px-[18px] py-4"></ul>
+          </div>
+        </div>
+
+        <div class="mt-4 grid gap-4 lg:grid-cols-2">
+          <div class="panneau">
+            <div class="panneau-tete"><div><p class="panneau-titre">Modèles les plus utilisés</p><p class="sous">Part des documents créés ce mois-ci</p></div><a href="#modeles" class="btn btn-sm btn-fantome">Gérer les modèles</a></div>
+            <ul id="top-modeles" class="space-y-3 px-[18px] py-4"></ul>
+          </div>
+          <div class="panneau">
+            <div class="panneau-tete"><div><p class="panneau-titre">Activité de l'équipe</p><p class="sous">Dernières actions sensibles</p></div><a href="#journal" class="btn btn-sm btn-fantome">Tout le journal</a></div>
+            <ul id="activite-equipe" class="px-[18px] py-2"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 2. UTILISATEURS ========== -->
+      <section data-page="utilisateurs" class="page">
+        <template data-actions>
+          <button type="button" data-toast="Export CSV des utilisateurs lancé" class="btn"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Exporter</button>
+          <button type="button" data-toast="Invitation envoyée par e-mail" class="btn btn-primaire"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Ajouter un utilisateur</button>
+        </template>
+        <div class="panneau overflow-hidden">
+          <div class="flex flex-wrap items-center gap-2.5 border-b border-gris-trait px-[18px] py-3">
+            <div class="segment max-w-full overflow-x-auto" role="group" aria-label="Formule">
+              <button type="button" class="filtre filtre-util" data-formule="toutes" aria-pressed="true">Toutes<span class="nb">18 420</span></button>
+              <button type="button" class="filtre filtre-util" data-formule="Gratuit" aria-pressed="false">Gratuit<span class="nb">17 253</span></button>
+              <button type="button" class="filtre filtre-util" data-formule="Premium" aria-pressed="false">Premium<span class="nb">1 126</span></button>
+              <button type="button" class="filtre filtre-util" data-formule="Suspendu" aria-pressed="false">Suspendus<span class="nb">41</span></button>
+            </div>
+            <label class="relative ml-auto w-full sm:w-[280px]"><span class="sr-only">Rechercher un utilisateur</span>
+              <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-clair" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input id="cherche-util" type="search" placeholder="Nom ou e-mail" class="champ !h-[34px] !pl-9 !text-[13px]"></label>
+            <label class="w-full sm:w-auto"><span class="sr-only">Pays</span><select id="filtre-pays" class="champ !h-[34px] !text-[13px] sm:!w-[170px]"><option value="">Tous les pays</option><option>Cameroun</option><option>Côte d'Ivoire</option><option>Sénégal</option><option>RD Congo</option><option>Gabon</option></select></label>
+          </div>
+          <div id="actions-groupees" class="hidden items-center gap-2 border-b border-gris-trait bg-[#F5F7FC] px-[18px] py-2 text-[13px]">
+            <span id="nb-selection" class="mr-2 font-medium" style="color:var(--a)"></span>
+            <button type="button" data-toast="E-mail préparé pour la sélection" class="btn btn-sm">Envoyer un e-mail</button>
+            <button type="button" data-toast="1 mois de Premium offert à la sélection" data-annuler="oui" class="btn btn-sm">Offrir 1 mois de Premium</button>
+            <button type="button" data-toast="Comptes sélectionnés suspendus" data-annuler="oui" class="btn btn-sm btn-danger">Suspendre</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="tableau min-w-[880px]">
+              <thead><tr>
+                <th class="w-10"><input id="tout-cocher" type="checkbox" class="case" aria-label="Tout sélectionner"></th>
+                <th>Utilisateur</th><th>Pays</th><th>Formule</th><th class="text-right">Documents</th><th>Inscription</th><th>Dernière activité</th><th class="w-24"><span class="sr-only">Actions</span></th>
+              </tr></thead>
+              <tbody id="table-util"></tbody>
+            </table>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-gris-trait px-[18px] py-3 text-[13px] text-gris">
+            <span id="resume-util"></span>
+            <div class="flex items-center gap-1">
+              <button type="button" class="btn btn-sm btn-icone" aria-label="Page précédente" disabled style="opacity:.45"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+              <button type="button" class="btn btn-sm !min-w-[28px] !px-2" style="border-color:var(--a);color:var(--a)" aria-current="page">1</button>
+              <button type="button" class="btn btn-sm btn-fantome !min-w-[28px] !px-2">2</button>
+              <button type="button" class="btn btn-sm btn-fantome !min-w-[28px] !px-2">3</button>
+              <span class="px-1">…</span>
+              <button type="button" class="btn btn-sm btn-fantome !px-2">1 842</button>
+              <button type="button" class="btn btn-sm btn-icone" aria-label="Page suivante"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 3. AMÉLIORATIONS À TRAITER ========== -->
+      <section data-page="ameliorations" class="page">
+        <template data-actions>
+          <button type="button" data-toast="Documents non attribués répartis entre Rose M. et Alain T." class="btn btn-primaire">Répartir automatiquement</button>
+        </template>
+        <div class="kpi grid-cols-2 xl:grid-cols-4">
+          <div><p class="kpi-nom">À traiter</p><p class="kpi-val">12</p><p class="mt-1 text-[12px] text-gris">dont 4 non attribués</p></div>
+          <div><p class="kpi-nom">En cours</p><p class="kpi-val">5</p><p class="mt-1 text-[12px] text-gris">2 correcteurs actifs</p></div>
+          <div><p class="kpi-nom">Hors délai (plus de 24 h)</p><p class="kpi-val" style="color:#B5462F">3</p><p class="mt-1 text-[12px] text-manque">À traiter en priorité</p></div>
+          <div><p class="kpi-nom">Délai moyen de traitement</p><p class="kpi-val">6 h 40</p><p class="mt-1"><span class="ecart haut">−1 h 10 sur 7 jours</span></p></div>
+        </div>
+        <div class="panneau mt-4 overflow-hidden">
+          <div class="panneau-tete">
+            <p class="panneau-titre">File d'attente</p>
+            <div class="segment" role="group" aria-label="Filtrer la file">
+              <button type="button" class="filtre filtre-amelio" data-vue="toutes" aria-pressed="true">Toutes</button>
+              <button type="button" class="filtre filtre-amelio" data-vue="Hors délai" aria-pressed="false">Hors délai</button>
+              <button type="button" class="filtre filtre-amelio" data-vue="Non attribué" aria-pressed="false">Non attribuées</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto"><table class="tableau min-w-[900px]">
+            <thead><tr><th>Document</th><th>Utilisateur</th><th>Délai (objectif 24 h)</th><th>Améliorations demandées</th><th>Statut</th><th>Attribué à</th><th class="w-24"></th></tr></thead>
+            <tbody id="table-amelio"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ========== 4. MODÈLES ========== -->
+      <section data-page="modeles" class="page">
+        <template data-actions>
+          <button type="button" data-toast="Nouveau modèle créé en brouillon" class="btn btn-primaire"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouveau modèle</button>
+        </template>
+        <ul id="grille-modeles" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></ul>
+      </section>
+
+      <!-- ========== 5. ABONNEMENTS ET PAIEMENTS ========== -->
+      <section data-page="paiements" class="page">
+        <template data-actions>
+          <button type="button" data-toast="Relevé de novembre exporté" class="btn"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Exporter le relevé</button>
+        </template>
+        <div class="kpi grid-cols-2 xl:grid-cols-4">
+          <div><p class="kpi-nom">Revenu mensuel récurrent</p><p class="kpi-val">2 815 000 <small>FCFA</small></p><p class="mt-1"><span class="ecart haut">+14 % sur un mois</span></p></div>
+          <div><p class="kpi-nom">Abonnés Premium</p><p class="kpi-val">1 126</p><p class="mt-1"><span class="ecart haut">+138 ce mois-ci</span></p></div>
+          <div><p class="kpi-nom">Désabonnements</p><p class="kpi-val">3,1 %</p><p class="mt-1 text-[12px] text-gris">par mois, stable</p></div>
+          <div><p class="kpi-nom">Paiements échoués</p><p class="kpi-val" style="color:#B5462F">4,2 %</p><p class="mt-1 text-[12px] text-manque">6 % chez Orange Money</p></div>
+        </div>
+        <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.4fr),minmax(0,1fr)]">
+          <div class="panneau">
+            <div class="panneau-tete"><div><p class="panneau-titre">Revenus des 6 derniers mois</p><p class="sous">En millions de FCFA</p></div><span class="ecart haut">+99 % depuis juin</span></div>
+            <div class="px-4 pb-2 pt-4"><svg id="graph-revenus" class="block h-[210px] w-full" role="img" aria-label="Revenus mensuels en hausse de 1,4 million en juin à 2,8 millions en novembre"></svg></div>
+          </div>
+          <div class="panneau flex flex-col">
+            <div class="panneau-tete"><div><p class="panneau-titre">Réussite par opérateur</p><p class="sous">7 derniers jours</p></div></div>
+            <ul id="operateurs" class="flex-1 space-y-4 px-[18px] py-4 text-[13px]"></ul>
+            <div class="border-t border-gris-trait px-[18px] py-3 text-[12.5px] text-gris">Seuil d'alerte : plus de 3 % d'échecs sur une journée.</div>
+          </div>
+        </div>
+        <div class="mt-4">
+          <div class="panneau min-w-0 overflow-hidden">
+            <div class="panneau-tete"><p class="panneau-titre">Dernières transactions</p>
+              <div class="segment" role="group" aria-label="Statut">
+                <button type="button" class="filtre filtre-paie" data-statut="tous" aria-pressed="true">Toutes</button>
+                <button type="button" class="filtre filtre-paie" data-statut="Réussi" aria-pressed="false">Réussies</button>
+                <button type="button" class="filtre filtre-paie" data-statut="Échoué" aria-pressed="false">Échouées</button>
+                <button type="button" class="filtre filtre-paie" data-statut="Remboursé" aria-pressed="false">Remboursées</button>
+              </div></div>
+            <div class="overflow-x-auto"><table class="tableau min-w-[700px]">
+              <thead><tr><th>Référence</th><th>Utilisateur</th><th class="text-right">Montant</th><th>Moyen</th><th>Date</th><th>Statut</th><th class="w-12"></th></tr></thead>
+              <tbody id="table-paie"></tbody>
+            </table></div>
+            <div class="flex items-center justify-between border-t border-gris-trait px-[18px] py-3 text-[13px] text-gris"><span>7 transactions sur 1 384 ce mois-ci</span><button type="button" data-toast="Chargement de toutes les transactions" class="btn btn-sm">Tout afficher</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 6. ASSISTANT ========== -->
+      <section data-page="assistant" class="page">
+        <div class="kpi grid-cols-2 xl:grid-cols-4">
+          <div><p class="kpi-nom">Propositions ce mois-ci</p><p class="kpi-val">41 200</p><p class="mt-1"><span class="ecart haut">+22 % sur un mois</span></p></div>
+          <div><p class="kpi-nom">Taux d'acceptation</p><p class="kpi-val">63 %</p><p class="mt-1 text-[12px] text-gris">propositions gardées par l'utilisateur</p></div>
+          <div><p class="kpi-nom">Coût du mois</p><p class="kpi-val">184 000 <small>FCFA</small></p><p class="mt-1 text-[12px] text-gris">4,5 FCFA par proposition</p></div>
+          <div><p class="kpi-nom">Temps de réponse moyen</p><p class="kpi-val">1,8 s</p><p class="mt-1"><span class="ecart haut">−0,3 s sur 7 jours</span></p></div>
+        </div>
+        <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr),420px]">
+          <div class="panneau">
+            <div class="panneau-tete"><div><p class="panneau-titre">Utilisation par fonction</p><p class="sous">Nombre de propositions, novembre</p></div></div>
+            <ul id="usage-ia" class="space-y-3.5 px-[18px] py-4"></ul>
+            <div class="border-t border-gris-trait px-[18px] py-4">
+              <div class="flex items-baseline justify-between"><p class="text-[12.5px] font-medium text-[#3D4459]">Consommation du quota mensuel</p><p class="text-[12.5px] text-gris">184 000 sur 300 000 FCFA</p></div>
+              <div class="jauge mt-2 h-2"><span style="width:61%;background:var(--a)"></span></div>
+              <p class="mt-2 text-[12.5px] text-gris">Au rythme actuel, le budget sera atteint le 28 décembre.</p>
+            </div>
+          </div>
+          <form class="panneau" onsubmit="return false">
+            <div class="panneau-tete"><p class="panneau-titre">Réglages de l'assistant</p></div>
+            <div class="reglage reglage-bascule"><div><p class="reglage-nom">Assistant activé</p><p class="reglage-aide">Le couper le retire pour tous les utilisateurs.</p></div><div class="md:justify-self-end"><button type="button" class="interrupteur" role="switch" aria-checked="true" aria-label="Assistant activé"></button></div></div>
+            <div class="reglage reglage-bascule"><div><p class="reglage-nom">Filtrer les contenus inappropriés</p><p class="reglage-aide">Recommandé.</p></div><div class="md:justify-self-end"><button type="button" class="interrupteur" role="switch" aria-checked="true" aria-label="Filtrer les contenus inappropriés"></button></div></div>
+            <div class="reglage md:!grid-cols-1"><label><span class="etiquette">Propositions offertes par mois (formule gratuite)</span><input type="number" value="10" min="0" class="champ"></label></div>
+            <div class="reglage md:!grid-cols-1"><label><span class="etiquette">Fournisseur du modèle</span><select class="champ"><option>Groq</option><option>Autre fournisseur</option></select></label></div>
+            <div class="flex justify-end gap-2 border-t border-gris-trait px-[18px] py-3"><button type="reset" class="btn btn-fantome">Annuler</button><button type="button" data-toast="Réglages de l'assistant enregistrés" class="btn btn-primaire">Enregistrer</button></div>
+          </form>
+        </div>
+      </section>
+
+      <!-- ========== 7. MODÉRATION ========== -->
+      <section data-page="moderation" class="page">
+        <div class="grid gap-4 xl:grid-cols-2">
+          <div class="panneau">
+            <div class="panneau-tete"><p class="panneau-titre">Témoignages à valider</p><span class="badge t-neutre sans-point">5 en attente</span></div>
+            <ul id="temoignages" class="divide-y divide-[#EEF0F3]"></ul>
+          </div>
+          <div class="panneau self-start">
+            <div class="panneau-tete"><p class="panneau-titre">Portfolios signalés</p><span class="badge t-alerte sans-point">2 signalements</span></div>
+            <ul class="divide-y divide-[#EEF0F3] text-[13.5px]">
+              <li class="px-[18px] py-4"><div class="flex flex-wrap items-center justify-between gap-2"><p class="font-medium">easycareer.cm/promo-emploi-rapide</p><span class="badge t-alerte">Grave</span></div><p class="mt-1.5 text-[13px] text-gris">Publicité et fausses offres d'emploi. Signalé par 3 visiteurs, il y a 2 h.</p>
+                <div class="mt-3 flex flex-wrap gap-2"><button type="button" data-toast="Portfolio masqué et compte suspendu" data-annuler="oui" class="btn btn-sm btn-plein-danger">Masquer et suspendre</button><button type="button" data-toast="Signalement classé sans suite" class="btn btn-sm">Classer sans suite</button><a href="#" class="btn btn-sm btn-fantome">Voir la page</a></div></li>
+              <li class="px-[18px] py-4"><div class="flex flex-wrap items-center justify-between gap-2"><p class="font-medium">easycareer.cm/m-tchoua</p><span class="badge t-attention">À vérifier</span></div><p class="mt-1.5 text-[13px] text-gris">Utilise la photo d'une autre personne. Signalé par la personne concernée, hier.</p>
+                <div class="mt-3 flex flex-wrap gap-2"><button type="button" data-toast="Photo retirée, l'utilisateur est prévenu" class="btn btn-sm btn-primaire">Retirer la photo</button><button type="button" data-toast="Demande de précisions envoyée" class="btn btn-sm">Contacter l'utilisateur</button></div></li>
+            </ul>
+            <div class="border-t border-gris-trait px-[18px] py-3 text-[12.5px] text-gris">Règle : tout portfolio signalé 3 fois est masqué automatiquement en attendant la décision.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 8. SUPPORT ========== -->
+      <section data-page="support" class="page">
+        <div class="panneau grid overflow-hidden lg:h-[calc(100vh-190px)] lg:min-h-[560px] lg:grid-cols-[320px,minmax(0,1fr)] 2xl:grid-cols-[320px,minmax(0,1fr),280px]">
+          <div class="flex min-h-0 flex-col border-b border-gris-trait lg:border-b-0 lg:border-r">
+            <div class="border-b border-gris-trait p-3"><div class="segment w-full" role="group" aria-label="Messages"><button type="button" class="filtre flex-1" aria-pressed="true">Ouverts<span class="nb">8</span></button><button type="button" class="filtre flex-1" aria-pressed="false" data-toast="Affichage des conversations résolues">Résolus</button></div></div>
+            <ul id="liste-messages" class="max-h-[360px] flex-1 divide-y divide-[#EEF0F3] overflow-y-auto lg:max-h-none"></ul>
+          </div>
+          <div id="conversation" class="flex min-h-[520px] min-w-0 flex-col lg:min-h-0"></div>
+          <aside id="contexte-support" class="hidden min-h-0 overflow-y-auto border-l border-gris-trait 2xl:block" aria-label="Informations sur l'utilisateur"></aside>
+        </div>
+      </section>
+
+      <!-- ========== 9. CONTENU DU SITE ========== -->
+      <section data-page="contenu" class="page">
+        <div class="grid gap-4 xl:grid-cols-2">
+          <form class="panneau self-start" onsubmit="return false">
+            <div class="panneau-tete"><div><p class="panneau-titre">Bandeau d'information</p><p class="sous">Tout en haut de la page d'accueil</p></div><button type="button" class="interrupteur" role="switch" aria-checked="true" aria-label="Afficher le bandeau"></button></div>
+            <div class="space-y-4 px-[18px] py-4">
+              <label class="block"><span class="etiquette">Message</span><textarea id="texte-bandeau" rows="2" class="champ">Votre CV s'adapte désormais à chaque annonce : collez l'offre, il met en avant ce que le recruteur cherche.</textarea></label>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label class="block"><span class="etiquette">Texte du lien</span><input id="lien-bandeau" value="Voir comment" class="champ"></label>
+                <label class="block"><span class="etiquette">Adresse du lien</span><input value="#adapter" class="champ"></label>
+              </div>
+              <div><p class="etiquette">Aperçu</p>
+                <div class="overflow-hidden rounded-lg border border-gris-trait">
+                  <div class="flex items-center justify-center gap-3 px-4 py-2 text-center text-[12.5px] text-white" style="background:#1E5560"><span id="apercu-bandeau" class="text-white/85"></span><span id="apercu-lien" class="font-medium underline underline-offset-4"></span></div>
+                  <div class="flex items-center gap-2 bg-[#FBFAF7] px-4 py-3"><span class="h-2 w-16 rounded bg-[#E3DED4]"></span><span class="ml-auto h-2 w-24 rounded bg-[#EDE9E1]"></span><span class="h-5 w-14 rounded-full bg-[#1E5560]/80"></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 border-t border-gris-trait px-[18px] py-3"><button type="button" data-toast="Brouillon enregistré" class="btn btn-fantome">Enregistrer le brouillon</button><button type="button" data-toast="Bandeau publié sur la page d'accueil" class="btn btn-primaire">Publier</button></div>
+          </form>
+          <div class="panneau self-start">
+            <div class="panneau-tete"><div><p class="panneau-titre">Questions fréquentes</p><p class="sous">Glissez pour changer l'ordre</p></div><button type="button" data-toast="Nouvelle question ajoutée en brouillon" class="btn btn-sm">Ajouter</button></div>
+            <ol id="faq-admin" class="divide-y divide-[#EEF0F3] text-[13.5px]"></ol>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 10. PARAMÈTRES ========== -->
+      <section data-page="parametres" class="page">
+        <div class="grid gap-6 lg:grid-cols-[200px,minmax(0,1fr)]">
+          <nav class="lg:sticky lg:top-[84px] lg:self-start" aria-label="Sections des paramètres">
+            <ul id="sous-nav-reglages" class="flex gap-1 overflow-x-auto text-[13.5px] lg:flex-col">
+              <li><a href="#reglages-tarifs" class="block whitespace-nowrap rounded-lg px-3 py-2 font-medium text-encre" style="background:var(--as)">Tarifs et paiements</a></li>
+              <li><a href="#reglages-code" class="block whitespace-nowrap rounded-lg px-3 py-2 text-gris hover:bg-white hover:text-encre">Connexion par code</a></li>
+              <li><a href="#reglages-equipe" class="block whitespace-nowrap rounded-lg px-3 py-2 text-gris hover:bg-white hover:text-encre">Équipe et rôles</a></li>
+            </ul>
+          </nav>
+          <div class="min-w-0 space-y-4">
+            <form id="reglages-tarifs" class="panneau scroll-mt-24" onsubmit="return false">
+              <div class="panneau-tete"><div><p class="panneau-titre">Tarifs et paiements</p><p class="sous">Les nouveaux tarifs s'appliquent aux prochains renouvellements.</p></div></div>
+              <div class="reglage"><div><p class="reglage-nom">Premium, par mois</p><p class="reglage-aide">Prix affiché sur la page Tarifs.</p></div><label class="relative"><span class="sr-only">Prix mensuel</span><input type="number" value="2500" class="champ !pr-16"><span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12.5px] text-gris">FCFA</span></label></div>
+              <div class="reglage"><div><p class="reglage-nom">Premium, par an</p><p class="reglage-aide">Soit 2 000 FCFA par mois.</p></div><label class="relative"><span class="sr-only">Prix annuel</span><input type="number" value="24000" class="champ !pr-16"><span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12.5px] text-gris">FCFA</span></label></div>
+              <div class="reglage reglage-bascule"><div><p class="reglage-nom">Orange Money</p><p class="reglage-aide">52 % des paiements.</p></div><div class="md:justify-self-end"><button type="button" class="interrupteur" role="switch" aria-checked="true" aria-label="Orange Money"></button></div></div>
+              <div class="reglage reglage-bascule"><div><p class="reglage-nom">MTN MoMo</p><p class="reglage-aide">36 % des paiements.</p></div><div class="md:justify-self-end"><button type="button" class="interrupteur" role="switch" aria-checked="true" aria-label="MTN MoMo"></button></div></div>
+              <div class="reglage reglage-bascule"><div><p class="reglage-nom">Carte bancaire</p><p class="reglage-aide">12 % des paiements.</p></div><div class="md:justify-self-end"><button type="button" class="interrupteur" role="switch" aria-checked="true" aria-label="Carte bancaire"></button></div></div>
+              <div class="flex justify-end gap-2 border-t border-gris-trait px-[18px] py-3"><button type="reset" class="btn btn-fantome">Annuler</button><button type="button" data-toast="Tarifs enregistrés" class="btn btn-primaire">Enregistrer</button></div>
+            </form>
+            <form id="reglages-code" class="panneau scroll-mt-24" onsubmit="return false">
+              <div class="panneau-tete"><div><p class="panneau-titre">Connexion par code</p><p class="sous">Code à 6 chiffres envoyé par e-mail, sans mot de passe.</p></div></div>
+              <div class="reglage"><div><p class="reglage-nom">Durée de validité du code</p><p class="reglage-aide">Au-delà, l'utilisateur doit en demander un nouveau.</p></div><label class="relative"><span class="sr-only">Durée de validité</span><input type="number" value="10" class="champ !pr-20"><span class="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[12.5px] text-gris">minutes</span></label></div>
+              <div class="reglage"><div><p class="reglage-nom">Essais autorisés par code</p><p class="reglage-aide">Le code est annulé après ce nombre d'erreurs.</p></div><label><span class="sr-only">Essais autorisés</span><input type="number" value="5" class="champ"></label></div>
+              <div class="reglage"><div><p class="reglage-nom">Codes par heure et par adresse</p><p class="reglage-aide">Bloque les envois en rafale.</p></div><label><span class="sr-only">Codes par heure</span><input type="number" value="5" class="champ"></label></div>
+              <div class="reglage"><div><p class="reglage-nom">Adresse d'expédition</p><p class="reglage-aide">Doit être vérifiée chez le fournisseur d'e-mails.</p></div><label><span class="sr-only">Adresse d'expédition</span><input type="email" value="code@easycareer.cm" class="champ"></label></div>
+              <div class="flex justify-end gap-2 border-t border-gris-trait px-[18px] py-3"><button type="button" data-toast="Code de test envoyé à jean@easycareer.cm" class="btn btn-fantome">Envoyer un code de test</button><button type="button" data-toast="Réglages de connexion enregistrés" class="btn btn-primaire">Enregistrer</button></div>
+            </form>
+            <div id="reglages-equipe" class="panneau scroll-mt-24 overflow-hidden">
+              <div class="panneau-tete"><div><p class="panneau-titre">Équipe et rôles</p><p class="sous">4 membres. Chaque rôle ne voit que les rubriques utiles.</p></div><button type="button" data-toast="Invitation envoyée" class="btn btn-sm btn-primaire">Inviter</button></div>
+              <div class="overflow-x-auto"><table class="tableau min-w-[620px]"><thead><tr><th>Membre</th><th>Rôle</th><th>Accès</th><th>Dernière connexion</th><th class="w-20"></th></tr></thead><tbody id="equipe"></tbody></table></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========== 11. JOURNAL DE SÉCURITÉ ========== -->
+      <section data-page="journal" class="page">
+        <template data-actions>
+          <button type="button" data-toast="Journal des 30 derniers jours exporté" class="btn"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Exporter</button>
+        </template>
+        <div class="panneau overflow-hidden">
+          <div class="panneau-tete">
+            <div class="segment" role="group" aria-label="Niveau">
+              <button type="button" class="filtre filtre-journal" data-niveau="tous" aria-pressed="true">Tous</button>
+              <button type="button" class="filtre filtre-journal" data-niveau="Info" aria-pressed="false">Info</button>
+              <button type="button" class="filtre filtre-journal" data-niveau="Attention" aria-pressed="false">Attention</button>
+              <button type="button" class="filtre filtre-journal" data-niveau="Critique" aria-pressed="false">Critique</button>
+            </div>
+            <p class="sous">Conservé 12 mois. Les adresses IP sont partiellement masquées.</p>
+          </div>
+          <div class="overflow-x-auto"><table class="tableau min-w-[780px]">
+            <thead><tr><th>Date</th><th>Événement</th><th>Par</th><th>Adresse IP</th><th>Niveau</th></tr></thead>
+            <tbody id="table-journal"></tbody>
+          </table></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= FICHE UTILISATEUR (tiroir) ================= -->
+  <div id="voile" class="fixed inset-0 z-40 bg-[#121831]/30"></div>
+  <aside id="tiroir" class="fixed inset-y-0 right-0 z-50 flex w-full max-w-[460px] flex-col border-l border-gris-trait bg-white shadow-feuille" role="dialog" aria-modal="true" aria-labelledby="tiroir-nom"></aside>
+
+  <!-- Navigation mobile -->
+  <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-gris-trait bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Navigation de l'administration">
+    <ul id="nav-mobile" class="grid grid-cols-5 px-1 py-1 text-[10.5px] font-medium"></ul>
+  </nav>
+  <div id="voile-mobile" class="fixed inset-0 z-40 bg-[#121831]/30 lg:hidden"></div>
+  <div id="feuille-mobile" class="fixed inset-x-0 bottom-0 z-50 max-h-[80vh] overflow-y-auto rounded-t-2xl bg-white p-4 pb-8 lg:hidden" role="dialog" aria-label="Toutes les rubriques">
+    <div class="mx-auto mb-3 h-1 w-10 rounded-full bg-gris-trait"></div>
+    <div id="liste-mobile" class="space-y-4"></div>
+  </div>
+
+  <div id="bulle" class="rounded-lg bg-nuit px-2.5 py-1.5 text-[12.5px] font-medium text-white shadow-feuille" role="tooltip" aria-hidden="true"></div>
+  <div id="zone-toasts" class="pointer-events-none fixed inset-x-0 bottom-20 z-[70] flex flex-col items-center gap-2 px-4 lg:bottom-6" aria-live="polite"></div>
+  <script>
+    (function () {
+      const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+      const memo = { lire: (c) => { try { return localStorage.getItem(c); } catch (e) { return null; } }, ecrire: (c, v) => { try { localStorage.setItem(c, v); } catch (e) {} } };
+      const fcfa = (n) => n.toLocaleString('fr-FR') + ' FCFA';
+      const svg = (d, cl = 'h-[18px] w-[18px]') => `<svg class="${cl} shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+
+      // ================= Navigation =================
+      const I = {
+        ensemble: '<rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/>',
+        utilisateurs: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3 6"/>',
+        ameliorations: '<path d="M14 3H7a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V9Z"/><path d="M14 3v4a2 2 0 0 0 2 2h4M9 14l2 2 4-4"/>',
+        modeles: '<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M5 9h14M10 9v12"/>',
+        paiements: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/>',
+        assistant: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16Z"/><path d="m13.5 6.5 4 4M15 20h5"/>',
+        moderation: '<path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/>',
+        support: '<path d="M4 20l1.2-3.6A8 8 0 1 1 8 19.2Z"/><path d="M8.5 11h7M8.5 14h4"/>',
+        contenu: '<path d="M4 5h16M4 10h16M4 15h10M4 20h7"/>',
+        parametres: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+        journal: '<rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>',
+        plus: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
+      };
+      const rubriques = [
+        { groupe: 'Pilotage' },
+        { id: 'ensemble', nom: "Vue d'ensemble", mobile: 'Aperçu', desc: 'Activité de la plateforme et sujets qui demandent une action.' },
+        { id: 'utilisateurs', nom: 'Utilisateurs', badge: '18 420', desc: 'Rechercher un compte, voir sa fiche, offrir Premium ou suspendre.' },
+        { groupe: 'Documents' },
+        { id: 'ameliorations', nom: 'Améliorations à traiter', court: 'Améliorations', mobile: 'Corrections', badge: '12', alerte: true, desc: 'Documents déposés pour correction. Objectif : réponse en moins de 24 h.' },
+        { id: 'modeles', nom: 'Modèles', desc: 'Les modèles actifs sont proposés aux utilisateurs ; les modèles Premium sont réservés aux abonnés.' },
+        { groupe: 'Revenus et outils' },
+        { id: 'paiements', nom: 'Abonnements et paiements', desc: 'Revenus, abonnés et transactions Mobile Money et carte.' },
+        { id: 'assistant', nom: 'Assistant', desc: "Utilisation, coût et réglages de l'aide à la rédaction." },
+        { groupe: 'Communauté' },
+        { id: 'moderation', nom: 'Modération', badge: '7', alerte: true, desc: 'Témoignages à publier et portfolios signalés par les visiteurs.' },
+        { id: 'support', nom: 'Support', badge: '8', desc: 'Messages reçus par WhatsApp, e-mail et formulaire de contact.' },
+        { id: 'contenu', nom: 'Contenu du site', desc: "Textes modifiables de la page d'accueil." },
+        { groupe: 'Système' },
+        { id: 'parametres', nom: 'Paramètres', desc: 'Tarifs, connexion par code et équipe.' },
+        { id: 'journal', nom: 'Journal de sécurité', desc: 'Connexions, blocages et modifications sensibles.' },
+      ];
+      const groupeDe = (id) => { let g = ''; for (const r of rubriques) { if (r.groupe) g = r.groupe; else if (r.id === id) return g; } return g; };
+      const nav = $('#nav-admin');
+      nav.innerHTML = rubriques.map((r, k) => r.groupe
+        ? `<p class="si-deplie px-2.5 pb-1.5 ${k ? 'pt-5' : 'pt-1'} text-[11.5px] font-medium text-white/40">${r.groupe}</p>${k ? '<div class="si-replie mx-2 my-3 h-px bg-white/10"></div>' : ''}`
+        : `<a href="#${r.id}" data-page-lien="${r.id}" data-bulle="${r.nom}${r.badge ? ' · ' + r.badge : ''}" aria-label="${r.nom}" class="lien-lat mb-0.5">${svg(I[r.id])}<span class="si-deplie flex-1 truncate">${r.court || r.nom}</span>${r.badge ? `<span class="si-deplie rounded-md px-1.5 py-px text-[11px] font-medium ${r.alerte ? 'bg-[#C4523A] text-white' : 'bg-white/10 text-white/70'}">${r.badge}</span>` : ''}${r.alerte ? '<span class="si-replie absolute right-3 top-2 h-1.5 w-1.5 rounded-full bg-[#E66B54]"></span>' : ''}</a>`).join('');
+
+      $('#nav-mobile').innerHTML = ['ensemble', 'utilisateurs', 'ameliorations', 'support'].map((id) => {
+        const r = rubriques.find((x) => x.id === id);
+        return `<li><a href="#${id}" data-page-lien="${id}" class="relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-gris">${svg(I[id], 'h-[22px] w-[22px]')}<span class="max-w-full truncate px-1">${r.mobile || r.nom.split(' ')[0]}</span>${r.alerte ? '<span class="absolute right-[30%] top-1 h-1.5 w-1.5 rounded-full bg-manque"></span>' : ''}</a></li>`;
+      }).join('') + `<li><button type="button" id="ouvrir-plus" class="flex w-full flex-col items-center gap-0.5 rounded-xl py-1.5 text-gris" aria-haspopup="dialog">${svg(I.plus, 'h-[22px] w-[22px]')}<span>Plus</span></button></li>`;
+      // Feuille mobile : toutes les rubriques
+      let blocs = [], bloc = null;
+      rubriques.forEach((r) => { if (r.groupe) { bloc = { g: r.groupe, items: [] }; blocs.push(bloc); } else bloc.items.push(r); });
+      $('#liste-mobile').innerHTML = blocs.map((b) => `<div><p class="mb-1 px-2 text-[12px] font-medium text-gris">${b.g}</p><div class="grid grid-cols-2 gap-1">${b.items.map((r) => `<a href="#${r.id}" data-page-lien="${r.id}" class="flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[13.5px] text-encre">${svg(I[r.id], 'h-[18px] w-[18px] text-gris')}<span class="truncate">${r.court || r.nom}</span></a>`).join('')}</div></div>`).join('');
+      const feuille = $('#feuille-mobile'), voileM = $('#voile-mobile');
+      const fermerFeuille = () => { feuille.classList.remove('ouvert'); voileM.classList.remove('ouvert'); };
+      $('#ouvrir-plus').addEventListener('click', () => { feuille.classList.add('ouvert'); voileM.classList.add('ouvert'); });
+      voileM.addEventListener('click', fermerFeuille);
+
+      function allerPage(id) {
+        const r = rubriques.find((x) => x.id === id) || rubriques[1];
+        $$('.page').forEach((p) => p.classList.toggle('active', p.dataset.page === r.id));
+        $$('[data-page-lien]').forEach((l) => {
+          const actif = l.dataset.pageLien === r.id;
+          if (actif) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current');
+          if (l.closest('#nav-mobile')) { l.style.color = actif ? 'var(--a)' : ''; l.style.background = actif ? 'var(--as)' : ''; }
+          if (l.closest('#liste-mobile')) { l.style.background = actif ? 'var(--as)' : ''; l.style.color = actif ? 'var(--a)' : ''; }
+        });
+        $('#titre-page').textContent = r.nom;
+        $('#desc-page').textContent = r.desc || '';
+        $('#fil-page').textContent = r.nom; $('#fil-groupe').textContent = groupeDe(r.id);
+        const tpl = $(`.page[data-page="${r.id}"] template[data-actions]`);
+        $('#actions-page').innerHTML = tpl ? tpl.innerHTML : '';
+        document.title = `${r.nom} — Administration EasyCareer`;
+        fermerFeuille();
+        scrollTo({ top: 0 });
+        if (r.id === 'ensemble') requestAnimationFrame(dessinerInscriptions);
+        if (r.id === 'paiements') requestAnimationFrame(dessinerRevenus);
+      }
+      addEventListener('hashchange', () => allerPage(location.hash.slice(1)));
+
+      // Défilement du menu par flèches
+      const defH = $('#defile-haut'), defB = $('#defile-bas');
+      function majDefile() {
+        const fin = nav.scrollHeight - nav.clientHeight;
+        defH.classList.toggle('visible', nav.scrollTop > 4);
+        defB.classList.toggle('visible', nav.scrollTop < fin - 4);
+      }
+      defB.addEventListener('click', () => nav.scrollBy({ top: nav.clientHeight * .7 }));
+      defH.addEventListener('click', () => nav.scrollBy({ top: -nav.clientHeight * .7 }));
+      nav.addEventListener('scroll', majDefile, { passive: true });
+      addEventListener('resize', majDefile);
+      const montrerActif = () => { const a = nav.querySelector('[aria-current="page"]'); if (!a) return; const r = a.getBoundingClientRect(), n = nav.getBoundingClientRect(); if (r.top < n.top + 40 || r.bottom > n.bottom - 40) nav.scrollTop += r.top - n.top - n.height / 2 + r.height / 2; };
+      addEventListener('hashchange', () => setTimeout(() => { montrerActif(); majDefile(); }, 30));
+
+      // Barre latérale : dépliée par défaut, repliable avec info-bulles
+      document.body.classList.toggle('replie', memo.lire('ec-admin-replie') === '1');
+      const redessiner = () => setTimeout(() => { dessinerInscriptions(); dessinerRevenus(); majDefile(); }, 380);
+      $('#replier').addEventListener('click', () => { document.body.classList.add('replie'); memo.ecrire('ec-admin-replie', '1'); redessiner(); });
+      $('#deplier').addEventListener('click', () => { document.body.classList.remove('replie'); memo.ecrire('ec-admin-replie', '0'); bulle.classList.remove('visible'); redessiner(); });
+      const bulle = $('#bulle'); let cache;
+      $$('#laterale [data-bulle]').forEach((el) => {
+        const montrer = () => {
+          if (!document.body.classList.contains('replie')) return;
+          clearTimeout(cache); bulle.textContent = el.dataset.bulle;
+          const r = el.getBoundingClientRect();
+          bulle.style.left = r.right + 12 + 'px'; bulle.style.top = r.top + r.height / 2 + 'px';
+          bulle.classList.remove('visible'); void bulle.offsetWidth; bulle.classList.add('visible');
+        };
+        const cacher = () => { cache = setTimeout(() => bulle.classList.remove('visible'), 60); };
+        el.addEventListener('mouseenter', montrer); el.addEventListener('focus', montrer);
+        el.addEventListener('mouseleave', cacher); el.addEventListener('blur', cacher);
+      });
+
+      // ================= Messages, menus, interrupteurs =================
+      const zone = $('#zone-toasts');
+      function toast(texte, annulable) {
+        const t = document.createElement('div');
+        t.className = 'toast pointer-events-auto flex items-center gap-3 rounded-[10px] bg-nuit py-2.5 pl-4 pr-2 text-[13px] text-white shadow-feuille';
+        t.innerHTML = `<svg class="h-4 w-4 shrink-0 text-[#7FD8AE]" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${texte}</span>` + (annulable ? '<button type="button" class="rounded-md px-2.5 py-1 font-medium hover:bg-white/10" style="color:var(--hl)">Annuler</button>' : '<span class="w-1.5"></span>');
+        zone.appendChild(t); requestAnimationFrame(() => t.classList.add('visible'));
+        const fermer = () => { t.classList.remove('visible'); setTimeout(() => t.remove(), 350); };
+        t.querySelector('button')?.addEventListener('click', () => { fermer(); toast('Action annulée'); });
+        setTimeout(fermer, 3800);
+      }
+      function toutFermer(sauf) { $$('[data-ouvre]').forEach((d) => { if (d === sauf) return; d.setAttribute('aria-expanded', 'false'); document.getElementById(d.dataset.ouvre)?.classList.remove('ouvert'); }); }
+      document.addEventListener('click', (e) => {
+        const al = e.target.closest('[data-aller]');
+        if (al) { e.preventDefault(); toutFermer(); location.hash = al.dataset.aller; return; }
+        const d = e.target.closest('[data-ouvre]');
+        if (d) { e.stopPropagation(); const m = document.getElementById(d.dataset.ouvre); const o = !m.classList.contains('ouvert'); toutFermer(d); m.classList.toggle('ouvert', o); d.setAttribute('aria-expanded', String(o)); return; }
+        const p = e.target.closest('[data-periode]');
+        if (p) { $$('[data-periode]').forEach((x) => x.setAttribute('aria-pressed', String(x === p))); toast(`Période : ${p.textContent}`); return; }
+        const t = e.target.closest('[data-toast]');
+        if (t) { toutFermer(); toast(t.dataset.toast, t.dataset.annuler === 'oui'); return; }
+        const i = e.target.closest('.interrupteur');
+        if (i) { const v = i.getAttribute('aria-checked') !== 'true'; i.setAttribute('aria-checked', String(v)); toast(`${i.getAttribute('aria-label')} : ${v ? 'activé' : 'désactivé'}`); return; }
+        if (!e.target.closest('.menu')) toutFermer();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { toutFermer(); fermerTiroir(); fermerFeuille(); }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#recherche-globale')?.focus(); }
+      });
+      // Segments génériques (sans logique propre)
+      $$('.segment').forEach((s) => s.addEventListener('click', (e) => { const b = e.target.closest('.filtre'); if (!b || b.hasAttribute('data-periode')) return; $$('.filtre', s).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+
+      // ================= 1. Vue d'ensemble =================
+      const etincelle = (serie, couleur) => {
+        const w = 72, h = 24, min = Math.min(...serie), max = Math.max(...serie);
+        const pts = serie.map((v, i) => `${(i / (serie.length - 1) * w).toFixed(1)},${(h - 2 - (v - min) / (max - min || 1) * (h - 4)).toFixed(1)}`).join(' ');
+        return `<svg class="h-6 w-[72px] shrink-0" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${couleur}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      };
+      const indicateurs = [
+        ['Utilisateurs', '18 420', '', '+12 %', 'haut', [12, 13, 13, 14, 15, 15, 16, 17, 18]],
+        ['Inscriptions', '2 340', '', '+18 %', 'haut', [5, 6, 5, 7, 8, 7, 9, 10, 11]],
+        ['Abonnés Premium', '1 126', '', '+14 %', 'haut', [8, 8, 9, 9, 10, 10, 10, 11, 11]],
+        ['Revenus du mois', '2,8 M', 'FCFA', '+14 %', 'haut', [14, 16, 17, 19, 21, 23, 25, 26, 28]],
+        ['Documents créés', '9 870', '', '+9 %', 'haut', [7, 8, 8, 9, 8, 9, 9, 10, 10]],
+        ['Coût de l\'assistant', '184 000', 'FCFA', '+6 %', 'neutre', [12, 13, 14, 14, 15, 16, 16, 17, 18]],
+      ];
+      $('#indicateurs').innerHTML = indicateurs.map(([n, v, u, e, sens, serie]) => `
+        <div>
+          <p class="kpi-nom truncate">${n}</p>
+          <p class="kpi-val">${v}${u ? ` <small>${u}</small>` : ''}</p>
+          <div class="mt-2 flex items-end justify-between gap-2"><p class="flex flex-wrap items-center gap-x-1.5 text-[12px] text-gris"><span class="ecart ${sens}" title="Évolution sur la période choisie">${e}</span></p>${etincelle(serie, sens === 'haut' ? '#2B3A67' : '#C9A04E')}</div>
+        </div>`).join('');
+
+      // Graphique des inscriptions (dessiné à la taille réelle, sans déformation)
+      const inscr = [52, 61, 58, 70, 66, 74, 69, 80, 77, 85, 79, 90, 88, 95, 92, 101, 97, 108, 104, 99, 112, 118, 109, 121, 126, 119, 131, 128, 137, 142];
+      const prem = inscr.map((v, i) => Math.round(v * (0.05 + i * 0.0014)));
+      const jours = inscr.map((_, i) => { const d = new Date(2026, 9, 29 + i); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); });
+      function dessinerInscriptions() {
+        const el = $('#graph-inscriptions'); const W = el.clientWidth, H = el.clientHeight; if (!W) return;
+        const g0 = 34, d0 = 30, haut = 10, bas = 26, max = 160, maxP = 16;
+        const lg = (W - g0 - d0) / inscr.length, x = (i) => g0 + i * lg + lg / 2;
+        const y = (v) => H - bas - (v / max) * (H - bas - haut), yP = (v) => H - bas - (v / maxP) * (H - bas - haut);
+        let g = '';
+        [0, 40, 80, 120, 160].forEach((v, k) => { g += `<line x1="${g0}" x2="${W - d0}" y1="${y(v)}" y2="${y(v)}" stroke="${k ? '#EEF0F3' : '#DCDFE6'}"/><text x="${g0 - 8}" y="${y(v) + 3.5}" font-size="11" fill="#8C92A3" text-anchor="end">${v}</text><text x="${W - d0 + 8}" y="${y(v) + 3.5}" font-size="11" fill="#B08A3E">${v / 10}</text>`; });
+        const bw = Math.max(3, Math.min(14, lg * .62));
+        g += inscr.map((v, i) => `<rect class="barre-j" data-i="${i}" x="${(x(i) - bw / 2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H - bas - y(v)).toFixed(1)}" rx="2.5" fill="${i === inscr.length - 1 ? '#2B3A67' : '#C9D0E6'}"/>`).join('');
+        g += `<path d="${prem.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${yP(v).toFixed(1)}`).join(' ')}" fill="none" stroke="#C9A04E" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+        g += `<circle cx="${x(29)}" cy="${yP(prem[29])}" r="3.5" fill="#C9A04E" stroke="#fff" stroke-width="2"/>`;
+        [0, 7, 14, 21, 29].forEach((i) => { g += `<text x="${x(i)}" y="${H - 8}" font-size="11" fill="#8C92A3" text-anchor="middle">${jours[i]}</text>`; });
+        g += `<line id="guide-graph" x1="0" x2="0" y1="${haut}" y2="${H - bas}" stroke="#2B3A67" stroke-dasharray="3 3" opacity="0"/>`;
+        g += inscr.map((_, i) => `<rect class="zone-j" data-i="${i}" x="${g0 + i * lg}" y="0" width="${lg}" height="${H - bas}" fill="transparent"/>`).join('');
+        el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.innerHTML = g;
+        const info = $('#info-graph'), guide = $('#guide-graph');
+        $$('.zone-j', el).forEach((z) => {
+          z.addEventListener('mouseenter', () => {
+            const i = +z.dataset.i;
+            info.innerHTML = `<p class="font-medium text-encre">${jours[i]}</p><p class="mt-1 flex items-center gap-2 text-gris"><span class="h-2 w-2 rounded-[2px]" style="background:#2B3A67"></span>${inscr[i]} inscriptions</p><p class="flex items-center gap-2 text-gris"><span class="h-0.5 w-2.5 rounded" style="background:#C9A04E"></span>${prem[i]} passages à Premium</p>`;
+            const px = x(i) + 16; info.classList.add('visible');
+            info.style.left = Math.min(px + 12, W - info.offsetWidth + 8) + 'px'; info.style.top = '22px';
+            if (px + 12 > W - info.offsetWidth) info.style.left = (x(i) + 16 - info.offsetWidth - 12) + 'px';
+            guide.setAttribute('x1', x(i)); guide.setAttribute('x2', x(i)); guide.setAttribute('opacity', '.35');
+            $$('.barre-j', el).forEach((b) => b.setAttribute('fill', +b.dataset.i === i ? '#2B3A67' : '#C9D0E6'));
+          });
+        });
+        el.addEventListener('mouseleave', () => { info.classList.remove('visible'); guide.setAttribute('opacity', '0'); $$('.barre-j', el).forEach((b) => b.setAttribute('fill', +b.dataset.i === inscr.length - 1 ? '#2B3A67' : '#C9D0E6')); });
+      }
+
+      // Entonnoir
+      const etapes = [['Visiteurs', 48200], ['Inscrits', 2340], ['Premier CV terminé', 1610], ['Passés à Premium', 138]];
+      $('#entonnoir').innerHTML = etapes.map(([n, v], i) => {
+        const larg = [100, 64, 46, 24][i];
+        const taux = i ? Math.round(v / etapes[i - 1][1] * 100) : null;
+        return `${i ? `<li class="flex items-center gap-2 py-1.5 pl-3 text-[12px] text-gris" aria-hidden="true"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 5v14m0 0-4-4m4 4 4-4"/></svg>${taux} % passent à l'étape suivante</li>` : ''}
+          <li><div class="flex items-baseline justify-between text-[13px]"><span class="font-medium">${n}</span><span class="font-medium tabular-nums">${v.toLocaleString('fr-FR')}</span></div>
+          <div class="jauge mt-1.5 h-2"><span style="width:${larg}%;background:${i === 3 ? 'var(--hl)' : 'var(--a)'};opacity:${i === 3 ? 1 : 1 - i * .22}"></span></div></li>`;
+      }).join('');
+
+      // Anneau des paiements
+      (function () {
+        const parts = [['Orange Money', 52, '#E07B2E', '1 464 000'], ['MTN MoMo', 36, '#E3B23C', '1 013 000'], ['Carte bancaire', 12, '#2B3A67', '338 000']];
+        let cumul = 0, g = '<circle cx="21" cy="21" r="15.9" fill="none" stroke="#EEF0F4" stroke-width="5"/>';
+        parts.forEach(([, p, c]) => { g += `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${c}" stroke-width="5" stroke-dasharray="${p - 1.2} ${101.2 - p}" stroke-dashoffset="${-cumul}" pathLength="100"/>`; cumul += p; });
+        $('#anneau-paiement').innerHTML = g;
+        $('#legende-paiement').innerHTML = parts.map(([n, p, c, m]) => `<li><div class="flex items-center gap-2"><span class="h-2.5 w-2.5 shrink-0 rounded-[3px]" style="background:${c}"></span><span class="flex-1 truncate">${n}</span><span class="font-medium tabular-nums">${p} %</span></div><p class="pl-[18px] text-[12px] text-gris">${m} FCFA</p></li>`).join('');
+      })();
+
+      const barres = (cible, data, couleur) => { $(cible).innerHTML = data.map(([n, v, p]) => `<li><div class="flex justify-between gap-3 text-[13px]"><span class="truncate">${n}</span><span class="font-medium tabular-nums">${v}</span></div><div class="jauge mt-1.5"><span style="width:${p}%;background:${couleur}"></span></div></li>`).join(''); };
+      barres('#pays', [['Cameroun', '8 290', 100], ['Côte d\'Ivoire', '3 680', 44], ['Sénégal', '2 950', 36], ['RD Congo', '1 840', 22], ['Gabon', '920', 11], ['Autres pays', '740', 9]], 'var(--a)');
+      barres('#top-modeles', [['Pétrole', '34 %', 100], ['Indigo, sobre', '22 %', 65], ['Corail', '16 %', 47], ['Sauge', '13 %', 38], ['Nuit (Premium)', '9 %', 26], ['Prune (Premium)', '6 %', 18]], 'var(--hl)');
+
+      $('#activite-equipe').innerHTML = [
+        ['NE', 'Nadège Eyenga', 'a suspendu le compte de Mireille Tchoua', 'il y a 2 h', 't-attention', 'Suspension'],
+        ['JE', 'Jean Essomba', 'a modifié le tarif Premium annuel', 'hier, 17 h 22', 't-attention', 'Tarif'],
+        ['RM', 'Rose Mballa', 'a corrigé 6 documents', 'hier', 't-ok', 'Correction'],
+        ['JE', 'Jean Essomba', 'a exporté les données d\'un utilisateur', 'hier, 11 h 03', 't-neutre', 'Export'],
+      ].map(([i, n, a, q, t, l]) => `<li class="flex items-center gap-3 border-b border-[#EEF0F3] py-3 last:border-0"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11.5px] font-semibold" style="background:var(--as);color:var(--a)">${i}</span><p class="min-w-0 flex-1 text-[13px]"><span class="font-medium">${n}</span> <span class="text-gris">${a}</span><span class="block text-[12px] text-gris-clair">${q}</span></p><span class="badge ${t} sans-point">${l}</span></li>`).join('');
+
+      // ================= 2. Utilisateurs =================
+      const utilisateurs = [
+        ['Aïcha Ngo Bassa', 'aicha.ngo@exemple.cm', 'Cameroun', 'Premium', 4, '12 mars 2026', 'Il y a 10 min'],
+        ['Joël Mbarga', 'joel.mbarga@exemple.cm', 'Cameroun', 'Gratuit', 2, '2 oct. 2026', 'Il y a 1 h'],
+        ['Fatou Kane', 'fatou.kane@exemple.sn', 'Sénégal', 'Premium', 6, '18 janv. 2026', 'Hier'],
+        ['Serge N\'Guessan', 'serge.ng@exemple.ci', 'Côte d\'Ivoire', 'Gratuit', 1, '25 nov. 2026', 'Hier'],
+        ['Mireille Tchoua', 'm.tchoua@exemple.cm', 'Cameroun', 'Suspendu', 3, '7 juin 2026', 'Il y a 4 j'],
+        ['Patrick Ilunga', 'p.ilunga@exemple.cd', 'RD Congo', 'Gratuit', 2, '30 août 2026', 'Il y a 2 j'],
+        ['Grâce Ondo', 'grace.ondo@exemple.ga', 'Gabon', 'Premium', 5, '14 avr. 2026', 'Il y a 3 h'],
+        ['Ibrahima Diallo', 'i.diallo@exemple.sn', 'Sénégal', 'Gratuit', 0, '26 nov. 2026', 'Hier'],
+        ['Christelle Fotso', 'c.fotso@exemple.cm', 'Cameroun', 'Gratuit', 3, '9 sept. 2026', 'Il y a 5 h'],
+        ['Koffi Yao', 'koffi.yao@exemple.ci', 'Côte d\'Ivoire', 'Premium', 7, '3 févr. 2026', 'Il y a 20 min'],
+      ];
+      const initiales = (n) => n.split(' ').map((m) => m[0]).slice(0, 2).join('');
+      const couleursAvatar = [['#E3EAF6', '#2B3A67'], ['#F6E6DE', '#8E3A2A'], ['#E2EFE6', '#284F38'], ['#EFE6F2', '#46284B'], ['#F5EDD9', '#6E5317'], ['#E1EEF0', '#123F47']];
+      const avatar = (n, i, taille = 'h-8 w-8 text-[11.5px]') => `<span class="grid ${taille} shrink-0 place-items-center rounded-full font-semibold" style="background:${couleursAvatar[i % 6][0]};color:${couleursAvatar[i % 6][1]}">${initiales(n)}</span>`;
+      const pastilleFormule = (f) => f === 'Premium' ? '<span class="badge t-premium">Premium</span>' : f === 'Suspendu' ? '<span class="badge t-alerte">Suspendu</span>' : '<span class="badge t-neutre">Gratuit</span>';
+      let filtreFormule = 'toutes', texteUtil = '', filtrePays = '';
+      function afficherUtil() {
+        const liste = utilisateurs.map((u, i) => [u, i]).filter(([u]) => (filtreFormule === 'toutes' || u[3] === filtreFormule) && (!filtrePays || u[2] === filtrePays) && (u[0] + u[1]).toLowerCase().includes(texteUtil));
+        $('#table-util').innerHTML = liste.map(([u, i]) => `
+          <tr class="cursor-pointer" data-util="${i}">
+            <td onclick="event.stopPropagation()"><input type="checkbox" class="case coche-util" aria-label="Sélectionner ${u[0]}"></td>
+            <td><div class="flex items-center gap-3">${avatar(u[0], i)}<span class="min-w-0"><span class="block truncate font-medium">${u[0]}</span><span class="block truncate text-[12.5px] text-gris">${u[1]}</span></span></div></td>
+            <td class="text-gris">${u[2]}</td><td>${pastilleFormule(u[3])}</td><td class="text-right tabular-nums">${u[4]}</td><td class="whitespace-nowrap text-gris">${u[5]}</td><td class="whitespace-nowrap text-gris">${u[6]}</td>
+            <td class="text-right"><button type="button" class="ouvrir-fiche btn btn-sm">Voir la fiche</button></td>
+          </tr>`).join('') || '<tr><td colspan="8" class="!py-12 text-center text-gris">Aucun utilisateur ne correspond à ces critères.<br><button type="button" id="effacer-filtres" class="btn btn-sm mt-3">Effacer les filtres</button></td></tr>';
+        $('#resume-util').textContent = `${liste.length} affichés sur cette page · 18 420 au total`;
+        $('#effacer-filtres')?.addEventListener('click', (e) => { e.stopPropagation(); texteUtil = ''; filtrePays = ''; filtreFormule = 'toutes'; $('#cherche-util').value = ''; $('#filtre-pays').value = ''; $$('.filtre-util').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.formule === 'toutes'))); afficherUtil(); });
+        majSelection();
+      }
+      function majSelection() {
+        const cases = $$('.coche-util'), n = cases.filter((c) => c.checked).length;
+        cases.forEach((c) => c.closest('tr').classList.toggle('choisie', c.checked));
+        $('#actions-groupees').classList.toggle('hidden', !n); $('#actions-groupees').classList.toggle('flex', !!n);
+        $('#nb-selection').textContent = `${n} sélectionné${n > 1 ? 's' : ''}`;
+        $('#tout-cocher').checked = !!n && n === cases.length;
+      }
+      $('#cherche-util').addEventListener('input', (e) => { texteUtil = e.target.value.toLowerCase(); afficherUtil(); });
+      $('#filtre-pays').addEventListener('change', (e) => { filtrePays = e.target.value; afficherUtil(); });
+      $$('.filtre-util').forEach((b) => b.addEventListener('click', () => { $$('.filtre-util').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); filtreFormule = b.dataset.formule; afficherUtil(); }));
+      $('#tout-cocher').addEventListener('change', (e) => { $$('.coche-util').forEach((c) => { c.checked = e.target.checked; }); majSelection(); });
+      $('#table-util').addEventListener('change', majSelection);
+      $('#table-util').addEventListener('click', (e) => { const tr = e.target.closest('[data-util]'); if (tr) ouvrirTiroir(+tr.dataset.util); });
+      afficherUtil();
+
+      // Fiche utilisateur (tiroir)
+      const tiroir = $('#tiroir'), voile = $('#voile'); let dernierFocus = null;
+      function ouvrirTiroir(i) {
+        const u = utilisateurs[i]; dernierFocus = document.activeElement;
+        const prem = u[3] === 'Premium';
+        tiroir.innerHTML = `
+          <div class="flex items-center justify-between border-b border-gris-trait px-5 py-3"><p class="text-[13px] font-medium text-gris">Fiche utilisateur</p>
+            <button type="button" id="fermer-tiroir" class="grid h-8 w-8 place-items-center rounded-lg text-gris hover:bg-creme hover:text-encre" aria-label="Fermer la fiche">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div>
+          <div class="flex-1 overflow-y-auto">
+            <div class="px-5 pb-5 pt-5">
+              <div class="flex items-center gap-3.5">${avatar(u[0], i, 'h-12 w-12 text-[15px]')}
+                <div class="min-w-0"><p id="tiroir-nom" class="truncate font-titre text-[19px] font-semibold leading-tight">${u[0]}</p><p class="truncate text-[13px] text-gris">${u[1]}</p></div>
+                <div class="ml-auto">${pastilleFormule(u[3])}</div></div>
+              <div class="kpi mt-5 grid-cols-3 text-center">
+                <div class="!py-3"><p class="font-titre text-[18px] font-semibold">${u[4]}</p><p class="text-[12px] text-gris">documents</p></div>
+                <div class="!py-3"><p class="font-titre text-[18px] font-semibold">${prem ? 'Illimité' : '8 / 10'}</p><p class="text-[12px] text-gris">assistant</p></div>
+                <div class="!py-3"><p class="font-titre text-[18px] font-semibold">47</p><p class="text-[12px] text-gris">vues du portfolio</p></div>
+              </div>
+            </div>
+            <div class="border-t border-gris-trait px-5 py-4">
+              <p class="text-[12.5px] font-medium text-[#3D4459]">Informations</p>
+              <dl class="mt-3 grid grid-cols-[130px,1fr] gap-y-2.5 text-[13.5px]">
+                <dt class="text-gris">Pays</dt><dd>${u[2]}</dd>
+                <dt class="text-gris">Inscription</dt><dd>${u[5]}</dd>
+                <dt class="text-gris">Dernière activité</dt><dd>${u[6]}</dd>
+                <dt class="text-gris">Connexion</dt><dd>Code par e-mail</dd>
+                <dt class="text-gris">Paiements</dt><dd>${prem ? '8 réussis · prochain le 12 déc.' : 'Aucun'}</dd>
+                <dt class="text-gris">Portfolio</dt><dd><a href="#" class="underline decoration-gris-trait underline-offset-4 hover:decoration-current" style="color:var(--a)">easycareer.cm/${u[0].split(' ')[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}</a></dd>
+              </dl>
+            </div>
+            <div class="border-t border-gris-trait px-5 py-4">
+              <p class="text-[12.5px] font-medium text-[#3D4459]">Activité récente</p>
+              <ol class="relative mt-3 space-y-3 border-l border-gris-trait pl-4 text-[13px]">
+                <li class="relative"><span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full ring-2 ring-white" style="background:var(--a)"></span>CV principal téléchargé en PDF<span class="block text-[12px] text-gris">Hier, 19 h 40</span></li>
+                <li class="relative"><span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-[#C3C8D3] ring-2 ring-white"></span>Version adaptée à une offre créée<span class="block text-[12px] text-gris">Il y a 3 jours</span></li>
+                <li class="relative"><span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-[#C3C8D3] ring-2 ring-white"></span>Lettre de motivation modifiée<span class="block text-[12px] text-gris">Il y a 5 jours</span></li>
+              </ol>
+            </div>
+            <div class="border-t border-gris-trait px-5 py-4"><label><span class="etiquette">Note interne</span><textarea rows="2" class="champ" placeholder="Visible uniquement par l'équipe"></textarea></label></div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 border-t border-gris-trait bg-[#FAFBFC] p-4">
+            <button type="button" data-toast="Code de connexion envoyé à ${u[1]}" class="btn">Envoyer un code</button>
+            <button type="button" data-toast="1 mois de Premium offert à ${u[0]}" data-annuler="oui" class="btn btn-primaire">Offrir Premium</button>
+            <button type="button" data-toast="Export des données de ${u[0]} lancé" class="btn">Exporter ses données</button>
+            <button type="button" data-toast="Compte de ${u[0]} ${u[3] === 'Suspendu' ? 'réactivé' : 'suspendu'}" data-annuler="oui" class="btn btn-danger">${u[3] === 'Suspendu' ? 'Réactiver le compte' : 'Suspendre le compte'}</button>
+          </div>`;
+        tiroir.classList.add('ouvert'); voile.classList.add('ouvert');
+        $('#fermer-tiroir').addEventListener('click', fermerTiroir); $('#fermer-tiroir').focus();
+      }
+      function fermerTiroir() { if (!tiroir.classList.contains('ouvert')) return; tiroir.classList.remove('ouvert'); voile.classList.remove('ouvert'); dernierFocus?.focus?.(); }
+      voile.addEventListener('click', fermerTiroir);
+
+      // ================= 3. Améliorations =================
+      const statuts = { 'Reçu': 't-neutre', 'En cours': 't-info', 'Hors délai': 't-alerte', 'Corrigé': 't-ok' };
+      const amelio = [
+        ['CV_Jean_Paul.pdf', 'Joël Mbarga', 27, 'Orthographe, structure', 'Hors délai', 'Non attribué'],
+        ['Lettre_motivation.docx', 'Christelle Fotso', 25, 'Mots-clés de l\'offre', 'Hors délai', 'Non attribué'],
+        ['CV 2024 final.pdf', 'Patrick Ilunga', 24, 'Mise en forme', 'Hors délai', 'Rose M.'],
+        ['CV_Fatou_Kane.pdf', 'Fatou Kane', 6, 'Orthographe, mots-clés', 'En cours', 'Rose M.'],
+        ['CV-serge.docx', 'Serge N\'Guessan', 4, 'Structure', 'En cours', 'Alain T.'],
+        ['Mon_CV.pdf', 'Ibrahima Diallo', 2, 'Orthographe, structure, mise en forme', 'Reçu', 'Non attribué'],
+        ['CV_Aicha_2025.pdf', 'Aïcha Ngo Bassa', 0.2, 'Tout', 'Corrigé', 'Alain T.'],
+      ];
+      const delai = (h) => h < 1 ? `${Math.round(h * 60)} min` : `${h} h`;
+      function afficherAmelio(vue) {
+        $('#table-amelio').innerHTML = amelio.filter((a) => vue === 'toutes' || a[4] === vue || a[5] === vue).map((a) => {
+          const pct = Math.min(100, a[2] / 24 * 100), couleur = a[2] >= 24 ? '#B5462F' : a[2] >= 18 ? '#C88A1C' : '#2B3A67';
+          const ext = a[0].split('.').pop().toUpperCase();
+          return `<tr><td><span class="flex items-center gap-2.5"><span class="grid h-8 w-7 shrink-0 place-items-center rounded-[5px] border border-gris-trait bg-[#FAFBFC] text-[8.5px] font-semibold ${ext === 'PDF' ? 'text-manque' : 'text-[#2B3A67]'}">${ext}</span><span class="font-medium">${a[0]}</span></span></td>
+          <td class="whitespace-nowrap">${a[1]}</td>
+          <td class="w-[180px]">${a[4] === 'Corrigé' ? '<span class="text-[12.5px] text-gris">Rendu en 5 h 10</span>' : `<div class="flex items-center gap-2.5"><div class="jauge w-20"><span style="width:${pct}%;background:${couleur}"></span></div><span class="text-[12.5px] ${a[2] >= 24 ? 'font-medium text-manque' : 'text-gris'}">${delai(a[2])}</span></div>`}</td>
+          <td class="text-gris">${a[3]}</td>
+          <td><span class="badge ${statuts[a[4]]}">${a[4]}</span></td>
+          <td><select class="champ !h-[30px] !w-[150px] !text-[12.5px] ${a[5] === 'Non attribué' ? 'text-gris' : ''}" aria-label="Attribuer ${a[0]}"><option ${a[5] === 'Non attribué' ? 'selected' : ''}>Non attribué</option><option ${a[5] === 'Rose M.' ? 'selected' : ''}>Rose M.</option><option ${a[5] === 'Alain T.' ? 'selected' : ''}>Alain T.</option></select></td>
+          <td class="text-right">${a[4] === 'Corrigé' ? '<span class="text-[12.5px] text-gris">Envoyé</span>' : `<button type="button" data-toast="Document ouvert dans l'outil de correction" class="btn btn-sm ${a[4] === 'Hors délai' ? 'btn-primaire' : ''}">Traiter</button>`}</td></tr>`;
+        }).join('') || '<tr><td colspan="7" class="!py-10 text-center text-gris">Rien dans cette vue.</td></tr>';
+      }
+      $$('.filtre-amelio').forEach((b) => b.addEventListener('click', () => afficherAmelio(b.dataset.vue)));
+      $('#table-amelio').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') toast(`Attribué à ${e.target.value}`); });
+      afficherAmelio('toutes');
+
+      // ================= 4. Modèles =================
+      const modeles = [['Pétrole', 'Deux colonnes', '#123F47', '#F0D9B5', false, true, '6 260', 34], ['Corail', 'Bandeau coloré', '#8E3A2A', '#FFD0B8', false, true, '2 950', 16], ['Sauge', 'Frise du parcours', '#284F38', '#EDE3AE', false, true, '2 400', 13], ['Nuit', 'Colonne à droite', '#222B45', '#E2BF74', true, true, '1 660', 9], ['Prune', 'Centré, élégant', '#46284B', '#F6C9A0', true, true, '1 100', 6], ['Indigo', 'Sobre, lisible par les logiciels de tri', '#1F2E5C', '#B9D3F2', false, true, '4 050', 22]];
+      const miniature = (st, a, hl) => {
+        const l = (w, c = '#E6E8EE', h = 2) => `<div style="height:${h}px;width:${w}%;background:${c};border-radius:2px"></div>`;
+        const corps = `<div class="space-y-1">${l(55, a, 3)}${l(90)}${l(80)}${l(85)}</div><div class="mt-2 space-y-1">${l(40, a, 3)}${l(90)}${l(70)}</div>`;
+        if (st.startsWith('Bandeau')) return `<div class="h-[22%]" style="background:${a}"><div class="p-2"><div style="height:4px;width:45%;background:#fff;border-radius:2px"></div><div class="mt-1" style="height:2px;width:30%;background:${hl};border-radius:2px"></div></div></div><div class="p-2">${corps}</div>`;
+        if (st.startsWith('Colonne')) return `<div class="flex h-full"><div class="flex-1 p-2">${corps}</div><div class="w-[34%] p-1.5" style="background:${a}"><div class="mx-auto h-4 w-4 rounded-full" style="background:${hl}"></div></div></div>`;
+        if (st.startsWith('Centré')) return `<div class="p-2 text-center"><div class="mx-auto h-4 w-4 rounded-full" style="background:${hl}"></div><div class="mx-auto mt-1" style="height:4px;width:50%;background:${a};border-radius:2px"></div><div class="mx-auto mt-1" style="height:1px;width:80%;background:${a};opacity:.4"></div></div><div class="px-2">${corps}</div>`;
+        if (st.startsWith('Frise')) return `<div class="p-2"><div style="height:4px;width:50%;background:${a};border-radius:2px"></div><div class="mt-2 border-l-2 pl-2" style="border-color:${hl}">${corps}</div></div>`;
+        if (st.startsWith('Sobre')) return `<div class="p-2"><div style="height:4px;width:45%;background:${a};border-radius:2px"></div><div class="mt-1" style="height:1px;background:#D7DAE2"></div><div class="mt-2">${corps}</div></div>`;
+        return `<div class="flex h-full"><div class="w-[34%] p-1.5" style="background:${a}"><div class="mx-auto h-4 w-4 rounded-full" style="background:${hl}"></div><div class="mt-2 space-y-1"><div style="height:2px;background:rgba(255,255,255,.5)"></div><div style="height:2px;width:70%;background:rgba(255,255,255,.5)"></div></div></div><div class="flex-1 p-2">${corps}</div></div>`;
+      };
+      $('#grille-modeles').innerHTML = modeles.map(([n, st, a, hl, prem, actif, usage, part]) => `
+        <li class="panneau flex flex-col overflow-hidden">
+          <div class="grid place-items-center border-b border-gris-trait py-5" style="background:linear-gradient(${hl}33, ${hl}33), #FAFBFC">
+            <div class="aspect-[1/1.414] w-[112px] overflow-hidden rounded-[3px] bg-white shadow-[0_1px_2px_rgba(20,26,46,.08),0_8px_20px_-10px_rgba(20,26,46,.35)]">${miniature(st, a, hl)}</div>
+          </div>
+          <div class="flex-1 px-[18px] py-4">
+            <div class="flex items-center justify-between gap-2"><p class="font-titre text-[16px] font-semibold">${n}</p>${prem ? '<span class="badge t-premium sans-point">Premium</span>' : '<span class="badge t-neutre sans-point">Gratuit</span>'}</div>
+            <p class="text-[12.5px] text-gris">${st}</p>
+            <div class="mt-3 flex items-baseline justify-between text-[12.5px]"><span class="text-gris">${usage} documents créés</span><span class="font-medium">${part} %</span></div>
+            <div class="jauge mt-1.5"><span style="width:${part / 34 * 100}%;background:${a}"></span></div>
+            <div class="mt-4 space-y-2.5 text-[13px]">
+              <div class="flex items-center justify-between"><span>Proposé aux utilisateurs</span><button type="button" class="interrupteur" role="switch" aria-checked="${actif}" aria-label="Modèle ${n} actif"></button></div>
+              <div class="flex items-center justify-between"><span>Réservé à Premium</span><button type="button" class="interrupteur" role="switch" aria-checked="${prem}" aria-label="Modèle ${n} réservé à Premium"></button></div>
+            </div>
+          </div>
+          <div class="flex gap-2 border-t border-gris-trait px-[18px] py-3"><button type="button" data-toast="Ouverture de l'éditeur du modèle ${n}" class="btn btn-sm">Modifier</button><button type="button" data-toast="Aperçu du modèle ${n} en CV et en lettre" class="btn btn-sm btn-fantome">Aperçu</button></div>
+        </li>`).join('');
+
+      // ================= 5. Paiements =================
+      const mois = [['juin', 1.42], ['juil.', 1.68], ['août', 1.85], ['sept.', 2.11], ['oct.', 2.47], ['nov.', 2.82]];
+      function dessinerRevenus() {
+        const el = $('#graph-revenus'); const W = el.clientWidth, H = el.clientHeight; if (!W) return;
+        const bas = 24, haut = 22, max = 3, lg = W / mois.length, bw = Math.min(40, lg * .56);
+        let g = '';
+        [0, 1, 2, 3].forEach((v) => { const y = H - bas - (v / max) * (H - bas - haut); g += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="${v ? '#EEF0F3' : '#DCDFE6'}"/>`; });
+        mois.forEach(([m, v], i) => {
+          const h = (v / max) * (H - bas - haut), x = i * lg + (lg - bw) / 2, der = i === mois.length - 1;
+          g += `<rect x="${x}" y="${H - bas - h}" width="${bw}" height="${h}" rx="4" fill="${der ? '#2B3A67' : '#C9D0E6'}"/><text x="${x + bw / 2}" y="${H - bas - h - 7}" font-size="11.5" text-anchor="middle" fill="${der ? '#141A2E' : '#5B6275'}" font-weight="${der ? 600 : 400}">${v.toFixed(1).replace('.', ',')}</text><text x="${x + bw / 2}" y="${H - 7}" font-size="11" text-anchor="middle" fill="#8C92A3">${m}</text>`;
+        });
+        el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.innerHTML = g;
+      }
+      $('#operateurs').innerHTML = [['Orange Money', 94, '6 % d\'échecs', true, 712], ['MTN MoMo', 98, '2 % d\'échecs', false, 493], ['Carte bancaire', 99, '1 % d\'échecs', false, 179]].map(([n, p, e, alerte, nb]) => `<li><div class="flex items-center justify-between gap-3"><span><span class="font-medium">${n}</span> <span class="text-[12.5px] text-gris">· ${nb} paiements</span></span><span class="${alerte ? 'font-medium text-manque' : 'text-gris'} text-[12.5px]">${e}</span></div><div class="jauge mt-1.5"><span style="width:${p}%;background:${alerte ? '#C88A1C' : '#1F7A4D'}"></span></div></li>`).join('');
+      const paiements = [['EC-48213', 'Koffi Yao', 2500, 'MTN MoMo', 'Aujourd\'hui, 10 h 12', 'Réussi'], ['EC-48212', 'Grâce Ondo', 24000, 'Carte bancaire', 'Aujourd\'hui, 9 h 47', 'Réussi'], ['EC-48211', 'Joël Mbarga', 2500, 'Orange Money', 'Aujourd\'hui, 9 h 30', 'Échoué'], ['EC-48210', 'Aïcha Ngo Bassa', 2500, 'Orange Money', 'Aujourd\'hui, 8 h 05', 'Réussi'], ['EC-48209', 'Fatou Kane', 2500, 'Orange Money', 'Hier, 21 h 14', 'Réussi'], ['EC-48208', 'Patrick Ilunga', 2500, 'MTN MoMo', 'Hier, 18 h 02', 'Remboursé'], ['EC-48207', 'Christelle Fotso', 2500, 'Orange Money', 'Hier, 16 h 40', 'Échoué']];
+      const tonsPaie = { 'Réussi': 't-ok', 'Échoué': 't-alerte', 'Remboursé': 't-neutre' };
+      const pastilleMoyen = { 'Orange Money': '#E07B2E', 'MTN MoMo': '#E3B23C', 'Carte bancaire': '#2B3A67' };
+      function afficherPaie(statut) {
+        $('#table-paie').innerHTML = paiements.filter((p) => statut === 'tous' || p[5] === statut).map((p) => `<tr><td class="whitespace-nowrap text-[13px] font-medium text-gris">${p[0]}</td><td class="whitespace-nowrap font-medium">${p[1]}</td><td class="whitespace-nowrap text-right tabular-nums">${fcfa(p[2])}</td><td><span class="flex items-center gap-2 whitespace-nowrap text-gris"><span class="h-2 w-2 rounded-[2px]" style="background:${pastilleMoyen[p[3]]}"></span>${p[3]}</span></td><td class="whitespace-nowrap text-gris">${p[4]}</td><td><span class="badge ${tonsPaie[p[5]]}">${p[5]}</span></td><td class="text-right">${p[5] === 'Échoué' ? `<button type="button" data-toast="Relance du paiement ${p[0]} envoyée à ${p[1]}" class="btn btn-sm">Relancer</button>` : `<button type="button" data-toast="Reçu ${p[0]} téléchargé" class="btn btn-sm btn-fantome" aria-label="Télécharger le reçu ${p[0]}">Reçu</button>`}</td></tr>`).join('') || '<tr><td colspan="7" class="!py-10 text-center text-gris">Aucune transaction avec ce statut.</td></tr>';
+      }
+      $$('.filtre-paie').forEach((b) => b.addEventListener('click', () => { $$('.filtre-paie').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); afficherPaie(b.dataset.statut); }));
+      afficherPaie('tous');
+
+      // ================= 6. Assistant =================
+      barres('#usage-ia', [['Réécrire une phrase du CV', '17 300', 100], ['Adapter à une offre', '9 900', 57], ['Paragraphes de lettre', '7 400', 43], ['Traduction', '4 100', 24], ['Repérer les répétitions', '2 500', 14]], 'var(--a)');
+
+      // ================= 7. Modération =================
+      const temoignages = [['Joël M.', 'Douala', 'J\'ai adapté mon CV à trois offres en une soirée. Deux semaines plus tard, j\'avais deux entretiens.', 1], ['Fatou K.', 'Dakar', 'Mon ancien CV faisait trois pages. Il tient maintenant sur une seule.', 2], ['Koffi Y.', 'Abidjan', 'La lettre assortie au CV fait vraiment pro. Merci EasyCareer !', 9]];
+      $('#temoignages').innerHTML = temoignages.map(([n, v, t, i]) => `
+        <li class="px-[18px] py-4"><div class="flex items-center gap-2.5">${avatar(n, i, 'h-7 w-7 text-[11px]')}<p class="text-[13px]"><span class="font-medium">${n}</span> <span class="text-gris">· ${v}</span></p><span class="badge t-ok sans-point ml-auto">Accord donné</span></div>
+          <p class="mt-2.5 border-l-2 pl-3 text-[13.5px] leading-relaxed text-[#2C3347]" style="border-color:var(--as)">${t}</p>
+          <div class="mt-3 flex gap-2"><button type="button" data-toast="Témoignage de ${n} publié sur la page d'accueil" class="btn btn-sm btn-primaire">Publier</button><button type="button" data-toast="Témoignage refusé" data-annuler="oui" class="btn btn-sm">Refuser</button></div></li>`).join('');
+
+      // ================= 8. Support =================
+      const messages = [
+        ['Mireille Tchoua', 'Pourquoi mon compte est suspendu ?', 'Bonjour, je ne peux plus accéder à mon espace depuis hier. Je n\'ai rien fait de mal…', 'Il y a 12 min', true, 'WhatsApp', 4],
+        ['Ibrahima Diallo', 'Je ne reçois pas le code', 'J\'ai demandé le code trois fois, rien dans ma boîte ni dans les indésirables.', 'Il y a 40 min', true, 'E-mail', 7],
+        ['Christelle Fotso', 'Paiement Orange Money débité', 'Mon compte Orange Money a été débité mais je suis toujours en formule gratuite.', 'Il y a 1 h', true, 'WhatsApp', 8],
+        ['Patrick Ilunga', 'Merci pour le remboursement', 'Bien reçu, merci pour votre réactivité.', 'Hier', false, 'E-mail', 5],
+        ['Serge N\'Guessan', 'Exporter en Word ?', 'Est-ce que je peux exporter mon CV en Word avec la formule gratuite ?', 'Hier', false, 'Formulaire', 3],
+      ];
+      const canal = { WhatsApp: 't-ok', 'E-mail': 't-info', Formulaire: 't-neutre' };
+      function ouvrirMessage(i) {
+        const m = messages[i], u = utilisateurs[m[6]];
+        $$('[data-message]').forEach((li) => { const a = +li.dataset.message === i; li.style.background = a ? '#F5F7FC' : ''; li.style.boxShadow = a ? 'inset 3px 0 0 var(--a)' : ''; });
+        $('#conversation').innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gris-trait px-5 py-3"><div class="min-w-0"><p class="truncate text-[15px] font-semibold">${m[1]}</p><p class="mt-0.5 flex items-center gap-2 text-[12.5px] text-gris">${m[0]} <span class="badge ${canal[m[5]]} sans-point">${m[5]}</span></p></div>
+            <div class="flex gap-2"><button type="button" class="btn btn-sm 2xl:hidden" data-fiche="${m[6]}">Voir la fiche</button><button type="button" data-toast="Conversation marquée comme résolue" class="btn btn-sm">Marquer comme résolu</button></div></div>
+          <div class="fil flex-1 space-y-3 overflow-y-auto bg-[#FAFBFC] p-5 text-[13.5px]">
+            <p class="text-center text-[11.5px] text-gris-clair">Aujourd'hui</p>
+            <div class="flex items-end gap-2">${avatar(m[0], m[6], 'h-7 w-7 text-[10.5px]')}<div class="max-w-[78%] rounded-xl rounded-bl-[4px] border border-gris-trait bg-white px-3.5 py-2.5">${m[2]}<p class="mt-1 text-[11px] text-gris">${m[3]}</p></div></div>
+          </div>
+          <div class="border-t border-gris-trait p-3">
+            <div class="mb-2 flex flex-wrap items-center gap-1.5"><span class="mr-1 text-[12px] text-gris">Réponses types :</span><button type="button" class="reponse-type btn btn-sm">Code non reçu</button><button type="button" class="reponse-type btn btn-sm">Paiement en vérification</button><button type="button" class="reponse-type btn btn-sm">Compte suspendu</button></div>
+            <div class="rounded-[10px] border border-gris-trait focus-within:border-[color:var(--a)] focus-within:shadow-[0_0_0_3px_var(--as)]"><label class="sr-only" for="reponse">Votre réponse</label><textarea id="reponse" rows="2" class="block w-full resize-none rounded-[10px] bg-transparent px-3.5 py-2.5 text-[13.5px] focus:outline-none" placeholder="Répondre à ${m[0]} par ${m[5]}…"></textarea>
+              <div class="flex items-center justify-between px-2 pb-2"><span class="px-1.5 text-[12px] text-gris-clair">Ctrl + Entrée pour envoyer</span><button type="button" id="envoyer-reponse" class="btn btn-sm btn-primaire">Envoyer</button></div></div>
+          </div>`;
+        $('#contexte-support').innerHTML = `
+          <div class="px-4 py-4 text-center">${avatar(u[0], m[6], 'mx-auto h-12 w-12 text-[15px]')}<p class="mt-2 font-medium">${u[0]}</p><p class="text-[12.5px] text-gris">${u[1]}</p><div class="mt-2">${pastilleFormule(u[3])}</div></div>
+          <dl class="grid grid-cols-[95px,1fr] gap-y-2 border-t border-gris-trait px-4 py-4 text-[12.5px]"><dt class="text-gris">Pays</dt><dd>${u[2]}</dd><dt class="text-gris">Inscription</dt><dd>${u[5]}</dd><dt class="text-gris">Documents</dt><dd>${u[4]}</dd><dt class="text-gris">Activité</dt><dd>${u[6]}</dd></dl>
+          <div class="space-y-2 border-t border-gris-trait px-4 py-4"><button type="button" class="btn btn-sm !w-full" data-fiche="${m[6]}">Ouvrir la fiche</button><button type="button" data-toast="Code de connexion envoyé à ${u[1]}" class="btn btn-sm !w-full">Envoyer un code</button></div>
+          <div class="border-t border-gris-trait px-4 py-4"><p class="text-[12px] font-medium text-[#3D4459]">Échanges précédents</p><p class="mt-1 text-[12.5px] text-gris">${i % 2 ? '1 conversation, résolue le 2 nov.' : 'Aucun'}</p></div>`;
+        const reponses = { 'Code non reçu': 'Bonjour, nous avons renvoyé le code. Pensez à regarder dans les courriers indésirables, il est valable 10 minutes.', 'Paiement en vérification': 'Bonjour, votre paiement est en cours de vérification auprès de l\'opérateur. Votre formule sera activée sous 30 minutes, ou remboursée.', 'Compte suspendu': 'Bonjour, votre compte a été suspendu suite à un signalement. Pouvez-vous nous en dire plus pour que nous réexaminions la situation ?' };
+        $$('.reponse-type').forEach((b) => b.addEventListener('click', () => { $('#reponse').value = reponses[b.textContent]; $('#reponse').focus(); }));
+        const envoyer = () => {
+          const v = $('#reponse').value.trim(); if (!v) return;
+          $('#conversation .fil').insertAdjacentHTML('beforeend', `<div class="ml-auto max-w-[78%] rounded-xl rounded-br-[4px] px-3.5 py-2.5 text-white" style="background:var(--a)">${v.replace(/</g, '&lt;')}<p class="mt-1 text-[11px] text-white/60">Jean Essomba · à l'instant</p></div>`);
+          $('#reponse').value = ''; $('#conversation .fil').scrollTop = 1e6; toast(`Réponse envoyée par ${m[5]}`);
+        };
+        $('#envoyer-reponse').addEventListener('click', envoyer);
+        $('#reponse').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) envoyer(); });
+        $$('[data-fiche]').forEach((b) => b.addEventListener('click', () => ouvrirTiroir(+b.dataset.fiche)));
+      }
+      $('#liste-messages').innerHTML = messages.map((m, i) => `<li data-message="${i}" class="cursor-pointer px-4 py-3 transition-colors hover:bg-[#FAFBFC]"><div class="flex items-center gap-2.5">${avatar(m[0], m[6], 'h-8 w-8 text-[11px]')}<div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-2"><p class="truncate text-[13.5px] ${m[4] ? 'font-semibold' : 'font-medium text-gris'}">${m[0]}</p><span class="shrink-0 text-[11.5px] text-gris">${m[3]}</span></div><p class="truncate text-[12.5px] ${m[4] ? 'text-encre' : 'text-gris'}">${m[1]}</p></div></div><div class="mt-1.5 flex items-center gap-2 pl-[42px]"><span class="badge ${canal[m[5]]} sans-point !h-5 !text-[11px]">${m[5]}</span>${m[4] ? '<span class="ml-auto h-2 w-2 rounded-full" style="background:var(--a)" aria-label="Non lu"></span>' : ''}</div></li>`).join('');
+      $('#liste-messages').addEventListener('click', (e) => { const li = e.target.closest('[data-message]'); if (li) ouvrirMessage(+li.dataset.message); });
+      ouvrirMessage(0);
+
+      // ================= 9. Contenu =================
+      const majBandeau = () => { $('#apercu-bandeau').textContent = $('#texte-bandeau').value; $('#apercu-lien').textContent = $('#lien-bandeau').value; };
+      $('#texte-bandeau').addEventListener('input', majBandeau); $('#lien-bandeau').addEventListener('input', majBandeau); majBandeau();
+      $('#faq-admin').innerHTML = [['Est-ce vraiment gratuit ?', 'Publiée'], ['Suis-je obligé d\'utiliser l\'assistant ?', 'Publiée'], ['Mes documents sont-ils visibles par d\'autres ?', 'Publiée'], ['Puis-je importer mon ancien CV ?', 'Publiée'], ['Comment payer Premium ?', 'Brouillon']].map(([q, s], i) => `<li class="flex items-center gap-3 px-[18px] py-3"><span class="cursor-grab text-gris-clair" aria-hidden="true">${svg('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>', 'h-4 w-4')}</span><span class="flex-1">${q}</span><span class="badge ${s === 'Publiée' ? 't-ok' : 't-neutre'} sans-point">${s}</span><button type="button" data-toast="Modification de la question ${i + 1}" class="btn btn-sm btn-fantome">Modifier</button></li>`).join('');
+
+      // ================= 10. Équipe =================
+      $('#equipe').innerHTML = [['Jean Essomba', 'jean@easycareer.cm', 'Super administrateur', 'Tout', 'Maintenant', 0], ['Rose Mballa', 'rose@easycareer.cm', 'Correctrice', 'Améliorations', 'Il y a 1 h', 1], ['Alain Tamba', 'alain@easycareer.cm', 'Correcteur', 'Améliorations', 'Hier', 2], ['Nadège Eyenga', 'nadege@easycareer.cm', 'Support', 'Support, utilisateurs, modération', 'Il y a 2 h', 3]].map(([n, e, r, acc, d, i]) => `<tr><td><div class="flex items-center gap-3">${avatar(n, i)}<span class="min-w-0"><span class="block font-medium">${n}</span><span class="block text-[12.5px] text-gris">${e}</span></span></div></td><td><span class="badge ${i ? 't-neutre' : 't-info'} sans-point">${r}</span></td><td class="text-gris">${acc}</td><td class="whitespace-nowrap text-gris">${d}</td><td class="text-right">${i ? `<button type="button" data-toast="Rôle de ${n} modifiable" class="btn btn-sm btn-fantome">Modifier</button>` : '<span class="text-[12.5px] text-gris">Vous</span>'}</td></tr>`).join('');
+
+      // ================= 11. Journal =================
+      const niveaux = { Info: 't-neutre', Attention: 't-attention', Critique: 't-alerte' };
+      const journal = [
+        ['27 nov., 10 h 14', 'Connexion à l\'administration', 'Jean Essomba', '41.202.xxx.xxx', 'Info'],
+        ['27 nov., 9 h 58', '12 codes demandés en 10 minutes pour la même adresse', 'Système', '102.244.xxx.xxx', 'Attention'],
+        ['27 nov., 8 h 40', 'Compte de Mireille Tchoua suspendu', 'Nadège Eyenga', '41.202.xxx.xxx', 'Info'],
+        ['26 nov., 23 h 05', 'Tentatives de code incorrectes répétées, adresse bloquée 1 h', 'Système', '197.159.xxx.xxx', 'Critique'],
+        ['26 nov., 17 h 22', 'Tarif Premium annuel modifié : 22 000 → 24 000 FCFA', 'Jean Essomba', '41.202.xxx.xxx', 'Attention'],
+        ['26 nov., 11 h 03', 'Export des données d\'un utilisateur', 'Jean Essomba', '41.202.xxx.xxx', 'Info'],
+        ['25 nov., 22 h 47', 'Connexion refusée : adresse hors de l\'équipe', 'Système', '154.72.xxx.xxx', 'Critique'],
+        ['25 nov., 9 h 12', 'Rose Mballa ajoutée à l\'équipe (Correctrice)', 'Jean Essomba', '41.202.xxx.xxx', 'Info'],
+      ];
+      function afficherJournal(n) {
+        $('#table-journal').innerHTML = journal.filter((l) => n === 'tous' || l[4] === n).map((l) => `<tr><td class="whitespace-nowrap text-gris">${l[0]}</td><td>${l[1]}</td><td class="whitespace-nowrap ${l[2] === 'Système' ? 'text-gris' : ''}">${l[2]}</td><td class="whitespace-nowrap text-[13px] text-gris">${l[3]}</td><td><span class="badge ${niveaux[l[4]]}">${l[4]}</span></td></tr>`).join('');
+      }
+      $$('.filtre-journal').forEach((b) => b.addEventListener('click', () => afficherJournal(b.dataset.niveau)));
+      afficherJournal('tous');
+
+      // Sous-navigation des paramètres (ne change pas de rubrique)
+      $$('#sous-nav-reglages a').forEach((a) => a.addEventListener('click', (e) => {
+        e.preventDefault(); document.querySelector(a.getAttribute('href')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+        $$('#sous-nav-reglages a').forEach((x) => { const on = x === a; x.style.background = on ? 'var(--as)' : ''; x.classList.toggle('font-medium', on); x.classList.toggle('text-encre', on); x.classList.toggle('text-gris', !on); });
+      }));
+
+      let attente; addEventListener('resize', () => { clearTimeout(attente); attente = setTimeout(() => { dessinerInscriptions(); dessinerRevenus(); }, 120); });
+      allerPage(location.hash.slice(1) || 'ensemble');
+      montrerActif(); majDefile();
+    })();
+  </script>
+</body>
+</html>

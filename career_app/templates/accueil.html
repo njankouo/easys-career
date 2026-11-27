@@ -1,0 +1,1763 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr" class="js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EasyCareer — Créez un CV et une lettre qui ouvrent des portes</title>
+  <meta name="description" content="Créez gratuitement un CV et une lettre de motivation assortis, adaptez-les à chaque offre et partagez votre portfolio. Pensé pour l'Afrique francophone.">
+  <!-- Styles compilés une fois pour toutes (voir tailwind.config.js) : plus de génération dans le navigateur -->
+  <link rel="stylesheet" href="{% static 'css/easycareer.css' %}">
+  <meta name="theme-color" content="#123F47">
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'img/apple-touch-icon.png' %}">
+  <!-- Aperçu du lien quand on le partage sur WhatsApp, Facebook ou LinkedIn -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="EasyCareer">
+  <meta property="og:title" content="EasyCareer — Un CV qui ouvre des portes">
+  <meta property="og:description" content="Créez gratuitement un CV et une lettre assortis, adaptez-les à chaque offre et partagez votre portfolio, depuis votre téléphone.">
+  <meta property="og:url" content="https://easycareer.cm/">
+  <meta property="og:image" content="https://easycareer.cm{% static 'img/apercu-partage.png' %}">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <noscript><style>.js .construit, .js #lettre-hero, .js h2.decoupe .mot, .js .comparatif li { opacity: 1 !important; translate: 0 0 !important; }</style></noscript>
+  <style>
+    :root { --a: #123F47; --a2: #1E5560; --as: #DCEAE9; --hl: #F0D9B5; --ink: #123F47; }
+    .dyn, .dyn * { transition: background-color 1.2s ease, color 1.2s ease, border-color 1.2s ease, fill 1.2s ease, stroke 1.2s ease; }
+    .couleur { background: var(--a); }
+    /* Lumière douce dans le bandeau, qui suit la palette */
+    .lumiere { background:
+      radial-gradient(60% 70% at 85% 30%, color-mix(in srgb, var(--hl) 28%, transparent), transparent 70%),
+      radial-gradient(50% 60% at 10% 100%, color-mix(in srgb, var(--a2) 90%, transparent), transparent 70%); }
+
+    .accroche { display: inline-block; transition: transform .5s cubic-bezier(.22,.61,.36,1), opacity .5s ease; }
+    .accroche.sortie { transform: translateY(-14px); opacity: 0; }
+    .accroche.arrivee { transform: translateY(14px); opacity: 0; transition: none; }
+
+    /* Onglets de l'assistant */
+    .panneau { display: none; }
+    .panneau.actif { display: block; animation: fondu .4s ease; }
+    @keyframes fondu { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    [role="tab"][aria-selected="true"] { background: #FFFDF9; color: var(--a); }
+
+    /* Comparateur avant / après */
+    .comparateur input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+    .comparateur input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 44px; height: 100%; cursor: ew-resize; }
+    .comparateur input[type=range]::-moz-range-thumb { width: 44px; height: 100%; border: 0; background: transparent; cursor: ew-resize; }
+
+    /* Modèle sélectionné */
+    [data-modele][aria-pressed="true"] { background: var(--a); color: #fff; }
+    [data-modele][aria-pressed="true"] .sous { color: rgba(255,255,255,.7); }
+    #grand-apercu > * { animation: fondu .45s ease; }
+
+    /* Messages de confirmation */
+    .toast { transform: translateY(16px); opacity: 0; transition: transform .35s cubic-bezier(.22,.61,.36,1), opacity .35s ease; }
+    .toast.visible { transform: none; opacity: 1; }
+    /* Phrase gardée */
+    .garde { outline: 2px solid var(--a); outline-offset: 2px; }
+    /* Indicateur de chargement */
+    .tourne { animation: tourne .8s linear infinite; }
+    @keyframes tourne { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .toast { transition: none; } .tourne { animation: none; } }
+
+    .menu { opacity: 0; transform: translateY(-6px) scale(.98); pointer-events: none; transition: opacity .2s ease, transform .2s ease; }
+    .menu.ouvert { opacity: 1; transform: none; pointer-events: auto; }
+
+    html { scrollbar-width: thin; scrollbar-color: var(--a) #F6F2EA; scroll-behavior: smooth; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #F6F2EA; }
+    ::-webkit-scrollbar-thumb { background: var(--a); border-radius: 999px; border: 2px solid #F6F2EA; }
+
+    #progression { transform-origin: left; transform: scaleX(0); transition: transform .15s linear; }
+    #progression.chargement { animation: chargement 1.1s cubic-bezier(.22,.61,.36,1) forwards; }
+    @keyframes chargement { 0% { transform: scaleX(0); } 70% { transform: scaleX(.85); } 100% { transform: scaleX(1); opacity: 0; } }
+    #haut { opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .35s ease, transform .35s ease; }
+    #haut.visible { opacity: 1; transform: none; pointer-events: auto; }
+    #anneau { transition: stroke-dashoffset .15s linear; }
+
+    :focus-visible { outline: 2px solid var(--a); outline-offset: 3px; border-radius: 12px; }
+    .couleur :focus-visible, footer :focus-visible { outline-color: var(--hl); }
+
+    /* ===== En-tête qui se transforme ===== */
+    #entete .barre { max-width: 80rem; padding: 0 20px; gap: 12px; transition: max-width .7s cubic-bezier(.22,.61,.36,1), gap .7s cubic-bezier(.22,.61,.36,1); }
+    #entete .pilule { color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 999px; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+      transition: background-color .5s ease, color .5s ease, border-color .5s ease, box-shadow .5s ease, border-radius .7s cubic-bezier(.22,.61,.36,1); }
+    #entete .lien { color: rgba(255,255,255,.78); }
+    #entete .lien:hover, #entete .lien.actif { color: #fff; }
+    #entete .repere { background: rgba(255,255,255,.14); transition: transform .45s cubic-bezier(.22,.61,.36,1), width .45s cubic-bezier(.22,.61,.36,1), opacity .3s ease, background-color .5s ease; }
+    #entete .cta { background: #FFFDF9; color: var(--a); }
+    #entete .logo-fond { fill: #FFFDF9; transition: fill .5s ease; }
+    #entete .logo-lignes { stroke: var(--a); transition: stroke .5s ease; }
+    @media (min-width: 1024px) {
+      #entete.compact .barre { max-width: 1040px; gap: 0; }
+      #entete.compact .p1 { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-color: transparent; }
+      #entete.compact .p2 { border-radius: 0; border-left-color: transparent; border-right-color: transparent; }
+      #entete.compact .p3 { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-color: transparent; }
+    }
+    #entete.compact .pilule { color: #17262A; background: rgba(255,253,249,.94); border-color: rgba(23,38,42,.08); box-shadow: 0 10px 30px -18px rgba(23,38,42,.45); }
+    #entete.compact .lien { color: #5D6B6D; }
+    #entete.compact .lien:hover, #entete.compact .lien.actif { color: var(--a); }
+    #entete.compact .repere { background: var(--as); }
+    #entete.compact .cta { background: var(--a); color: #fff; }
+    #entete.compact .logo-fond { fill: var(--a); }
+    #entete.compact .logo-lignes { stroke: #fff; }
+    @media (prefers-reduced-motion: reduce) { #entete .barre, #entete .pilule, #entete .repere { transition: none; } }
+    /* Logo « porte entrouverte » */
+    #entete .logo-texte { stroke: var(--a); }
+    #entete .logo-porte { fill: var(--a); stroke: var(--a); transition: fill .5s ease, stroke .5s ease; }
+    #entete .logo-poignee { fill: var(--hl); transition: fill .5s ease; }
+    #entete.compact .logo-porte { fill: #FFFDF9; stroke: #FFFDF9; }
+    #entete.compact .logo-poignee { fill: var(--a); }
+    #entete .p1:hover .logo-porte { transform: skewY(-3deg) translateX(-1px); }
+    #entete .logo-porte { transform-origin: 17px 32px; transition: fill .5s ease, stroke .5s ease, transform .4s cubic-bezier(.22,.61,.36,1); }
+    @media (prefers-reduced-motion: reduce) { #entete .logo-porte { transition: none; } #entete .p1:hover .logo-porte { transform: none; } }
+
+    /* ===== Arrière-plan : documents qui se rédigent ===== */
+    .fond-conception { -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+    .feuille-fond { position: absolute; aspect-ratio: 1 / 1.414; opacity: .2; transform: rotate(var(--r)); animation: flotte var(--f) ease-in-out infinite alternate; }
+    .feuille-int { height: 100%; border: 1px solid rgba(255,255,255,.6); border-radius: 10px; background: rgba(255,255,255,.05); overflow: hidden; }
+    @keyframes flotte { from { transform: rotate(var(--r)) translateY(0); } to { transform: rotate(calc(var(--r) * .7)) translateY(-26px); } }
+    .feuille-fond .trait { display: block; border-radius: 99px; transform-origin: left; transform: scaleX(0); animation: ecrire 11s cubic-bezier(.22,.61,.36,1) infinite; animation-delay: var(--d); }
+    @keyframes ecrire { 0% { transform: scaleX(0); opacity: 1; } 7% { transform: scaleX(1); } 72% { transform: scaleX(1); opacity: 1; } 82% { opacity: 0; } 100% { transform: scaleX(0); opacity: 0; } }
+    .feuille-fond .photo { display: block; width: 46%; aspect-ratio: 1; margin: 0 auto; border-radius: 50%; border: 1.5px solid var(--hl); background: rgba(255,255,255,.12); transform: scale(0); animation: photo 11s cubic-bezier(.22,.61,.36,1) infinite; animation-delay: var(--d); }
+    @keyframes photo { 0% { transform: scale(0); opacity: 1; } 6% { transform: scale(1); } 72% { transform: scale(1); opacity: 1; } 82%, 100% { transform: scale(1); opacity: 0; } }
+    .feuille-fond .signature { display: block; width: 46%; margin: 18px 0 0 auto; }
+    .feuille-fond .signature path { fill: none; stroke: var(--hl); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: signer 11s ease infinite; animation-delay: var(--d); }
+    @keyframes signer { 0% { stroke-dashoffset: 1; opacity: 1; } 10% { stroke-dashoffset: 0; } 72% { stroke-dashoffset: 0; opacity: 1; } 82%, 100% { opacity: 0; stroke-dashoffset: 0; } }
+    @media (max-width: 640px) { .feuille-fond { opacity: .11; } }
+    @media (prefers-reduced-motion: reduce) {
+      .feuille-fond, .feuille-fond .trait, .feuille-fond .photo, .feuille-fond .signature path { animation: none !important; transform: rotate(var(--r)); }
+      .feuille-fond .trait, .feuille-fond .photo { transform: none; }
+      .feuille-fond .signature path { stroke-dashoffset: 0; }
+    }
+
+    /* 2. CV qui se construit */
+    .js .construit { opacity: 0; translate: 0 6px; transition: opacity .45s ease, translate .45s ease; }
+    .js .construit.vu { opacity: 1; translate: 0 0; }
+    .js #lettre-hero { opacity: 0; translate: -40px 30px; transition: opacity .8s ease, translate .9s cubic-bezier(.22,.61,.36,1); }
+    .js #lettre-hero.vu { opacity: 1; translate: 0 0; }
+    .curseur-texte::after { content: ""; display: inline-block; width: 1px; height: 1em; margin-left: 1px; vertical-align: -0.1em; background: currentColor; animation: clignote .8s steps(1) infinite; }
+    @keyframes clignote { 50% { opacity: 0; } }
+    /* 3. Relief 3D */
+    #cadre3d { perspective: 1400px; }
+    #scene3d { transform-style: preserve-3d; transition: transform .6s cubic-bezier(.22,.61,.36,1); }
+    #scene3d > [data-profondeur] { transition: transform .6s cubic-bezier(.22,.61,.36,1); }
+    /* 4. Lignes annonce → CV */
+    #liens-offre path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    #liens-offre.trace path { animation: tracer 1s cubic-bezier(.22,.61,.36,1) forwards; }
+    @keyframes tracer { to { stroke-dashoffset: 0; } }
+    /* 6. Vitrine qui défile */
+    .defile { animation: defile 50s linear infinite; }
+    .vitrine:hover .defile, .vitrine:focus-within .defile { animation-play-state: paused; }
+    @keyframes defile { to { transform: translateX(-50%); } }
+    /* Étapes : écran qui change et barre de progression */
+    .ecran { opacity: 0; visibility: hidden; transform: translateY(14px) scale(.985); transition: opacity .5s ease, transform .6s cubic-bezier(.22,.61,.36,1), visibility 0s .5s; }
+    .ecran.actif { opacity: 1; visibility: visible; transform: none; transition: opacity .5s ease, transform .6s cubic-bezier(.22,.61,.36,1), visibility 0s; }
+    .etape[aria-selected="true"] { background: #FFFDF9; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 8px 24px -16px rgba(23,38,42,.18); }
+    .etape[aria-selected="false"] .detail { display: none; }
+    .etape[aria-selected="false"]:hover { background: rgba(255,253,249,.6); }
+    .etape .pastille-etape { background: #EFEAE1; color: #5D6B6D; }
+    .etape[aria-selected="true"] .pastille-etape { background: var(--a); color: #fff; }
+    .barre-etape { transform: scaleX(0); }
+    .etape[aria-selected="true"] .barre-etape.joue { animation: progression-etape var(--duree, 6s) linear forwards; }
+    @keyframes progression-etape { to { transform: scaleX(1); } }
+    .ecran.actif .remplit { animation: remplit 1.4s ease forwards; }
+    .remplit { width: 0; }
+    @keyframes remplit { to { width: 100%; } }
+    /* 8. Titres révélés mot par mot */
+    .js h2.decoupe .mot { display: inline-block; opacity: 0; translate: 0 .35em; transition: opacity .5s ease, translate .6s cubic-bezier(.22,.61,.36,1); transition-delay: calc(var(--i) * 45ms); }
+    .js h2.decoupe.revele .mot { opacity: 1; translate: 0 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .js .construit, .js #lettre-hero, .js h2.decoupe .mot { opacity: 1 !important; translate: 0 0 !important; transition: none !important; }
+      .curseur-texte::after { display: none; }
+      #liens-offre path { stroke-dashoffset: 0; animation: none !important; }
+      .defile { animation: none; }
+      .ecran { transition: none; }
+      .remplit { width: 100%; animation: none !important; }
+      .vitrine-piste { overflow-x: auto; }
+      .dyn, .dyn *, .menu, .accroche, #haut, #progression, #anneau { transition: none !important; }
+      .panneau.actif, #grand-apercu > *, #progression.chargement { animation: none; }
+    }
+
+    /* ===== Accroche du bandeau principal : un style par phrase ===== */
+    /* une seule ligne pour chaque phrase : pas de saut de mise en page entre deux accroches */
+    .accroche { white-space: nowrap; font-size: .88em; }
+    .accroche.anime, .accroche.anime.arrivee, .accroche.anime.sortie { transform: none; opacity: 1; }
+    .accroche.anime.sortie .lettre { opacity: 0; transform: translateY(-.25em); transition: opacity .35s ease, transform .4s ease; transition-delay: calc(var(--j) * 12ms); }
+    .accroche .mot-acc { display: inline-block; white-space: nowrap; }
+    .accroche .lettre { display: inline-block; will-change: transform, opacity; }
+    .accroche .masque { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .08em; margin-bottom: -.08em; }
+    /* cascade : les lettres montent depuis une ligne */
+    .acc-cascade .lettre { animation: acc-monte .7s cubic-bezier(.22,.61,.36,1) both; animation-delay: calc(var(--j) * 28ms); }
+    @keyframes acc-monte { from { transform: translateY(105%); } to { transform: none; } }
+    /* trait : la phrase arrive puis un trait se trace dessous */
+    .acc-trait { position: relative; }
+    .acc-trait .lettre { animation: acc-fondu .5s ease both; animation-delay: calc(var(--j) * 18ms); }
+    .acc-trait::after { content: ""; position: absolute; left: 0; right: .35em; bottom: .02em; height: .07em; border-radius: 99px; background: currentColor; opacity: .55; transform-origin: left; animation: acc-trace .9s cubic-bezier(.22,.61,.36,1) .45s both; }
+    @keyframes acc-trace { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @keyframes acc-fondu { from { opacity: 0; } to { opacity: 1; } }
+    /* net : les lettres sortent du flou */
+    .acc-net .lettre { animation: acc-net .9s cubic-bezier(.22,.61,.36,1) both; animation-delay: calc(var(--j) * 30ms); }
+    @keyframes acc-net { from { opacity: 0; filter: blur(12px); transform: scale(1.15); } to { opacity: 1; filter: none; transform: none; } }
+    /* volet : un bloc de couleur balaie et révèle la phrase */
+    .acc-volet { position: relative; }
+    .acc-volet .lettre { animation: acc-apparait 0s linear .42s both; }
+    .acc-volet::before { content: ""; position: absolute; inset: .1em -.05em .02em; border-radius: .08em; background: currentColor; transform-origin: left; animation: acc-volet .85s cubic-bezier(.77,0,.18,1) both; }
+    @keyframes acc-volet { 0% { transform: scaleX(0); } 48% { transform: scaleX(1); transform-origin: left; } 52% { transform: scaleX(1); transform-origin: right; } 100% { transform: scaleX(0); transform-origin: right; } }
+    @keyframes acc-apparait { from { opacity: 0; } to { opacity: 1; } }
+    /* bascule : chaque mot pivote vers l'avant */
+    .acc-bascule { perspective: 600px; }
+    .acc-bascule .mot-acc { transform-origin: 50% 100%; animation: acc-bascule .8s cubic-bezier(.22,.61,.36,1) both; animation-delay: calc(var(--k) * 110ms); }
+    @keyframes acc-bascule { from { opacity: 0; transform: rotateX(-80deg); } to { opacity: 1; transform: none; } }
+    /* élan : lettres qui arrivent de la droite avec un léger rebond */
+    .acc-elan .lettre { animation: acc-elan .75s cubic-bezier(.34,1.45,.64,1) both; animation-delay: calc(var(--j) * 24ms); }
+    @keyframes acc-elan { from { opacity: 0; transform: translateX(.6em); } to { opacity: 1; transform: none; } }
+
+    /* Mot qui change dans le paragraphe */
+    .cible-offre { position: relative; display: inline-block; vertical-align: bottom; overflow: hidden; padding: 0 .1em; margin: 0 -.1em; }
+    .offre-mot { display: inline-block; color: #fff; font-weight: 500; transition: transform .45s cubic-bezier(.22,.61,.36,1), opacity .35s ease; }
+    .offre-mot.part { transform: translateY(-100%); opacity: 0; }
+    .offre-mot.vient { transform: translateY(100%); opacity: 0; transition: none; }
+    .cible-offre::after { content: ""; position: absolute; left: .1em; right: .1em; bottom: .12em; height: 2px; border-radius: 2px; background: var(--hl); transform-origin: left; transition: transform .6s cubic-bezier(.22,.61,.36,1); }
+    .cible-offre.recharge::after { transform: scaleX(0); transition: none; }
+
+    /* Message « s'adapte à chaque annonce » */
+    .lien-annonce:hover svg { transform: translateX(3px); }
+    .annonce-mobile span.relative::after { content: ""; position: absolute; inset: -3px; border-radius: 99px; border: 1.5px solid var(--a); opacity: 0; animation: onde 2.8s ease-out 1.5s 3; }
+    @keyframes onde { 0% { opacity: .5; transform: scale(.85); } 100% { opacity: 0; transform: scale(1.35); } }
+    @media (prefers-reduced-motion: reduce) {
+      .accroche .lettre, .accroche .mot-acc, .acc-trait::after, .acc-volet::before, .annonce-mobile span.relative::after { animation: none !important; }
+      .acc-volet::before { display: none; }
+      .offre-mot, .cible-offre::after { transition: none; }
+    }
+
+    /* ===== Performance : animations à l'arrêt quand on ne les voit pas ===== */
+    .hors-ecran .feuille-fond, .hors-ecran .feuille-fond * { animation-play-state: paused !important; }
+    .vitrine.hors-ecran .defile { animation-play-state: paused; }
+
+    /* ===== Ajouts : en-tête à 6 liens, sans retour à la ligne ===== */
+    #entete .lien, #entete .cta { white-space: nowrap; }
+    @media (min-width: 1024px) { #entete.compact .barre { max-width: 1140px; justify-content: center; } }
+    @media (min-width: 1024px) and (max-width: 1180px) { #liens-nav .lien { padding-left: 10px; padding-right: 10px; } }
+
+    /* ===== Ajouts : situations, téléphone, comparatif ===== */
+    .profil { border-color: transparent; }
+    .profil:hover { background: #F6F2EA; }
+    .profil[aria-pressed="true"] { background: #FFFDF9; border-color: color-mix(in srgb, var(--a) 30%, transparent); box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 10px 26px -18px rgba(23,38,42,.35); }
+    .profil .icone-profil { background: #EFEAE1; color: #5D6B6D; transition: background-color .3s, color .3s; }
+    .profil[aria-pressed="true"] .icone-profil { background: var(--a); color: #fff; }
+    .profil[aria-pressed="false"] .detail-profil { display: none; }
+    #profil-apercu .bloc-cv { animation: fondu .45s ease both; animation-delay: calc(var(--i, 0) * 60ms); }
+    .bouton-reseau { color: #5D6B6D; }
+    .bouton-reseau[aria-pressed="true"] { background: var(--a); color: #fff; }
+    #tel-feuille.ouverte { transform: none; }
+    #tel-voile.ouvert { opacity: 1; pointer-events: auto; }
+    #tel-barres.coupe i { background: #C9CFCF; }
+    #tel-barres.coupe i:first-child { background: #17262A; }
+    .js .comparatif li { opacity: 0; translate: 0 10px; transition: opacity .5s ease, translate .6s cubic-bezier(.22,.61,.36,1); transition-delay: calc(var(--i) * 70ms); }
+    .js .comparatif.revele li { opacity: 1; translate: 0 0; }
+    @media (min-width: 768px) {
+      .comparatif li { display: grid; grid-template-columns: .75fr 1.15fr 1.15fr; }
+      .comparatif li > * { padding: 18px 24px; }
+      .comparatif li > :not(.cote-ec) { border-top: 1px solid #E7E3DC; }
+      .comparatif li:last-child .cote-ec { border-bottom-left-radius: 26px; border-bottom-right-radius: 26px; padding-bottom: 24px; }
+      .comparatif li:hover > :not(.cote-ec) { background: #FBF8F2; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .js .comparatif li { opacity: 1; translate: 0 0; transition: none; }
+      #profil-apercu .bloc-cv { animation: none; }
+      #tel-feuille { transition: none; }
+    }
+  </style>
+</head>
+<body class="dyn min-h-screen bg-creme font-sans text-encre antialiased lg:pb-0">
+  <div id="progression" class="chargement fixed inset-x-0 top-0 z-50 h-[3px] rounded-r-full" style="background:var(--hl)" aria-hidden="true"></div>
+
+  <!-- ================= EN-TÊTE : trois capsules qui fusionnent au défilement ================= -->
+  <header id="entete" class="fixed inset-x-0 z-40" style="top:12px">
+    <div class="barre mx-auto flex items-center justify-between">
+
+      <!-- Capsule 1 : logo -->
+      <a href="#" class="pilule p1 flex h-12 items-center gap-2.5 pl-3 pr-4" aria-label="EasyCareer, accueil">
+        <svg class="logo-ec h-8 w-8" viewBox="0 0 64 64" aria-hidden="true"><rect class="logo-fond" x="8" y="4" width="48" height="56" rx="12"/><rect x="17" y="13" width="30" height="38" rx="3" style="fill:var(--hl)"/><path class="logo-texte" d="M35.5 24 H42.5 M35.5 30 H42.5 M35.5 36 H40" stroke-width="2.6" stroke-linecap="round"/><path class="logo-porte" d="M17 13 L31 18 V46 L17 51 Z" stroke-width="2" stroke-linejoin="round"/><circle class="logo-poignee" cx="27.6" cy="32.5" r="1.7"/></svg>
+        <span class="font-titre text-[17px] font-semibold tracking-tight">EasyCareer</span>
+      </a>
+
+      <!-- Capsule 2 : navigation avec repère glissant -->
+      <nav class="pilule p2 hidden h-12 items-center px-1.5 lg:flex" aria-label="Navigation principale">
+        <ul id="liens-nav" class="relative flex items-center">
+          <li><span id="repere-nav" class="repere absolute left-0 top-1/2 h-9 -translate-y-1/2 rounded-full opacity-0" aria-hidden="true"></span></li>
+          <li><a href="#fonctionnement" data-section="fonctionnement" class="lien relative z-10 rounded-full px-3.5 py-1.5 text-[14px] transition-colors duration-300">Comment ça marche</a></li>
+          <li><a href="#modeles" data-section="modeles" class="lien relative z-10 rounded-full px-3.5 py-1.5 text-[14px] transition-colors duration-300">Modèles</a></li>
+          <li><a href="#portfolio" data-section="portfolio" class="lien relative z-10 rounded-full px-3.5 py-1.5 text-[14px] transition-colors duration-300">Portfolio</a></li>
+          <li><a href="#pourquoi" data-section="pourquoi" class="lien relative z-10 rounded-full px-3.5 py-1.5 text-[14px] transition-colors duration-300">Pourquoi nous</a></li>
+          <li><a href="#tarifs" data-section="tarifs" class="lien relative z-10 rounded-full px-3.5 py-1.5 text-[14px] transition-colors duration-300">Tarifs</a></li>
+          <li><a href="#faq" data-section="faq" class="lien relative z-10 rounded-full px-3.5 py-1.5 text-[14px] transition-colors duration-300">Questions</a></li>
+        </ul>
+      </nav>
+
+      <!-- Capsule 3 : actions -->
+      <div class="pilule p3 flex h-12 items-center gap-1 pl-2 pr-1.5">
+        <a href="{%url 'login'%}" class="lien hidden rounded-full px-3.5 py-1.5 text-[14px] font-medium transition-colors sm:inline-flex">Se connecter</a>
+        <a href="#" class="cta inline-flex items-center gap-2 rounded-full px-4 py-2 text-[14px] font-medium transition-colors duration-500">
+          <span class="hidden sm:inline">Créer mon CV</span><span class="sm:hidden">Commencer</span>
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+        </a>
+        <div class="relative lg:hidden">
+          <button type="button" data-ouvre="menu-mobile" aria-expanded="false" aria-controls="menu-mobile" class="lien grid h-9 w-9 place-items-center rounded-full" aria-label="Ouvrir le menu">
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h10"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Menu mobile (hors de la capsule pour couvrir la largeur de l'écran) -->
+  <div id="menu-mobile" class="menu fixed inset-x-3 top-20 z-50 lg:hidden rounded-[24px] bg-papier p-2 text-encre shadow-feuille" role="menu" aria-label="Menu">
+    <a href="#fonctionnement" role="menuitem" class="block rounded-xl px-4 py-3 text-[15px] hover:bg-creme">Comment ça marche</a>
+    <a href="#modeles" role="menuitem" class="block rounded-xl px-4 py-3 text-[15px] hover:bg-creme">Modèles</a>
+    <a href="#portfolio" role="menuitem" class="block rounded-xl px-4 py-3 text-[15px] hover:bg-creme">Portfolio</a>
+    <a href="#pourquoi" role="menuitem" class="block rounded-xl px-4 py-3 text-[15px] hover:bg-creme">Pourquoi EasyCareer</a>
+    <a href="#tarifs" role="menuitem" class="block rounded-xl px-4 py-3 text-[15px] hover:bg-creme">Tarifs</a>
+    <a href="#faq" role="menuitem" class="block rounded-xl px-4 py-3 text-[15px] hover:bg-creme">Questions fréquentes</a>
+    <div class="mt-2 grid grid-cols-2 gap-2 border-t border-gris-trait p-2 pt-4">
+      <a href="#" class="rounded-full border border-gris-trait px-4 py-2.5 text-center text-sm font-medium">Se connecter</a>
+      <a href="#" class="rounded-full px-4 py-2.5 text-center text-sm font-medium text-white" style="background:var(--a)">Créer un compte</a>
+    </div>
+  </div>
+
+  <!-- ================= BANDEAU PRINCIPAL (couleur dynamique) ================= -->
+  <section class="couleur relative overflow-hidden text-white">
+    <div class="lumiere pointer-events-none absolute inset-0" aria-hidden="true"></div>
+    <!-- Arrière-plan : CV et lettres qui se rédigent en filigrane -->
+    <div class="fond-conception pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true"><div class="feuille-fond " style="left:-3%;top:38%;width:260px;--r:-8deg;--f:19s"><div class="feuille-int"><div class="flex h-full"><div class="w-[34%] p-[9%] pr-[6%]" style="background:rgba(255,255,255,.07)"><span class="photo" style="--d:0.00s"></span><span class="trait" style="width:80%;height:4px;margin-top:10px;background:rgba(255,255,255,.55);--d:0.50s"></span><span class="trait" style="width:60%;height:4px;margin-top:10px;background:rgba(255,255,255,.55);--d:0.75s"></span><span class="trait" style="width:55%;height:4px;margin-top:22px;background:var(--hl);--d:1.00s"></span><span class="trait" style="width:90%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.30s"></span><span class="trait" style="width:70%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.50s"></span><span class="trait" style="width:80%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.70s"></span><span class="trait" style="width:65%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.90s"></span><span class="trait" style="width:55%;height:4px;margin-top:22px;background:var(--hl);--d:2.10s"></span><span class="trait" style="width:75%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:2.40s"></span><span class="trait" style="width:60%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:2.60s"></span></div><div class="flex-1 p-[8%]"><span class="trait" style="width:70%;height:9px;margin-top:0px;background:rgba(255,255,255,.55);--d:2.80s"></span><span class="trait" style="width:45%;height:4px;margin-top:8px;background:rgba(255,255,255,.55);--d:3.20s"></span><span class="trait" style="width:30%;height:4px;margin-top:22px;background:var(--hl);--d:3.50s"></span><span class="trait" style="width:95%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:3.80s"></span><span class="trait" style="width:88%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:3.98s"></span><span class="trait" style="width:72%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:4.16s"></span><span class="trait" style="width:30%;height:4px;margin-top:22px;background:var(--hl);--d:4.34s"></span><span class="trait" style="width:95%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:4.64s"></span><span class="trait" style="width:88%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:4.82s"></span><span class="trait" style="width:72%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:5.00s"></span><span class="trait" style="width:30%;height:4px;margin-top:22px;background:var(--hl);--d:5.18s"></span><span class="trait" style="width:95%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:5.48s"></span><span class="trait" style="width:88%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:5.66s"></span><span class="trait" style="width:72%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:5.84s"></span></div></div></div></div><div class="feuille-fond hidden md:block" style="left:34%;top:-14%;width:230px;--r:5deg;--f:23s"><div class="feuille-int"><div class="p-[9%]"><div class="flex justify-between"><span class="block w-[38%]"><span class="trait" style="width:100%;height:6px;margin-top:0px;background:rgba(255,255,255,.55);--d:0.00s"></span><span class="trait" style="width:70%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:0.30s"></span></span><span class="trait" style="width:22%;height:5px;margin-top:0;background:var(--hl);--d:0.50s"></span></div><span class="trait" style="width:55%;height:4px;margin-top:26px;background:var(--hl);--d:0.80s"></span><span class="trait" style="width:96%;height:3px;margin-top:16px;background:rgba(255,255,255,.55);--d:1.15s"></span><span class="trait" style="width:92%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.31s"></span><span class="trait" style="width:98%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.47s"></span><span class="trait" style="width:70%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.63s"></span><span class="trait" style="width:96%;height:3px;margin-top:16px;background:rgba(255,255,255,.55);--d:1.79s"></span><span class="trait" style="width:92%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.95s"></span><span class="trait" style="width:98%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:2.11s"></span><span class="trait" style="width:70%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:2.27s"></span><span class="trait" style="width:94%;height:3px;margin-top:16px;background:rgba(255,255,255,.55);--d:2.43s"></span><span class="trait" style="width:60%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:2.59s"></span><svg class="signature" viewBox="0 0 120 40" style="--d:2.75s"><path pathLength="1" d="M6 28c10-18 16-22 18-10s6 14 14-4 8-10 10 2 6 10 16-6 10-6 12 4 8 6 30-8"/></svg></div></div></div><div class="feuille-fond hidden lg:block" style="left:58%;top:60%;width:240px;--r:7deg;--f:21s"><div class="feuille-int"><div class="flex h-full"><div class="w-[34%] p-[9%] pr-[6%]" style="background:rgba(255,255,255,.07)"><span class="photo" style="--d:0.00s"></span><span class="trait" style="width:80%;height:4px;margin-top:10px;background:rgba(255,255,255,.55);--d:0.50s"></span><span class="trait" style="width:60%;height:4px;margin-top:10px;background:rgba(255,255,255,.55);--d:0.75s"></span><span class="trait" style="width:55%;height:4px;margin-top:22px;background:var(--hl);--d:1.00s"></span><span class="trait" style="width:90%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.30s"></span><span class="trait" style="width:70%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.50s"></span><span class="trait" style="width:80%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.70s"></span><span class="trait" style="width:65%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.90s"></span><span class="trait" style="width:55%;height:4px;margin-top:22px;background:var(--hl);--d:2.10s"></span><span class="trait" style="width:75%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:2.40s"></span><span class="trait" style="width:60%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:2.60s"></span></div><div class="flex-1 p-[8%]"><span class="trait" style="width:70%;height:9px;margin-top:0px;background:rgba(255,255,255,.55);--d:2.80s"></span><span class="trait" style="width:45%;height:4px;margin-top:8px;background:rgba(255,255,255,.55);--d:3.20s"></span><span class="trait" style="width:30%;height:4px;margin-top:22px;background:var(--hl);--d:3.50s"></span><span class="trait" style="width:95%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:3.80s"></span><span class="trait" style="width:88%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:3.98s"></span><span class="trait" style="width:72%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:4.16s"></span><span class="trait" style="width:30%;height:4px;margin-top:22px;background:var(--hl);--d:4.34s"></span><span class="trait" style="width:95%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:4.64s"></span><span class="trait" style="width:88%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:4.82s"></span><span class="trait" style="width:72%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:5.00s"></span><span class="trait" style="width:30%;height:4px;margin-top:22px;background:var(--hl);--d:5.18s"></span><span class="trait" style="width:95%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:5.48s"></span><span class="trait" style="width:88%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:5.66s"></span><span class="trait" style="width:72%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:5.84s"></span></div></div></div></div><div class="feuille-fond " style="left:88%;top:4%;width:250px;--r:-6deg;--f:25s"><div class="feuille-int"><div class="p-[9%]"><div class="flex justify-between"><span class="block w-[38%]"><span class="trait" style="width:100%;height:6px;margin-top:0px;background:rgba(255,255,255,.55);--d:0.00s"></span><span class="trait" style="width:70%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:0.30s"></span></span><span class="trait" style="width:22%;height:5px;margin-top:0;background:var(--hl);--d:0.50s"></span></div><span class="trait" style="width:55%;height:4px;margin-top:26px;background:var(--hl);--d:0.80s"></span><span class="trait" style="width:96%;height:3px;margin-top:16px;background:rgba(255,255,255,.55);--d:1.15s"></span><span class="trait" style="width:92%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.31s"></span><span class="trait" style="width:98%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.47s"></span><span class="trait" style="width:70%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.63s"></span><span class="trait" style="width:96%;height:3px;margin-top:16px;background:rgba(255,255,255,.55);--d:1.79s"></span><span class="trait" style="width:92%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:1.95s"></span><span class="trait" style="width:98%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:2.11s"></span><span class="trait" style="width:70%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:2.27s"></span><span class="trait" style="width:94%;height:3px;margin-top:16px;background:rgba(255,255,255,.55);--d:2.43s"></span><span class="trait" style="width:60%;height:3px;margin-top:7px;background:rgba(255,255,255,.55);--d:2.59s"></span><svg class="signature" viewBox="0 0 120 40" style="--d:2.75s"><path pathLength="1" d="M6 28c10-18 16-22 18-10s6 14 14-4 8-10 10 2 6 10 16-6 10-6 12 4 8 6 30-8"/></svg></div></div></div></div>
+    <div class="relative mx-auto grid max-w-7xl items-center gap-12 px-5 pb-12 pt-24 lg:grid-cols-[1.05fr,1fr] lg:px-8 lg:pb-14 lg:pt-28">
+
+      <div>
+        <h1 class="font-titre text-[46px] font-medium leading-[0.98] tracking-[-0.035em] sm:text-[72px] xl:text-[84px]">
+          Un CV qui<br><span id="accroche" class="accroche" style="color:var(--hl)" aria-live="polite">ouvre des portes.</span>
+        </h1>
+        <p class="mt-6 max-w-lg text-[17px] leading-relaxed text-white/75">Faites-vous remarquer dès la première ligne. Créez un CV et une lettre assortis, adaptez-les à chaque <span class="cible-offre"><span id="offre-tournante" class="offre-mot" aria-live="off">offre d'ONG</span></span> et partagez votre portfolio. Seul, ou avec un assistant si vous le souhaitez.</p>
+
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="#" class="inline-flex items-center gap-3 rounded-full bg-papier py-2 pl-2 pr-6 text-[15px] font-medium shadow-pose" style="color:var(--a)">
+            <span class="grid h-10 w-10 place-items-center rounded-full" style="background:var(--a)"><svg class="h-5 w-5" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="9" r="2.2"/><path d="M9 15h6M10 18h4"/></svg></span>
+            Créer mon CV gratuitement
+          </a>
+          <a href="#" class="inline-flex items-center gap-3 rounded-full border border-white/25 py-2 pl-2 pr-6 text-[15px] font-medium transition-colors hover:bg-white/10">
+            <span class="grid h-10 w-10 place-items-center rounded-full ring-1 ring-white/25"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></span>
+            Écrire ma lettre
+          </a>
+        </div>
+
+        <p class="mt-4 flex items-center gap-2 text-[13px] text-white/65">
+          <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+          Gratuit, sans carte bancaire. Vos documents restent privés.
+        </p>
+
+        <!-- Essai en direct -->
+        <form id="essai" class="mt-7 max-w-xl rounded-[22px] bg-white/[.07] p-2 ring-1 ring-white/15" autocomplete="off">
+          <p class="px-3 pb-2 pt-1 text-[13px] text-white/70">Essayez tout de suite : votre CV se met à jour à droite.</p>
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <label class="sr-only" for="essai-nom">Votre nom</label>
+            <input id="essai-nom" type="text" maxlength="40" placeholder="Votre nom" class="min-w-0 flex-1 rounded-2xl border-0 bg-papier px-4 py-3 text-[15px] text-encre placeholder:text-gris-clair focus:outline-none focus:ring-2" style="--tw-ring-color:var(--hl)">
+            <label class="sr-only" for="essai-poste">Le poste que vous visez</label>
+            <input id="essai-poste" type="text" maxlength="50" placeholder="Le poste que vous visez" class="min-w-0 flex-1 rounded-2xl border-0 bg-papier px-4 py-3 text-[15px] text-encre placeholder:text-gris-clair focus:outline-none focus:ring-2" style="--tw-ring-color:var(--hl)">
+            <button class="shrink-0 rounded-2xl px-5 py-3 text-[15px] font-medium" style="background:var(--hl);color:var(--ink)">Continuer</button>
+          </div>
+        </form>
+
+        <div class="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div class="flex items-center gap-3">
+            <div class="flex -space-x-2" aria-hidden="true">
+              <span class="grid h-8 w-8 place-items-center rounded-full bg-[#F0D9B5] text-[11px] font-semibold text-[#5A3F22] ring-2" style="--tw-ring-color:var(--a)">JM</span>
+              <span class="grid h-8 w-8 place-items-center rounded-full bg-[#CFE3D5] text-[11px] font-semibold text-[#24452F] ring-2" style="--tw-ring-color:var(--a)">FK</span>
+              <span class="grid h-8 w-8 place-items-center rounded-full bg-[#F5D3C7] text-[11px] font-semibold text-[#6E2A1D] ring-2" style="--tw-ring-color:var(--a)">AD</span>
+              <span class="grid h-8 w-8 place-items-center rounded-full bg-[#D9DEF0] text-[11px] font-semibold text-[#222B45] ring-2" style="--tw-ring-color:var(--a)">SN</span>
+            </div>
+            <p class="text-[13px] leading-tight text-white/75"><span class="block font-semibold text-white"><span data-compte="12400">12 400</span> CV créés ce mois-ci</span>à Douala, Dakar, Abidjan, Kinshasa…</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="flex gap-0.5" style="color:var(--hl)" aria-hidden="true">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" opacity=".45"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>
+            </span>
+            <p class="text-[13px] text-white/75"><span class="font-semibold text-white"><span data-compte="4.8" data-decimales="1">4,8</span> sur 5</span>, <span data-compte="2300">2 300</span> avis</p>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Composition : CV + lettre + barre d'outils de l'éditeur -->
+      <div id="cadre3d" class="relative mx-auto w-full max-w-[520px]">
+        <div id="scene3d" class="relative h-[440px] sm:h-[500px]">
+          <!-- Lettre -->
+          <div id="lettre-hero" data-profondeur="10" class="absolute right-0 top-0 w-[62%] rounded-lg bg-papier p-5 text-[6.5px] leading-[1.6] text-gris shadow-feuille" aria-hidden="true">
+            <div class="flex items-start justify-between">
+              <div><p class="lettre-nom font-titre text-[10px] font-semibold text-encre">Aïcha Ngo Bassa</p><p>Yaoundé</p></div>
+              <span class="h-1.5 w-12 rounded-full" style="background:var(--a)"></span>
+            </div>
+            <p class="mt-5 text-gris-clair">À l'attention de la responsable des ressources humaines</p>
+            <p class="mt-3 text-[7.5px] font-semibold" style="color:var(--a)">Objet : candidature au poste de chargée MEAL</p>
+            <p class="mt-3 text-encre">Madame,</p>
+            <p class="mt-2">Votre programme de nutrition à l'Est s'appuie sur des données fiables : c'est précisément ce que je construis depuis six ans.</p>
+            <p class="mt-2">À l'ONG Santé Plus, j'ai réduit de 40 % le temps de saisie en passant à la collecte mobile, et formé 25 enquêteurs.</p>
+            <div class="mt-2 space-y-1.5"><div class="h-[3px] rounded bg-gris-trait"></div><div class="h-[3px] w-4/5 rounded bg-gris-trait"></div><div class="h-[3px] rounded bg-gris-trait"></div><div class="h-[3px] w-3/5 rounded bg-gris-trait"></div></div>
+            <p class="lettre-nom mt-4 text-right font-titre text-[8px] text-encre">Aïcha Ngo Bassa</p>
+          </div>
+
+          <!-- CV -->
+          <figure id="cv-hero" data-profondeur="40" class="absolute bottom-10 left-0 flex w-[68%] overflow-hidden rounded-lg bg-papier text-encre shadow-feuille" aria-label="Aperçu du CV">
+            <div class="w-[36%] p-3.5 text-[6.5px] leading-[1.6] text-white/85" style="background:var(--a)">
+              <div class="mx-auto h-12 w-12 rounded-full" style="background:var(--hl)"></div>
+              <p id="cv-nom" class="mt-2 min-h-[2.4em] text-center font-titre text-[9.5px] font-semibold leading-tight text-white">Aïcha<br>Ngo Bassa</p>
+              <p class="mt-4 text-[7px] font-semibold text-white">Contact</p>
+              <p>+237 6 99 00 00 00</p><p>aicha.ngo@exemple.cm</p>
+              <p class="mt-3 text-[7px] font-semibold text-white">Compétences</p>
+              <p class="mt-1">KoboToolbox</p><div class="h-[2px] rounded bg-white/20"><div class="h-[2px] w-[90%] rounded" style="background:var(--hl)"></div></div>
+              <p class="mt-1">Power BI</p><div class="h-[2px] rounded bg-white/20"><div class="h-[2px] w-[72%] rounded" style="background:var(--hl)"></div></div>
+              <p class="mt-1">Cadre logique</p><div class="h-[2px] rounded bg-white/20"><div class="h-[2px] w-[85%] rounded" style="background:var(--hl)"></div></div>
+              <p class="mt-3 text-[7px] font-semibold text-white">Langues</p><p>Français, maternelle</p><p>Anglais, B2</p>
+            </div>
+            <div class="flex-1 p-3.5 text-[6.5px] leading-[1.6]">
+              <p id="cv-titre" class="min-h-[1.25em] font-titre text-[12px] font-semibold leading-tight" style="color:var(--a)">Chargée de suivi-évaluation</p>
+              <p class="mt-1.5 text-gris">Six ans en MEAL humanitaire. Je conçois des systèmes de collecte utilisés sur le terrain.</p>
+              <p class="mt-3 border-b pb-0.5 text-[7px] font-semibold" style="color:var(--a);border-color:var(--as)">Expérience</p>
+              <p class="mt-1.5 font-semibold">Chargée MEAL, ONG Santé Plus</p><p class="text-gris-clair">2022 à aujourd'hui, Bertoua</p>
+              <p class="text-gris">Saisie réduite de 40 % avec Kobo. 25 enquêteurs formés.</p>
+              <p class="mt-1.5 font-semibold">Assistante S&amp;E, PNUD</p><p class="text-gris-clair">2019 à 2022, Yaoundé</p>
+              <p class="text-gris">32 indicateurs suivis sur 4 projets.</p>
+              <p class="mt-3 border-b pb-0.5 text-[7px] font-semibold" style="color:var(--a);border-color:var(--as)">Formation</p>
+              <p class="mt-1.5 font-semibold">Master en statistique appliquée</p><p class="text-gris-clair">Université de Yaoundé II, 2018</p>
+            </div>
+          </figure>
+
+          <!-- Carte : correspondance avec l'offre -->
+          <div data-profondeur="80" class="construit absolute left-[2%] top-[9%] hidden w-[210px] rounded-2xl bg-papier p-3.5 text-encre shadow-feuille sm:block" style="top:-4%;left:-5%;width:250px">
+            <div class="flex items-center gap-3">
+              <div class="relative h-11 w-11 shrink-0">
+                <svg class="h-11 w-11 -rotate-90" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="#EFEAE1" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="70 100" style="stroke:var(--a)"/></svg>
+                <span class="absolute inset-0 grid place-items-center text-[11px] font-semibold">7/10</span>
+              </div>
+              <div class="min-w-0"><p class="text-[12px] font-semibold leading-tight">Offre UNICEF</p><p class="text-[11px] leading-tight text-gris">7 attentes sur 10 couvertes</p></div>
+            </div>
+            <div class="mt-2.5 flex flex-wrap gap-1 text-[10px]">
+              <span class="rounded-full bg-[#E5F1EA] px-2 py-0.5 text-ok">Kobo</span>
+              <span class="rounded-full px-2 py-0.5" style="background:var(--hl);color:var(--ink)">+ DHIS2</span>
+              <span class="rounded-full px-2 py-0.5" style="background:var(--hl);color:var(--ink)">+ Anglais</span>
+            </div>
+            <div class="annonce-offre mt-3 border-t border-gris-trait pt-2.5">
+              <p class="text-[11.5px] leading-snug text-gris">Votre CV s'adapte désormais à chaque annonce&nbsp;: collez l'offre, il met en avant ce que le recruteur cherche.</p>
+              <a href="#adapter" class="lien-annonce mt-2 inline-flex items-center gap-1 text-[12px] font-medium" style="color:var(--a)">Voir comment<svg class="h-3.5 w-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg></a>
+            </div>
+          </div>
+
+          <!-- Carte : portfolio en ligne -->
+          <div data-profondeur="70" class="construit absolute right-0 top-[64%] hidden items-center gap-2.5 rounded-full bg-papier py-1.5 pl-1.5 pr-4 text-encre shadow-feuille sm:flex">
+            <span class="grid h-8 w-8 place-items-center rounded-full" style="background:var(--as)"><svg class="h-4 w-4" fill="none" stroke-width="1.7" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg></span>
+            <span class="text-[12px] leading-tight"><span class="block font-semibold">Portfolio en ligne</span><span class="text-gris">easycareer.cm/<span id="pf-slug">aicha</span></span></span>
+          </div>
+
+          <!-- Barre d'outils de l'éditeur -->
+          <div data-profondeur="60" class="construit absolute bottom-0 left-[6%] right-[6%] flex items-center gap-1 rounded-2xl bg-papier p-1.5 text-encre shadow-feuille sm:left-[10%] sm:right-auto">
+            <span class="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[12px] font-medium" style="background:var(--as);color:var(--ink)">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg>Bricolage
+            </span>
+            <span class="mx-1 h-5 w-px bg-gris-trait"></span>
+            <span class="h-5 w-5 rounded-full ring-2 ring-offset-1" style="background:var(--a);--tw-ring-color:var(--a)"></span>
+            <span class="h-5 w-5 rounded-full bg-[#8E3A2A]"></span>
+            <span class="h-5 w-5 rounded-full bg-[#284F38]"></span>
+            <span class="h-5 w-5 rounded-full bg-[#222B45]"></span>
+            <span class="mx-1 h-5 w-px bg-gris-trait"></span>
+            <span class="flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[12px] font-medium text-white" style="background:var(--a)">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>PDF
+            </span>
+          </div>
+        </div>
+
+        <a href="#adapter" class="annonce-mobile mt-5 flex items-center gap-3 rounded-[18px] bg-papier p-3 pr-4 text-encre shadow-feuille sm:hidden">
+          <span class="relative grid h-10 w-10 shrink-0 place-items-center rounded-full" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg></span>
+          <span class="min-w-0 flex-1 text-[13px] leading-snug"><span class="block font-semibold">Votre CV s'adapte à chaque annonce</span><span class="text-gris">Collez l'offre, il met en avant ce que le recruteur cherche.</span></span>
+          <svg class="h-4 w-4 shrink-0" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+        </a>
+
+        <!-- Modèles + pause -->
+        <div class="mt-6 flex items-center justify-center gap-3 lg:justify-start">
+          <button type="button" id="pause-couleurs" aria-pressed="false" class="grid h-8 w-8 place-items-center rounded-full border border-white/25 text-white/85 transition-colors hover:bg-white/10" aria-label="Mettre en pause le changement de couleurs">
+            <svg class="icone-pause h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <svg class="icone-lecture hidden h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>
+          </button>
+          <div id="points" class="flex gap-2" role="group" aria-label="Modèles"></div>
+          <span id="nom-palette" class="hidden text-sm text-white/70 sm:inline" aria-hidden="true">Pétrole</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Secteurs -->
+    <div class="relative border-t border-white/10">
+      <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-2 px-5 py-5 text-[13px] text-white/60 lg:px-8">
+        <span class="text-white/80">Nos utilisateurs postulent dans</span>
+        <span class="flex items-center gap-2"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg>les ONG internationales</span>
+        <span class="flex items-center gap-2"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>la banque</span>
+        <span class="flex items-center gap-2"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>les télécoms</span>
+        <span class="flex items-center gap-2"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10Z"/><path d="M12 10v4M10 12h4"/></svg>la santé</span>
+        <span class="flex items-center gap-2"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 9 8-5 8 5-8 5Z"/><path d="M7 11v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/></svg>l'enseignement</span>
+        <span class="flex items-center gap-2"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6"/></svg>l'administration</span>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <!-- ================= COMMENT ÇA MARCHE ================= -->
+    <section id="fonctionnement" class="mx-auto max-w-7xl scroll-mt-28 px-5 pt-12 lg:px-8 lg:pt-16">
+      <div class="grid items-center gap-10 lg:grid-cols-[0.8fr,1.2fr] lg:gap-14">
+
+        <!-- Les étapes -->
+        <div>
+          <p class="text-sm font-medium" style="color:var(--a)">Comment ça marche</p>
+          <h2 class="mt-3 font-titre text-[32px] font-medium leading-[1.05] tracking-[-0.025em] sm:text-[44px]">De votre parcours<br><span class="text-[#6B7678]">à la candidature envoyée.</span></h2>
+
+          <ol class="mt-6 space-y-2" role="tablist" aria-label="Étapes">
+            <li>
+              <button type="button" role="tab" data-etape="0" aria-selected="true" aria-controls="ecran-0" class="etape group relative w-full overflow-hidden rounded-[22px] p-5 text-left transition-colors">
+                <span class="flex items-start gap-4">
+                  <span class="pastille-etape grid h-10 w-10 shrink-0 place-items-center rounded-full font-titre text-base font-semibold transition-colors">1</span>
+                  <span>
+                    <span class="block font-titre text-lg font-semibold">Racontez votre parcours</span>
+                    <span class="detail mt-1 block text-[15px] leading-relaxed text-gris">Saisissez-le une seule fois, ou importez votre ancien CV : tout est rempli en une minute.</span>
+                  </span>
+                </span>
+                <span class="barre-etape absolute inset-x-5 bottom-0 h-[3px] origin-left rounded-full" style="background:var(--a)"></span>
+              </button>
+            </li>
+            <li>
+              <button type="button" role="tab" data-etape="1" aria-selected="false" aria-controls="ecran-1" class="etape group relative w-full overflow-hidden rounded-[22px] p-5 text-left transition-colors">
+                <span class="flex items-start gap-4">
+                  <span class="pastille-etape grid h-10 w-10 shrink-0 place-items-center rounded-full font-titre text-base font-semibold transition-colors">2</span>
+                  <span>
+                    <span class="block font-titre text-lg font-semibold">Choisissez votre style</span>
+                    <span class="detail mt-1 block text-[15px] leading-relaxed text-gris">Changez de modèle, de couleur ou de police : votre CV et votre lettre suivent, sans rien ressaisir.</span>
+                  </span>
+                </span>
+                <span class="barre-etape absolute inset-x-5 bottom-0 h-[3px] origin-left rounded-full" style="background:var(--a)"></span>
+              </button>
+            </li>
+            <li>
+              <button type="button" role="tab" data-etape="2" aria-selected="false" aria-controls="ecran-2" class="etape group relative w-full overflow-hidden rounded-[22px] p-5 text-left transition-colors">
+                <span class="flex items-start gap-4">
+                  <span class="pastille-etape grid h-10 w-10 shrink-0 place-items-center rounded-full font-titre text-base font-semibold transition-colors">3</span>
+                  <span>
+                    <span class="block font-titre text-lg font-semibold">Envoyez votre candidature</span>
+                    <span class="detail mt-1 block text-[15px] leading-relaxed text-gris">Téléchargez en PDF ou en Word, ou partagez un lien. Une autre offre&nbsp;? Une version adaptée en un clic.</span>
+                  </span>
+                </span>
+                <span class="barre-etape absolute inset-x-5 bottom-0 h-[3px] origin-left rounded-full" style="background:var(--a)"></span>
+              </button>
+            </li>
+          </ol>
+        </div>
+
+        <!-- L'écran qui montre chaque étape -->
+        <div class="relative overflow-hidden rounded-[36px] p-5 sm:p-8" style="background:var(--as)">
+          <div class="relative h-[440px] sm:h-[450px]">
+
+            <!-- Écran 1 : le parcours -->
+            <div id="ecran-0" role="tabpanel" class="ecran actif absolute inset-0 flex flex-col gap-3">
+              <div class="flex items-center gap-3 rounded-[20px] border-2 border-dashed bg-papier/70 p-3.5" style="border-color:color-mix(in srgb, var(--a) 35%, transparent)">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-white" style="background:var(--a)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/></svg></span>
+                <div class="min-w-0 flex-1"><p class="truncate text-sm font-medium">CV_Aicha_2025.pdf</p><div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white"><div class="remplit h-full rounded-full" style="background:var(--a)"></div></div></div>
+                <span class="text-xs font-medium text-ok">Importé</span>
+              </div>
+              <div class="flex-1 rounded-[24px] bg-papier p-5 shadow-pose">
+                <div class="flex items-center justify-between"><p class="font-titre text-lg font-semibold">Expérience</p><span class="rounded-full px-2.5 py-0.5 text-xs font-medium" style="background:var(--as);color:var(--ink)">2 sur 4</span></div>
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                  <label class="col-span-2 block"><span class="text-xs text-gris">Poste</span><span class="tape mt-1 block rounded-xl border border-gris-trait px-3 py-2 text-[14px]" data-texte="Chargée de suivi-évaluation">Chargée de suivi-évaluation</span></label>
+                  <label class="block"><span class="text-xs text-gris">Organisation</span><span class="tape mt-1 block rounded-xl border border-gris-trait px-3 py-2 text-[14px]" data-texte="ONG Santé Plus">ONG Santé Plus</span></label>
+                  <label class="block"><span class="text-xs text-gris">Depuis</span><span class="tape mt-1 block rounded-xl border border-gris-trait px-3 py-2 text-[14px]" data-texte="Janvier 2022">Janvier 2022</span></label>
+                  <label class="col-span-2 block"><span class="text-xs text-gris">Réalisation chiffrée</span><span class="tape mt-1 block rounded-xl border-2 px-3 py-2 text-[14px]" style="border-color:var(--a)" data-texte="Temps de saisie réduit de 40 % grâce à Kobo">Temps de saisie réduit de 40 % grâce à Kobo</span></label>
+                </div>
+                <div class="mt-4 flex flex-wrap gap-1.5 text-xs">
+                  <span class="rounded-full px-2.5 py-1" style="background:var(--as);color:var(--ink)">KoboToolbox</span>
+                  <span class="rounded-full px-2.5 py-1" style="background:var(--as);color:var(--ink)">Power BI</span>
+                  <span class="rounded-full px-2.5 py-1" style="background:var(--as);color:var(--ink)">Cadre logique</span>
+                  <span class="rounded-full border border-dashed border-gris-trait px-2.5 py-1 text-gris">+ Ajouter</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Écran 2 : le style -->
+            <div id="ecran-1" role="tabpanel" class="ecran absolute inset-0 grid grid-cols-[1fr,auto] gap-4">
+              <div id="etape-apercu" class="flex items-center justify-center"></div>
+              <div class="flex w-[86px] flex-col gap-2.5 rounded-[22px] bg-papier p-2.5 shadow-pose">
+                <p class="text-center text-[11px] text-gris">Modèles</p>
+                <div id="etape-modeles" class="flex flex-col gap-1.5"></div>
+              </div>
+            </div>
+
+            <!-- Écran 3 : l'envoi -->
+            <div id="ecran-2" role="tabpanel" class="ecran absolute inset-0 flex flex-col justify-center gap-3">
+              <div class="rounded-[24px] bg-papier p-5 shadow-pose">
+                <div class="flex items-center gap-3">
+                  <span class="grid h-11 w-11 place-items-center rounded-full bg-[#E5F1EA] text-ok"><svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span>
+                  <div><p class="font-titre text-lg font-semibold">Votre candidature est prête</p><p class="text-sm text-gris">CV et lettre assortis, adaptés à l'offre UNICEF</p></div>
+                </div>
+                <div class="mt-5 grid grid-cols-3 gap-2 text-sm font-medium">
+                  <span class="flex flex-col items-center gap-1.5 rounded-2xl p-3 text-white" style="background:var(--a)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>PDF</span>
+                  <span class="flex flex-col items-center gap-1.5 rounded-2xl border border-gris-trait p-3"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V9Z"/><path d="M14 3v4a2 2 0 0 0 2 2h4M8 13l1.5 5 2.5-4 2.5 4 1.5-5"/></svg>Word</span>
+                  <span class="flex flex-col items-center gap-1.5 rounded-2xl border border-gris-trait p-3"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Lien</span>
+                </div>
+                <div class="mt-3 flex items-center gap-2 rounded-2xl bg-creme p-2 pl-4 text-sm">
+                  <span class="flex-1 truncate text-gris">easycareer.cm/aicha/cv-unicef</span>
+                  <span class="rounded-xl bg-papier px-3 py-1.5 text-xs font-medium shadow-carte">Copier</span>
+                </div>
+              </div>
+              <div class="flex items-center gap-3 rounded-[24px] bg-papier p-4 shadow-pose">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style="background:var(--as)"><svg class="h-5 w-5" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/></svg></span>
+                <p class="flex-1 text-sm"><span class="block font-medium">Une autre offre&nbsp;?</span><span class="text-gris">Collez l'annonce, votre version adaptée est prête.</span></p>
+                <span class="rounded-full px-3 py-1.5 text-xs font-medium text-white" style="background:var(--a)">Adapter</span>
+              </div>
+              <div class="flex items-center gap-3 rounded-[24px] bg-papier p-4 shadow-pose">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#E5F1EA] text-ok"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-3.6A8 8 0 1 1 8 19.2Z"/></svg></span>
+                <p class="flex-1 text-sm"><span class="block font-medium">Partager sur WhatsApp ou LinkedIn</span><span class="text-gris">Le recruteur ouvre votre CV en un clic.</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ADAPTER À UNE OFFRE ================= -->
+    <section id="adapter" class="mx-auto max-w-7xl scroll-mt-28 px-5 py-10 lg:px-8 lg:py-12">
+      <div class="grid items-center gap-10 lg:grid-cols-[0.8fr,1.2fr]">
+        <div>
+          <p class="text-sm font-medium" style="color:var(--a)">Adapter à une offre</p>
+          <h2 class="mt-3 font-titre text-[32px] font-medium leading-[1.05] tracking-[-0.025em] sm:text-[44px]">Une annonce vous fait envie&nbsp;?<br><span class="text-[#6B7678]">Votre CV s'aligne en un instant.</span></h2>
+          <p class="mt-4 max-w-md text-[16px] leading-relaxed text-gris">Collez l'annonce. Vous voyez ce que l'employeur attend, ce que votre CV montre déjà, et ce qu'il reste à ajouter, avant de créer votre version sur mesure.</p>
+          <button type="button" id="btn-adapter" class="mt-7 inline-flex items-center gap-2 rounded-full px-5 py-3 text-[15px] font-medium text-white" style="background:var(--a)">
+            <svg class="tourne hidden h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2.5"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+            <span>Adapter mon CV et ma lettre</span>
+          </button>
+        </div>
+
+        <!-- Écran : l'annonce face au CV -->
+        <div class="rounded-[28px] bg-papier p-3 shadow-pose">
+          <div class="flex items-center gap-1.5 px-3 pb-3 pt-1"><span class="h-2.5 w-2.5 rounded-full bg-gris-trait"></span><span class="h-2.5 w-2.5 rounded-full bg-gris-trait"></span><span class="h-2.5 w-2.5 rounded-full bg-gris-trait"></span><span class="ml-3 text-xs text-gris-clair">Correspondance avec l'offre</span></div>
+          <div id="zone-liens" class="relative grid gap-3 md:grid-cols-2">
+            <svg id="liens-offre" class="pointer-events-none absolute inset-0 z-10 hidden h-full w-full overflow-visible md:block" aria-hidden="true"></svg>
+            <div class="rounded-[20px] bg-creme p-5">
+              <p class="text-xs font-medium text-gris">L'annonce</p>
+              <p class="mt-2 font-titre text-lg font-semibold leading-snug">Chargé(e) de suivi-évaluation, UNICEF Yaoundé</p>
+              <p class="mt-3 text-[14px] leading-relaxed text-gris">Vous maîtrisez <mark data-lien="l1" class="rounded bg-[#E5F1EA] px-1 text-ok">KoboToolbox</mark> et <mark data-lien="l3" class="rounded px-1" style="background:var(--hl);color:var(--ink)">DHIS2</mark>, appliquez la <mark data-lien="l4" class="rounded px-1" style="background:var(--hl);color:var(--ink)">gestion axée sur les résultats</mark> et rédigez des <mark data-lien="l2" class="rounded bg-[#E5F1EA] px-1 text-ok">rapports pour les bailleurs</mark>. <mark data-lien="l5" class="rounded px-1" style="background:var(--hl);color:var(--ink)">Anglais courant</mark> exigé, <mark data-lien="l1" class="rounded bg-[#E5F1EA] px-1 text-ok">cadre logique</mark> apprécié.</p>
+            </div>
+            <div class="rounded-[20px] border border-gris-trait p-5">
+              <div class="flex items-center justify-between">
+                <p class="text-xs font-medium text-gris">Votre CV</p>
+                <p class="font-titre text-sm font-semibold" style="color:var(--a)">7 attentes sur 10</p>
+              </div>
+              <div class="mt-3 h-1.5 overflow-hidden rounded-full bg-creme"><div class="h-full w-[70%] rounded-full" style="background:var(--a)"></div></div>
+              <ul class="mt-4 space-y-2.5 text-[14px]">
+                <li data-cible="l1" class="flex items-center gap-2.5"><svg class="h-[18px] w-[18px] shrink-0 text-ok" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>KoboToolbox, cadre logique</li>
+                <li data-cible="l2" class="flex items-center gap-2.5"><svg class="h-[18px] w-[18px] shrink-0 text-ok" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>Rapports pour les bailleurs</li>
+                <li data-cible="l3" class="flex items-center justify-between gap-2.5"><span class="flex items-center gap-2.5"><svg class="h-[18px] w-[18px] shrink-0 text-manque" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>DHIS2</span><button type="button" data-ajouter class="rounded-full border border-gris-trait px-2.5 py-0.5 text-xs transition-colors hover:bg-creme">Ajouter</button></li>
+                <li data-cible="l4" class="flex items-center justify-between gap-2.5"><span class="flex items-center gap-2.5"><svg class="h-[18px] w-[18px] shrink-0 text-manque" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Gestion axée sur les résultats</span><button type="button" data-ajouter class="rounded-full border border-gris-trait px-2.5 py-0.5 text-xs transition-colors hover:bg-creme">Ajouter</button></li>
+                <li data-cible="l5" class="flex items-center justify-between gap-2.5"><span class="flex items-center gap-2.5"><svg class="h-[18px] w-[18px] shrink-0 text-manque" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Anglais courant</span><button type="button" data-ajouter class="rounded-full border border-gris-trait px-2.5 py-0.5 text-xs transition-colors hover:bg-creme">Ajouter</button></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= POUR CHAQUE SITUATION ================= -->
+    <section id="situations" class="mx-auto max-w-7xl scroll-mt-28 px-5 pb-10 pt-2 lg:px-8 lg:pb-12">
+      <div class="grid items-center gap-10 rounded-[36px] border border-gris-trait bg-papier p-5 sm:p-8 lg:grid-cols-[0.95fr,1.05fr] lg:gap-12 lg:p-10">
+        <div>
+          <p class="text-sm font-medium" style="color:var(--a)">Pour chaque situation</p>
+          <h2 class="mt-3 font-titre text-[32px] font-medium leading-[1.05] tracking-[-0.025em] sm:text-[44px]">Adapté à votre situation.<br><span class="text-[#6B7678]">Pas un modèle pour tout le monde.</span></h2>
+          <div id="profils" class="mt-7 grid gap-2" role="group" aria-label="Votre situation">
+            <button type="button" data-profil="0" aria-pressed="true" class="profil flex w-full items-start gap-4 rounded-[20px] border p-4 text-left transition-colors">
+              <span class="icone-profil grid h-10 w-10 shrink-0 place-items-center rounded-xl"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5Z"/><path d="M7 11.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5M21 9v5"/></svg></span>
+              <span><span class="block font-titre text-[17px] font-semibold">Premier emploi</span><span class="detail-profil mt-0.5 block text-[14.5px] leading-relaxed text-gris">Pas encore d'expérience ? Vos stages, projets d'école et engagements passent devant.</span></span>
+            </button>
+            <button type="button" data-profil="1" aria-pressed="false" class="profil flex w-full items-start gap-4 rounded-[20px] border p-4 text-left transition-colors">
+              <span class="icone-profil grid h-10 w-10 shrink-0 place-items-center rounded-xl"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></span>
+              <span><span class="block font-titre text-[17px] font-semibold">Concours et fonction publique</span><span class="detail-profil mt-0.5 block text-[14.5px] leading-relaxed text-gris">L'état civil, les diplômes et l'ordre des rubriques qu'attendent les dossiers administratifs.</span></span>
+            </button>
+            <button type="button" data-profil="2" aria-pressed="false" class="profil flex w-full items-start gap-4 rounded-[20px] border p-4 text-left transition-colors">
+              <span class="icone-profil grid h-10 w-10 shrink-0 place-items-center rounded-xl"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg></span>
+              <span><span class="block font-titre text-[17px] font-semibold">ONG et Nations unies</span><span class="detail-profil mt-0.5 block text-[14.5px] leading-relaxed text-gris">Réalisations chiffrées, projets et bailleurs, langues et références : ce que lisent les recruteurs humanitaires.</span></span>
+            </button>
+            <button type="button" data-profil="3" aria-pressed="false" class="profil flex w-full items-start gap-4 rounded-[20px] border p-4 text-left transition-colors">
+              <span class="icone-profil grid h-10 w-10 shrink-0 place-items-center rounded-xl"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M8 4v2m2.5 0c-.7 3-3 5.5-6 7m2-4c1 1.5 2.5 3 4.5 4"/><path d="m12 20 4-9 4 9m-6.5-3h5"/></svg></span>
+              <span><span class="block font-titre text-[17px] font-semibold">CV bilingue</span><span class="detail-profil mt-0.5 block text-[14.5px] leading-relaxed text-gris">Une seule saisie, deux documents : français et anglais, toujours à jour ensemble.</span></span>
+            </button>
+          </div>
+        </div>
+        <div class="relative flex min-h-[460px] items-center justify-center rounded-[28px] p-5 sm:p-8" style="background:var(--as)">
+          <div id="profil-apercu" class="w-full" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ASSISTANT (section colorée) ================= -->
+    <section id="assistant" class="scroll-mt-28 px-3 sm:px-5">
+      <div class="couleur relative mx-auto max-w-[1400px] overflow-hidden rounded-[40px] text-white">
+        <div class="lumiere pointer-events-none absolute inset-0 opacity-70" aria-hidden="true"></div>
+        <div class="relative mx-auto grid max-w-7xl gap-10 px-5 py-10 lg:grid-cols-[0.9fr,1.1fr] lg:px-8 lg:py-12">
+          <div>
+            <p class="text-sm font-medium" style="color:var(--hl)">L'assistant, si vous voulez</p>
+            <h2 class="mt-3 font-titre text-[32px] font-medium leading-[1.05] tracking-[-0.025em] sm:text-[44px]">Les bons mots, au bon endroit.<br><span class="text-white/70">Et c'est vous qui décidez.</span></h2>
+            <p class="mt-4 max-w-md text-[16px] leading-relaxed text-white/75">Une phrase vous semble plate&nbsp;? L'assistant en propose une plus claire, chiffrée, à partir de votre propre parcours. Rien n'est ajouté sans votre accord.</p>
+            <div class="mt-7 inline-flex rounded-full bg-white/10 p-1 text-sm font-medium" role="tablist" aria-label="Documents">
+              <button type="button" role="tab" id="onglet-cv" aria-selected="true" aria-controls="panneau-cv" class="rounded-full px-5 py-2 transition-colors">Pour le CV</button>
+              <button type="button" role="tab" id="onglet-lm" aria-selected="false" aria-controls="panneau-lm" class="rounded-full px-5 py-2 transition-colors">Pour la lettre</button>
+            </div>
+            <p class="mt-5 flex items-center gap-2 text-sm text-white/75">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--hl)"><path d="m5 12 4.5 4.5L19 7"/></svg>
+              10 propositions par mois offertes avec la formule gratuite
+            </p>
+            <ul class="mt-7 space-y-3 text-[15px] text-white/85">
+              <li class="flex items-center gap-3"><svg class="h-5 w-5 shrink-0" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--hl)"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg>Transforme vos missions en réalisations chiffrées</li>
+              <li class="flex items-center gap-3"><svg class="h-5 w-5 shrink-0" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--hl)"><path d="M5 8h8M9 6v2m2.5 0c-.7 3-3 5.5-6 7m2-4c1 1.5 2.5 3 4.5 4"/><path d="m13 20 4-9 4 9m-6.5-3h5"/></svg>Traduit dans la langue de l'offre</li>
+              <li class="flex items-center gap-3"><svg class="h-5 w-5 shrink-0" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--hl)"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6"/></svg>Repère les phrases trop longues et les répétitions</li>
+            </ul>
+          </div>
+
+          <div>
+            <!-- Panneau CV -->
+            <div id="panneau-cv" role="tabpanel" aria-labelledby="onglet-cv" class="panneau actif">
+              <div class="rounded-[26px] bg-papier p-5 text-encre shadow-feuille sm:p-6">
+                <p class="text-sm font-medium">Résumé professionnel</p>
+                <p class="mt-3 text-[15px] leading-relaxed text-gris line-through decoration-gris-clair">Je suis une personne motivée et dynamique avec de l'expérience en suivi-évaluation.</p>
+                <div id="proposition-cv" class="mt-3 rounded-2xl border-l-[3px] p-4 text-[15px] leading-relaxed transition-all" style="border-color:var(--a);background:var(--as);color:var(--ink)">Six ans en suivi-évaluation humanitaire. J'ai réduit de 40&nbsp;% le temps de saisie d'une ONG grâce à la collecte mobile, et formé 25 enquêteurs.</div>
+                <div class="mt-4 flex flex-wrap gap-2 text-sm">
+                  <button type="button" data-garder="proposition-cv" class="rounded-full px-4 py-1.5 font-medium text-white" style="background:var(--a)">Garder</button>
+                  <button type="button" data-toast="Nouvelle proposition, plus courte" class="rounded-full border border-gris-trait px-4 py-1.5 hover:bg-creme">Plus court</button>
+                  <button type="button" data-toast="Nouvelle proposition, plus formelle" class="rounded-full border border-gris-trait px-4 py-1.5 hover:bg-creme">Plus formel</button>
+                  <button type="button" data-toast="Proposition traduite en anglais" class="rounded-full border border-gris-trait px-4 py-1.5 hover:bg-creme">En anglais</button>
+                  <button type="button" data-toast="Proposition ignorée, elle ne vous sera plus faite" data-annuler="oui" class="rounded-full px-4 py-1.5 text-gris hover:text-encre">Ignorer</button>
+                </div>
+              </div>
+              <div class="mt-3 grid grid-cols-2 gap-3">
+                <div class="rounded-[22px] bg-white/10 p-4"><p class="font-titre text-2xl font-semibold">Vous validez</p><p class="text-sm text-white/70">rien n'est ajouté sans votre accord</p></div>
+                <div class="rounded-[22px] bg-white/10 p-4"><p class="font-titre text-2xl font-semibold">À partir de vous</p><p class="text-sm text-white/70">il n'invente rien, il reformule votre parcours</p></div>
+              </div>
+            </div>
+
+            <!-- Panneau lettre -->
+            <div id="panneau-lm" role="tabpanel" aria-labelledby="onglet-lm" class="panneau">
+              <div class="rounded-[26px] bg-papier p-5 text-encre shadow-feuille sm:p-6">
+                <p class="text-sm font-medium">Votre lettre en quatre temps</p>
+                <ol class="mt-4 space-y-2">
+                  <li class="flex items-center gap-3 rounded-2xl bg-creme p-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold text-white" style="background:var(--a)">1</span><span class="flex-1 text-[15px]">Accroche : pourquoi l'UNICEF</span><svg class="h-5 w-5 text-ok" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></li>
+                  <li class="flex items-center gap-3 rounded-2xl bg-creme p-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold text-white" style="background:var(--a)">2</span><span class="flex-1 text-[15px]">Ce que vous apportez</span><svg class="h-5 w-5 text-ok" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></li>
+                  <li class="rounded-2xl border-2 p-3" style="border-color:var(--a)">
+                    <div class="flex items-center gap-3"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold" style="background:var(--as);color:var(--ink)">3</span><span class="flex-1 text-[15px] font-medium">Ce que vous ferez ensemble</span></div>
+                    <p class="mt-2 pl-10 text-[14px] leading-relaxed text-gris">« Rejoindre votre équipe, c'est mettre au service de vos programmes une collecte fiable et des données utiles aux décisions. »</p>
+                    <div class="mt-3 flex gap-2 pl-10 text-sm"><button type="button" data-toast="Paragraphe ajouté à votre lettre" data-annuler="oui" class="rounded-full px-4 py-1.5 font-medium text-white" style="background:var(--a)">Garder</button><button type="button" data-toast="Nouvelle proposition pour ce paragraphe" class="rounded-full border border-gris-trait px-4 py-1.5">Autre proposition</button></div>
+                  </li>
+                  <li class="flex items-center gap-3 rounded-2xl border border-dashed border-gris-trait p-3 text-gris"><span class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-gris-trait text-xs font-semibold">4</span><span class="text-[15px]">Conclusion et demande d'entretien</span></li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= AMÉLIORER : AVANT / APRÈS ================= -->
+    <section id="ameliorer" class="mx-auto max-w-7xl scroll-mt-28 px-5 pb-6 pt-12 lg:px-8 lg:pb-8 lg:pt-14">
+      <div class="grid items-center gap-10 lg:grid-cols-[1.15fr,0.85fr]">
+        <!-- Comparateur -->
+        <div class="comparateur relative order-2 mx-auto w-full max-w-[560px] select-none lg:order-1">
+          <div class="relative aspect-[4/3.4] overflow-hidden rounded-[28px] bg-[#E9E4DA] shadow-pose">
+            <!-- AVANT -->
+            <div class="absolute inset-0 flex items-center justify-center p-6">
+              <div class="h-full w-[66%] bg-white p-4 font-serif text-[7px] leading-[1.45] text-black shadow-carte">
+                <p class="text-center text-[11px] font-bold underline">CURRICULUM VITAE</p>
+                <p class="mt-2 text-center">NGO BASSA Aïcha, née le 12/03/1993, célibataire</p>
+                <p class="mt-2 font-bold">OBJECTIF :</p><p>Je suis une personne motivée et dynamique avec de l'expérience.</p>
+                <p class="mt-2 font-bold">EXPERIENCES PROFESSIONNELLES :</p>
+                <p>- 2022 à ce jour : ONG Santé Plus, chargé du suivi des activitées du projet et des rapports, et autres taches.</p>
+                <p>- 2019-2022 : PNUD, assistante, suivi des indicateurs, participation aux réunions, rédaction.</p>
+                <p class="mt-2 font-bold">DIPLOMES :</p><p>- Master statistique (Yaoundé II) 2018 - Licence 2016 - Bac 2012 - BEPC 2009</p>
+                <p class="mt-2 font-bold">LOISIRS :</p><p>Lecture, voyage, musique, sport, internet.</p>
+              </div>
+            </div>
+            <!-- APRÈS (découpé par le curseur) -->
+            <div id="apres" class="absolute inset-0 flex items-center justify-center p-6" style="clip-path: inset(0 0 0 50%); background:var(--as)">
+              <div class="flex h-full w-[66%] overflow-hidden rounded-sm bg-papier text-encre shadow-carte">
+                <div class="w-[35%] p-2.5 text-[6px] leading-[1.6] text-white/85" style="background:var(--a)">
+                  <div class="mx-auto h-9 w-9 rounded-full" style="background:var(--hl)"></div>
+                  <p class="mt-1.5 text-center font-titre text-[8px] font-semibold leading-tight text-white">Aïcha<br>Ngo Bassa</p>
+                  <p class="mt-3 text-[6.5px] font-semibold text-white">Compétences</p><p>KoboToolbox</p><p>Power BI</p><p>Cadre logique</p>
+                  <p class="mt-3 text-[6.5px] font-semibold text-white">Langues</p><p>Français</p><p>Anglais, B2</p>
+                </div>
+                <div class="flex-1 p-2.5 text-[6px] leading-[1.6]">
+                  <p class="font-titre text-[9.5px] font-semibold leading-tight" style="color:var(--a)">Chargée de suivi-évaluation</p>
+                  <p class="mt-1 text-gris">Six ans en MEAL humanitaire. Saisie réduite de 40 % grâce à la collecte mobile.</p>
+                  <p class="mt-2 font-semibold" style="color:var(--a)">Expérience</p>
+                  <p class="mt-0.5 font-semibold">Chargée MEAL, ONG Santé Plus</p><p class="text-gris">25 enquêteurs formés, 4 districts couverts.</p>
+                  <p class="mt-1 font-semibold">Assistante S&amp;E, PNUD</p><p class="text-gris">32 indicateurs suivis sur 4 projets.</p>
+                  <p class="mt-2 font-semibold" style="color:var(--a)">Formation</p><p class="font-semibold">Master en statistique appliquée</p><p class="text-gris">Université de Yaoundé II, 2018</p>
+                </div>
+              </div>
+            </div>
+            <!-- Poignée -->
+            <div id="poignee" class="pointer-events-none absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-papier shadow" aria-hidden="true">
+              <span class="absolute left-1/2 top-1/2 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-papier shadow-pose" style="color:var(--a)">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></svg>
+              </span>
+            </div>
+            <span class="absolute left-4 top-4 rounded-full bg-black/60 px-3 py-1 text-xs font-medium text-white">Avant</span>
+            <span class="absolute right-4 top-4 rounded-full px-3 py-1 text-xs font-medium text-white" style="background:var(--a)">Après</span>
+            <label for="curseur" class="sr-only">Comparer avant et après</label>
+            <input id="curseur" type="range" min="0" max="100" value="50" class="absolute inset-0 h-full w-full cursor-ew-resize opacity-0">
+          </div>
+        </div>
+
+        <div class="order-1 lg:order-2">
+          <p class="text-sm font-medium" style="color:var(--a)">Améliorer un document</p>
+          <h2 class="mt-3 font-titre text-[32px] font-medium leading-[1.05] tracking-[-0.025em] sm:text-[44px]">Déjà un CV&nbsp;?<br><span class="text-[#6B7678]">Rendons-le irrésistible.</span></h2>
+          <p class="mt-4 max-w-md text-[16px] leading-relaxed text-gris">Faites glisser le curseur. Déposez votre CV ou votre lettre en PDF ou en Word : vous le récupérez relu, remis en forme et chiffré, dans le modèle de votre choix.</p>
+          <label class="mt-7 flex max-w-md cursor-pointer items-center gap-4 rounded-[22px] border-2 border-dashed border-gris-trait bg-papier p-4 transition-colors hover:border-gris-clair">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style="background:var(--as)"><svg class="h-5 w-5" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/></svg></span>
+            <span><span class="block font-medium">Déposer un document</span><span class="block text-sm text-gris">PDF ou Word, 5 Mo maximum</span></span>
+            <input id="depot" type="file" class="sr-only" accept=".pdf,.doc,.docx">
+          </label>
+          <p id="depot-message" class="mt-3 hidden max-w-md rounded-2xl px-4 py-3 text-sm" role="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VITRINE DES MODÈLES ================= -->
+    <section class="vitrine overflow-hidden pb-8 pt-2 lg:pb-10" aria-label="Aperçu des modèles">
+      <p class="mx-auto max-w-7xl px-5 text-center text-sm text-gris lg:px-8">Un aperçu de ce que vous pouvez créer, en quelques minutes</p>
+      <div class="vitrine-piste mt-6">
+        <ul id="defile" class="defile flex w-max gap-5 px-3"></ul>
+      </div>
+    </section>
+
+    <!-- ================= MODÈLES ================= -->
+    <section id="modeles" class="scroll-mt-28 border-t border-gris-trait bg-papier">
+      <div class="mx-auto grid max-w-7xl items-center gap-10 px-5 py-10 lg:grid-cols-[0.9fr,1.1fr] lg:px-8 lg:py-12">
+        <div>
+          <p class="text-sm font-medium" style="color:var(--a)">Modèles</p>
+          <h2 class="mt-3 font-titre text-[32px] font-medium leading-[1.05] tracking-[-0.025em] sm:text-[44px]">Votre style,<br><span class="text-[#6B7678]">votre signature.</span></h2>
+          <p class="mt-4 max-w-md text-[16px] leading-relaxed text-gris">Six mises en page vraiment différentes, chacune avec sa lettre assortie. Choisissez-en une : la page entière prend ses couleurs.</p>
+          <ul id="liste-modeles" class="mt-7 grid max-w-md grid-cols-2 gap-2"></ul>
+        </div>
+        <div class="relative flex items-center justify-center rounded-[32px] p-6 sm:p-8" style="background:var(--as)">
+          <div id="grand-apercu" class="w-full max-w-[360px]"></div>
+        </div>
+      </div>
+    </section>
+    <!-- ================= PORTFOLIO ================= -->
+    <section id="portfolio" class="scroll-mt-28 mx-auto max-w-7xl px-5 pb-10 pt-8 lg:px-8 lg:pb-12 lg:pt-10">
+      <div class="grid items-center gap-10 lg:grid-cols-[0.85fr,1.15fr]">
+        <div>
+          <p class="text-sm font-medium" style="color:var(--a)">Portfolio</p>
+          <h2 class="mt-3 font-titre text-[32px] font-medium leading-[1.05] tracking-[-0.025em] sm:text-[44px]">Une page à votre nom.<br><span class="text-[#6B7678]">Vos projets, enfin visibles.</span></h2>
+          <p class="mt-4 max-w-md text-[16px] leading-relaxed text-gris">Vos projets, vos réalisations et votre CV réunis sur une seule adresse à partager dans vos candidatures, sur LinkedIn ou par WhatsApp.</p>
+          <div class="mt-7 flex flex-wrap items-center gap-3">
+            <a href="#" class="inline-flex items-center gap-2 rounded-full px-5 py-3 text-[15px] font-medium text-white" style="background:var(--a)">Créer mon portfolio</a>
+            <span class="text-sm text-gris">easycareer.cm/<span class="font-medium text-encre">aicha</span></span>
+          </div>
+        </div>
+        <div class="rounded-[28px] bg-papier p-3 shadow-pose">
+          <div class="flex items-center gap-3 px-3 pb-3 pt-1">
+            <div class="flex gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-gris-trait"></span><span class="h-2.5 w-2.5 rounded-full bg-gris-trait"></span><span class="h-2.5 w-2.5 rounded-full bg-gris-trait"></span></div>
+            <span class="flex-1 rounded-full bg-creme px-3 py-1 text-center text-xs text-gris">easycareer.cm/aicha</span>
+          </div>
+          <div class="overflow-hidden rounded-[20px]">
+            <div class="couleur flex items-center gap-4 p-6 text-white">
+              <div class="h-14 w-14 shrink-0 rounded-full" style="background:var(--hl)"></div>
+              <div><p class="font-titre text-xl font-semibold">Aïcha Ngo Bassa</p><p class="text-sm text-white/75">Je conçois des systèmes de suivi-évaluation qui servent le terrain.</p></div>
+            </div>
+            <div class="grid grid-cols-3 gap-3 bg-creme p-4">
+              <div class="rounded-xl bg-papier p-2.5"><div class="aspect-[4/3] rounded-lg" style="background:var(--as)"></div><p class="mt-2 text-xs font-medium">OperaPlus</p><p class="text-[11px] text-gris">Plateforme MEAL</p></div>
+              <div class="rounded-xl bg-papier p-2.5"><div class="aspect-[4/3] rounded-lg bg-[#F5E1D9]"></div><p class="mt-2 text-xs font-medium">Enquête nutrition</p><p class="text-[11px] text-gris">Est-Cameroun</p></div>
+              <div class="rounded-xl bg-papier p-2.5"><div class="aspect-[4/3] rounded-lg bg-[#DEE9DF]"></div><p class="mt-2 text-xs font-medium">Formation Kobo</p><p class="text-[11px] text-gris">25 enquêteurs</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ================= SUR TÉLÉPHONE ================= -->
+    <section id="mobile" class="mx-auto max-w-7xl scroll-mt-28 px-5 pb-12 pt-2 lg:px-8 lg:pb-14">
+      <div class="grid items-center gap-10 lg:grid-cols-[0.9fr,1.1fr] lg:gap-14">
+        <div>
+          <p class="text-sm font-medium" style="color:var(--a)">Sur votre téléphone</p>
+          <h2 class="mt-3 font-titre text-[32px] font-medium leading-[1.05] tracking-[-0.025em] sm:text-[44px]">Tout depuis votre téléphone.<br><span class="text-[#6B7678]">Même quand le réseau coupe.</span></h2>
+          <p class="mt-4 max-w-md text-[16px] leading-relaxed text-gris">Pas besoin d'ordinateur ni de cybercafé. Remplissez votre CV dans le taxi, partagez-le avant l'entretien.</p>
+          <ul class="mt-7 max-w-md space-y-5">
+            <li class="flex gap-4"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h11l3 3v13H5Z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg></span><p class="text-[15px] leading-relaxed"><span class="block font-medium">Enregistré à chaque mot</span><span class="text-gris">Un appel, une coupure ? Vous reprenez exactement où vous en étiez.</span></p></li>
+            <li class="flex gap-4"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-3.6A8 8 0 1 1 8 19.2Z"/><path d="M9.2 9.2c.2 2.6 2.3 4.9 5 5.4l1-1.2-1.6-.9-.7.6c-.9-.4-1.6-1.1-2-2l.6-.7-.9-1.6Z"/></svg></span><p class="text-[15px] leading-relaxed"><span class="block font-medium">Partagé en un geste</span><span class="text-gris">Votre CV ou votre portfolio part sur WhatsApp. Le recruteur l'ouvre sans rien installer.</span></p></li>
+            <li class="flex gap-4"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18v2M18 14h2"/></svg></span><p class="text-[15px] leading-relaxed"><span class="block font-medium">Un QR code sur le papier</span><span class="text-gris">Imprimé sur votre CV, il mène à votre portfolio et à vos projets.</span></p></li>
+          </ul>
+          <div class="mt-8 inline-flex rounded-full border border-gris-trait bg-papier p-1 text-sm font-medium" role="group" aria-label="Simuler le réseau">
+            <button type="button" id="reseau-ok" aria-pressed="true" class="bouton-reseau flex items-center gap-2 rounded-full px-4 py-2 transition-colors"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18v-2M9.5 18v-5M14 18V9M18.5 18V5"/></svg>Réseau disponible</button>
+            <button type="button" id="reseau-coupe" aria-pressed="false" class="bouton-reseau flex items-center gap-2 rounded-full px-4 py-2 transition-colors"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 18v-2M9.5 18v-5M14 18v-2M18.5 18v-2M4 4l16 16"/></svg>Réseau coupé</button>
+          </div>
+        </div>
+
+        <div class="relative overflow-hidden rounded-[36px] px-5 py-8 sm:px-10" style="background:var(--as)">
+          <div class="relative mx-auto flex max-w-[520px] items-center justify-center">
+            <!-- Téléphone -->
+            <div class="telephone relative z-10 w-[268px] shrink-0 sm:translate-x-8 rounded-[44px] bg-encre p-[9px] shadow-feuille">
+              <div class="relative h-[540px] overflow-hidden rounded-[36px] bg-papier">
+                <div class="flex items-center justify-between px-6 pb-1 pt-3 text-[11px] font-semibold text-encre"><span>9:41</span><span class="absolute left-1/2 top-2.5 h-5 w-20 -translate-x-1/2 rounded-full bg-encre"></span><span id="tel-barres" class="flex items-end gap-[2px]"><i class="block h-1.5 w-[3px] rounded-sm bg-encre"></i><i class="block h-2 w-[3px] rounded-sm bg-encre"></i><i class="block h-2.5 w-[3px] rounded-sm bg-encre"></i><i class="block h-3 w-[3px] rounded-sm bg-encre"></i></span></div>
+                <div class="flex items-center justify-between border-b border-gris-trait px-4 py-3">
+                  <div><p class="text-[13px] font-semibold">Mon CV</p><p class="text-[10.5px] text-gris">Modèle <span id="tel-modele">Pétrole</span></p></div>
+                  <span id="tel-etat" class="flex items-center gap-1.5 rounded-full bg-[#E5F1EA] px-2.5 py-1 text-[10.5px] font-medium text-ok"><span class="h-1.5 w-1.5 rounded-full bg-current"></span><span id="tel-etat-texte">Enregistré</span></span>
+                </div>
+                <div class="space-y-3 px-4 py-4">
+                  <div class="flex gap-1.5 text-[10.5px] font-medium"><span class="rounded-full px-2.5 py-1 text-white" style="background:var(--a)">Expérience</span><span class="rounded-full bg-creme px-2.5 py-1 text-gris">Formation</span><span class="rounded-full bg-creme px-2.5 py-1 text-gris">Langues</span></div>
+                  <label class="block"><span class="text-[10.5px] text-gris">Poste</span><span class="mt-1 block rounded-xl border border-gris-trait px-3 py-2 text-[12.5px]">Chargée de suivi-évaluation</span></label>
+                  <label class="block"><span class="text-[10.5px] text-gris">Organisation</span><span class="mt-1 block rounded-xl border border-gris-trait px-3 py-2 text-[12.5px]">ONG Santé Plus, Bertoua</span></label>
+                  <label class="block"><span class="text-[10.5px] text-gris">Réalisation chiffrée</span><span id="tel-saisie" class="mt-1 block min-h-[52px] rounded-xl border-2 px-3 py-2 text-[12.5px] leading-snug" style="border-color:var(--a)"></span></label>
+                  <div class="flex items-center gap-2 rounded-xl bg-creme p-2.5"><div class="h-12 w-9 shrink-0 overflow-hidden rounded-[3px] bg-papier shadow-carte"><div class="h-full w-[36%]" style="background:var(--a)"></div></div><p class="text-[10.5px] leading-snug text-gris">Aperçu à jour<br><span class="font-medium text-encre">1 page, PDF léger</span></p></div>
+                </div>
+                <div class="absolute inset-x-0 bottom-0 flex gap-2 border-t border-gris-trait bg-papier p-3">
+                  <span class="flex-1 rounded-xl border border-gris-trait py-2.5 text-center text-[12px] font-medium">Aperçu</span>
+                  <button type="button" id="tel-partager" class="flex-1 rounded-xl py-2.5 text-center text-[12px] font-medium text-white" style="background:var(--a)">Partager</button>
+                </div>
+                <!-- Feuille de partage -->
+                <div id="tel-voile" class="absolute inset-0 bg-encre/30 opacity-0 transition-opacity duration-300 pointer-events-none"></div>
+                <div id="tel-feuille" class="absolute inset-x-0 bottom-0 translate-y-full rounded-t-[22px] bg-papier p-4 pb-5 transition-transform duration-500 ease-[cubic-bezier(.22,.61,.36,1)]" aria-hidden="true">
+                  <span class="mx-auto block h-1 w-9 rounded-full bg-gris-trait"></span>
+                  <p class="mt-3 text-[13px] font-semibold">Partager mon CV</p>
+                  <div class="mt-3 grid grid-cols-4 gap-2 text-center text-[10px] text-gris">
+                    <span><span class="mx-auto grid h-11 w-11 place-items-center rounded-2xl bg-[#25D366] text-white"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-3.6A8 8 0 1 1 8 19.2Z"/></svg></span><span class="mt-1 block">WhatsApp</span></span>
+                    <span><span class="mx-auto grid h-11 w-11 place-items-center rounded-2xl" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><span class="mt-1 block">Lien</span></span>
+                    <span><span class="mx-auto grid h-11 w-11 place-items-center rounded-2xl" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2z"/></svg></span><span class="mt-1 block">QR code</span></span>
+                    <span><span class="mx-auto grid h-11 w-11 place-items-center rounded-2xl" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></span><span class="mt-1 block">PDF</span></span>
+                  </div>
+                  <div class="mt-3 flex items-center gap-2 rounded-xl bg-creme p-2 pl-3 text-[11px]"><span class="flex-1 truncate text-gris">easycareer.cm/aicha</span><span class="rounded-lg bg-papier px-2 py-1 font-medium shadow-carte">Copier</span></div>
+                </div>
+              </div>
+            </div>
+            <!-- QR code imprimé -->
+            <div class="carte-qr absolute -right-4 bottom-4 z-20 hidden w-[132px] rounded-2xl bg-papier p-3 shadow-feuille sm:block" style="transform:rotate(4deg)">
+              <svg id="qr" class="block aspect-square w-full" viewBox="0 0 25 25" shape-rendering="crispEdges" aria-hidden="true"></svg>
+              <p class="mt-2 text-[11px] leading-snug text-gris"><span class="block font-medium text-encre">Sur votre CV papier</span>Il ouvre votre portfolio.</p>
+            </div>
+            <!-- Message WhatsApp reçu -->
+            <div class="absolute -left-6 top-28 z-20 hidden w-[176px] rounded-2xl rounded-tl-md bg-papier p-3 shadow-feuille sm:block" style="transform:rotate(-3deg)">
+              <p class="text-[10.5px] font-medium text-[#1A8D4B]">Recruteur, ONG Santé Plus</p>
+              <p class="mt-1 text-[12px] leading-snug">Bien reçu votre CV, très clair. Êtes-vous disponible jeudi ?</p>
+              <p class="mt-1 text-right text-[10px] text-gris-clair">10:24</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TÉMOIGNAGES ================= -->
+    <section class="border-y border-gris-trait bg-papier">
+      <div class="mx-auto max-w-7xl px-5 py-10 lg:px-8 lg:py-12">
+        <div class="flex flex-wrap items-end justify-between gap-6">
+          <h2 class="font-titre text-[32px] font-medium leading-[1.05] tracking-[-0.025em] sm:text-[44px]">Ils ont décroché un entretien.<br><span class="text-[#6B7678]">Pourquoi pas vous&nbsp;?</span></h2>
+          <p class="flex items-center gap-2 text-sm text-gris"><span class="font-titre text-2xl font-semibold text-encre" data-compte="4.8" data-decimales="1">4,8</span>sur 5, d'après <span data-compte="2300">2 300</span> avis</p>
+        </div>
+        <ul class="mt-8 grid gap-4 md:grid-cols-3">
+          <li class="flex flex-col rounded-[28px] p-6" style="background:var(--as)">
+            <svg class="h-7 w-7" viewBox="0 0 24 24" aria-hidden="true" style="fill:var(--a)"><path d="M9.5 6C6.5 7 5 9.4 5 12.5V18h5.5v-5.5H8c0-2 .8-3.3 2.5-4ZM18.5 6c-3 1-4.5 3.4-4.5 6.5V18h5.5v-5.5H17c0-2 .8-3.3 2.5-4Z"/></svg>
+            <p class="mt-4 flex-1 text-[16px] leading-relaxed" style="color:var(--ink)">J'ai adapté mon CV à trois offres en une soirée. Deux semaines plus tard, j'avais deux entretiens dans des ONG.</p>
+            <div class="mt-6 flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-papier text-sm font-semibold" style="color:var(--a)">JM</span><p class="text-sm"><span class="block font-medium text-encre">Joël M.</span><span class="text-gris">Chargé de programme, Douala</span></p></div>
+          </li>
+          <li class="flex flex-col rounded-[28px] bg-creme p-6">
+            <svg class="h-7 w-7" viewBox="0 0 24 24" aria-hidden="true" style="fill:var(--a)"><path d="M9.5 6C6.5 7 5 9.4 5 12.5V18h5.5v-5.5H8c0-2 .8-3.3 2.5-4ZM18.5 6c-3 1-4.5 3.4-4.5 6.5V18h5.5v-5.5H17c0-2 .8-3.3 2.5-4Z"/></svg>
+            <p class="mt-4 flex-1 text-[16px] leading-relaxed">Mon ancien CV faisait trois pages. Il tient maintenant sur une seule, et chaque ligne dit quelque chose.</p>
+            <div class="mt-6 flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-papier text-sm font-semibold" style="color:var(--a)">FK</span><p class="text-sm"><span class="block font-medium text-encre">Fatou K.</span><span class="text-gris">Comptable, Dakar</span></p></div>
+          </li>
+          <li class="flex flex-col rounded-[28px] bg-creme p-6">
+            <svg class="h-7 w-7" viewBox="0 0 24 24" aria-hidden="true" style="fill:var(--a)"><path d="M9.5 6C6.5 7 5 9.4 5 12.5V18h5.5v-5.5H8c0-2 .8-3.3 2.5-4ZM18.5 6c-3 1-4.5 3.4-4.5 6.5V18h5.5v-5.5H17c0-2 .8-3.3 2.5-4Z"/></svg>
+            <p class="mt-4 flex-1 text-[16px] leading-relaxed">J'ai tout fait seul, sans l'assistant. Les modèles sont simples à remplir et la lettre suit le même style.</p>
+            <div class="mt-6 flex items-center gap-3"><span class="grid h-10 w-10 place-items-center rounded-full bg-papier text-sm font-semibold" style="color:var(--a)">SN</span><p class="text-sm"><span class="block font-medium text-encre">Serge N.</span><span class="text-gris">Développeur web, Abidjan</span></p></div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ================= POURQUOI EASYCAREER ================= -->
+    <section id="pourquoi" class="scroll-mt-28 border-t border-gris-trait bg-papier">
+      <div class="mx-auto max-w-7xl px-5 py-10 lg:px-8 lg:py-14">
+        <div class="flex flex-wrap items-end justify-between gap-6">
+          <div class="max-w-2xl">
+            <p class="text-sm font-medium" style="color:var(--a)">Pourquoi EasyCareer</p>
+            <h2 class="mt-3 font-titre text-[32px] font-medium leading-[1.05] tracking-[-0.025em] sm:text-[44px]">Un traitement de texte vous donne une page blanche.<br><span class="text-[#6B7678]">Ici, vous repartez avec un document fini.</span></h2>
+          </div>
+          <a href="#" class="inline-flex items-center gap-2 rounded-full px-5 py-3 text-[15px] font-medium text-white" style="background:var(--a)">Créer mon CV gratuitement</a>
+        </div>
+
+        <div class="comparatif relative mt-9">
+          <div class="hidden grid-cols-[0.75fr,1.15fr,1.15fr] md:grid">
+            <span></span>
+            <p class="px-6 pb-4 text-sm font-medium text-gris">Seul, avec un traitement de texte</p>
+            <p class="flex items-center gap-2 rounded-t-[26px] px-6 pb-3 pt-5 font-titre text-[17px] font-semibold text-white" style="background:var(--a)"><svg class="h-7 w-7" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="4" width="48" height="56" rx="12" fill="#FFFDF9"/><rect x="17" y="13" width="30" height="38" rx="3" style="fill:var(--hl)"/><path d="M35.5 24 H42.5 M35.5 30 H42.5 M35.5 36 H40" stroke-width="2.6" stroke-linecap="round" style="stroke:var(--a)"/><path d="M17 13 L31 18 V46 L17 51 Z" stroke-width="2" stroke-linejoin="round" style="fill:var(--a);stroke:var(--a)"/><circle cx="27.6" cy="32.5" r="1.7" style="fill:var(--hl)"/></svg>Avec EasyCareer</p>
+          </div>
+          <ul id="lignes-comparatif" class="space-y-3 md:space-y-0"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TARIFS ================= -->
+    <section id="tarifs" class="mx-auto max-w-7xl scroll-mt-28 px-5 py-10 lg:px-8 lg:py-12">
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="text-sm font-medium" style="color:var(--a)">Tarifs</p>
+        <h2 class="mt-3 font-titre text-[32px] font-medium leading-[1.05] tracking-[-0.025em] sm:text-[44px]">Commencez gratuitement.<br><span class="text-[#6B7678]">Passez à Premium si vous voulez plus.</span></h2>
+      </div>
+      <div class="mx-auto mt-8 grid max-w-4xl gap-4 md:grid-cols-2">
+        <div class="flex flex-col rounded-[30px] bg-papier p-7 shadow-carte">
+          <p class="font-titre text-xl font-semibold">Gratuit</p>
+          <p class="mt-1 text-sm text-gris">Pour créer et envoyer vos premières candidatures.</p>
+          <p class="mt-6"><span class="font-titre text-[44px] font-medium leading-none">0</span> <span class="text-gris">FCFA</span></p>
+          <ul class="mt-6 flex-1 space-y-3 text-[15px]">
+            <li class="flex gap-3"><svg class="mt-0.5 h-5 w-5 shrink-0 text-ok" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>CV et lettres illimités</li>
+            <li class="flex gap-3"><svg class="mt-0.5 h-5 w-5 shrink-0 text-ok" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>4 modèles avec lettre assortie</li>
+            <li class="flex gap-3"><svg class="mt-0.5 h-5 w-5 shrink-0 text-ok" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>Export PDF</li>
+            <li class="flex gap-3"><svg class="mt-0.5 h-5 w-5 shrink-0 text-ok" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>10 propositions de l'assistant par mois</li>
+          </ul>
+          <a href="#" class="mt-8 rounded-full border border-gris-trait px-5 py-3 text-center text-[15px] font-medium transition-colors hover:bg-creme">Créer mon compte gratuit</a>
+        </div>
+        <div class="couleur relative flex flex-col overflow-hidden rounded-[30px] p-7 text-white shadow-feuille">
+          <div class="lumiere pointer-events-none absolute inset-0 opacity-70" aria-hidden="true"></div>
+          <div class="relative flex items-center justify-between"><p class="font-titre text-xl font-semibold">Premium</p><span class="rounded-full px-2.5 py-0.5 text-xs font-semibold" style="background:var(--hl);color:var(--ink)">Le plus choisi</span></div>
+          <p class="relative mt-1 text-sm text-white/70">Pour postuler souvent, et partout.</p>
+          <p class="relative mt-6"><span class="font-titre text-[44px] font-medium leading-none">2 500</span> <span class="text-white/70">FCFA par mois</span></p>
+          <ul class="relative mt-6 flex-1 space-y-3 text-[15px]">
+            <li class="flex gap-3"><svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--hl)"><path d="m5 12 4.5 4.5L19 7"/></svg>Tout ce qui est gratuit, plus&nbsp;:</li>
+            <li class="flex gap-3"><svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--hl)"><path d="m5 12 4.5 4.5L19 7"/></svg>Les 6 modèles, dont Nuit et Prune</li>
+            <li class="flex gap-3"><svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--hl)"><path d="m5 12 4.5 4.5L19 7"/></svg>Assistant sans limite et adaptation aux offres</li>
+            <li class="flex gap-3"><svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--hl)"><path d="m5 12 4.5 4.5L19 7"/></svg>Export Word et portfolio en ligne</li>
+          </ul>
+          <a href="#" class="relative mt-8 rounded-full bg-papier px-5 py-3 text-center text-[15px] font-medium" style="color:var(--a)">Essayer Premium</a>
+          <p class="relative mt-3 text-center text-xs text-white/60">Paiement par Mobile Money ou carte. Sans engagement.</p>
+        </div>
+      </div>
+      <div class="mx-auto mt-4 flex max-w-4xl flex-wrap items-center gap-4 rounded-[24px] border border-dashed border-gris-trait bg-papier/60 p-4 sm:flex-nowrap sm:pl-5">
+        <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V9Z"/><path d="M14 3v4a2 2 0 0 0 2 2h4M12 11v6m0 0-2.5-2.5M12 17l2.5-2.5"/></svg></span>
+        <p class="min-w-0 flex-1 text-[15px]"><span class="block font-medium">Un seul CV à envoyer aujourd'hui ?</span><span class="text-gris">Téléchargez un modèle Premium à l'unité, sans abonnement.</span></p>
+        <p class="shrink-0 text-right"><span class="font-titre text-[22px] font-semibold">500</span> <span class="text-sm text-gris">FCFA par Mobile Money</span></p>
+      </div>
+    </section>
+
+    <!-- ================= QUESTIONS FRÉQUENTES ================= -->
+    <section id="faq" class="mx-auto max-w-3xl scroll-mt-28 px-5 pb-12 lg:pb-14">
+      <h2 class="text-center font-titre text-[32px] font-medium tracking-[-0.025em] sm:text-[40px]">Questions fréquentes</h2>
+      <div class="mt-8 divide-y divide-gris-trait rounded-[24px] bg-papier px-6 shadow-carte">
+        <details class="group py-5" open>
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">Est-ce vraiment gratuit&nbsp;?<svg class="h-5 w-5 shrink-0 text-gris transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <p class="mt-3 text-[15px] leading-relaxed text-gris">Oui. Vous créez autant de CV et de lettres que vous voulez et vous les téléchargez en PDF, sans carte bancaire. Premium ajoute des modèles, l'assistant sans limite et l'export Word.</p>
+        </details>
+        <details class="group py-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">Suis-je obligé d'utiliser l'assistant&nbsp;?<svg class="h-5 w-5 shrink-0 text-gris transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <p class="mt-3 text-[15px] leading-relaxed text-gris">Non. Vous pouvez tout rédiger vous-même. L'assistant ne propose rien tant que vous ne l'appelez pas, et rien n'est ajouté sans votre accord.</p>
+        </details>
+        <details class="group py-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">Mes documents sont-ils visibles par d'autres&nbsp;?<svg class="h-5 w-5 shrink-0 text-gris transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <p class="mt-3 text-[15px] leading-relaxed text-gris">Non. Ils restent privés tant que vous ne partagez pas un lien. Vous pouvez télécharger ou supprimer toutes vos données à tout moment.</p>
+        </details>
+        <details class="group py-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">Puis-je importer mon ancien CV&nbsp;?<svg class="h-5 w-5 shrink-0 text-gris transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <p class="mt-3 text-[15px] leading-relaxed text-gris">Oui, en PDF ou en Word. Votre parcours est rempli automatiquement, vous n'avez plus qu'à vérifier et choisir un modèle.</p>
+        </details>
+        <details class="group py-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">Comment payer Premium&nbsp;?<svg class="h-5 w-5 shrink-0 text-gris transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <p class="mt-3 text-[15px] leading-relaxed text-gris">Par Mobile Money (Orange Money, MTN MoMo) ou par carte. Vous pouvez arrêter quand vous voulez, sans frais.</p>
+        </details>
+        <details class="group py-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">Est-ce que ça marche sur mon téléphone&nbsp;?<svg class="h-5 w-5 shrink-0 text-gris transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <p class="mt-3 text-[15px] leading-relaxed text-gris">Oui, tout a été pensé pour le téléphone. Votre travail est enregistré à chaque mot, même si le réseau coupe, et vous partagez votre CV sur WhatsApp en un geste.</p>
+        </details>
+        <details class="group py-5">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">Je n'ai pas encore d'expérience, est-ce pour moi&nbsp;?<svg class="h-5 w-5 shrink-0 text-gris transition-transform group-open:rotate-45" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
+          <p class="mt-3 text-[15px] leading-relaxed text-gris">Oui. Le départ « Premier emploi » met en avant vos stages, vos projets d'école, vos engagements associatifs et vos compétences.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================= APPEL FINAL ================= -->
+    <section class="px-3 pb-4 sm:px-5">
+      <div class="couleur relative mx-auto max-w-[1400px] overflow-hidden rounded-[40px] text-white">
+        <div class="lumiere pointer-events-none absolute inset-0" aria-hidden="true"></div>
+        <div class="relative mx-auto flex max-w-4xl flex-col items-center px-5 py-12 text-center lg:py-16">
+          <h2 class="font-titre text-[36px] font-medium leading-[1.02] tracking-[-0.03em] sm:text-[56px]">Votre prochain poste<br><span style="color:var(--hl)">commence par une page.</span></h2>
+          <p class="mt-5 max-w-lg text-[17px] text-white/75">Créez votre CV en 15 minutes. Gratuitement, sans carte bancaire.</p>
+          <div class="mt-8 flex flex-wrap justify-center gap-3">
+            <a href="#" class="rounded-full bg-papier px-6 py-3 text-[15px] font-medium shadow-pose" style="color:var(--a)">Créer mon CV gratuitement</a>
+            <a href="#" class="rounded-full border border-white/25 px-6 py-3 text-[15px] font-medium transition-colors hover:bg-white/10">J'ai déjà un compte</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Messages de confirmation -->
+  <div id="zone-toasts" class="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex flex-col items-center gap-2 px-4 lg:bottom-8" aria-live="polite"></div>
+
+  <!-- ================= PIED DE PAGE ================= -->
+  <footer class="couleur relative mt-0 text-white">
+    <div class="mx-auto max-w-7xl px-5 pt-12 lg:px-8">
+      <div class="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.5fr,1fr,1fr,1.2fr]">
+        <div class="col-span-2 md:col-span-1">
+          <a href="/" class="mb-5 inline-flex items-center gap-2.5" aria-label="EasyCareer, haut de la page"><svg class="h-10 w-10" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="4" width="48" height="56" rx="12" fill="#FFFDF9"/><rect x="17" y="13" width="30" height="38" rx="3" style="fill:var(--hl)"/><path d="M35.5 24 H42.5 M35.5 30 H42.5 M35.5 36 H40" stroke-width="2.6" stroke-linecap="round" style="stroke:var(--a)"/><path d="M17 13 L31 18 V46 L17 51 Z" stroke-width="2" stroke-linejoin="round" style="fill:var(--a);stroke:var(--a)"/><circle cx="27.6" cy="32.5" r="1.7" style="fill:var(--hl)"/></svg><span class="font-titre text-xl font-semibold tracking-tight">EasyCareer</span></a>
+          <p class="max-w-xs font-titre text-[26px] font-medium leading-tight tracking-[-0.02em]">EasyCareer. Des documents qui donnent envie de vous rencontrer.</p>
+          <div class="mt-6 flex gap-2">
+            <a href="#" class="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-white/75 transition-colors hover:text-white" aria-label="LinkedIn"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 8.5H3.6V20h2.9V8.5ZM5 4a1.7 1.7 0 1 0 0 3.4A1.7 1.7 0 0 0 5 4Zm15 9.4c0-3-1.6-4.4-3.8-4.4a3.3 3.3 0 0 0-3 1.6V8.5h-2.8V20h2.9v-5.7c0-1.5.3-2.9 2.1-2.9 1.8 0 1.8 1.7 1.8 3V20H20v-6.6Z"/></svg></a>
+            <a href="#" class="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-white/75 transition-colors hover:text-white" aria-label="Facebook"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5H16l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4a20 20 0 0 0-2.3-.1c-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3Z"/></svg></a>
+            <a href="#" class="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-white/75 transition-colors hover:text-white" aria-label="WhatsApp"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-3.6A8 8 0 1 1 8 19.2Z"/><path d="M9.2 9.2c.2 2.6 2.3 4.9 5 5.4l1-1.2-1.6-.9-.7.6c-.9-.4-1.6-1.1-2-2l.6-.7-.9-1.6Z"/></svg></a>
+          </div>
+        </div>
+        <nav aria-label="Créer">
+          <p class="text-sm text-white/50">Créer</p>
+          <ul class="mt-4 space-y-2.5 text-[15px] text-white/85">
+            <li><a href="#" class="hover:text-white">Mon CV</a></li><li><a href="#" class="hover:text-white">Ma lettre</a></li><li><a href="#" class="hover:text-white">Mon portfolio</a></li><li><a href="#" class="hover:text-white">Les modèles</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Ressources">
+          <p class="text-sm text-white/50">Ressources</p>
+          <ul class="mt-4 space-y-2.5 text-[15px] text-white/85">
+            <li><a href="#" class="hover:text-white">Conseils CV</a></li><li><a href="#" class="hover:text-white">Exemples de lettres</a></li><li><a href="#" class="hover:text-white">Centre d'aide</a></li><li><a href="#" class="hover:text-white">Nous écrire</a></li>
+          </ul>
+        </nav>
+        <div class="col-span-2 md:col-span-1">
+          <p class="text-sm text-white/50">Un conseil par mois</p>
+          <form class="mt-4 flex items-center gap-1 rounded-full border border-white/20 p-1 focus-within:border-white/50" onsubmit="return false">
+            <label for="lettre-info" class="sr-only">Votre adresse e-mail</label>
+            <input id="lettre-info" type="email" placeholder="Votre e-mail" class="min-w-0 flex-1 bg-transparent px-3 py-1.5 text-sm text-white placeholder:text-white/45 focus:outline-none">
+            <button class="grid h-8 w-8 shrink-0 place-items-center rounded-full" style="background:var(--hl);color:var(--ink)" aria-label="S'inscrire"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+          </form>
+        </div>
+      </div>
+
+
+      <div class="mt-10 flex flex-col gap-3 border-t border-white/15 py-6 text-sm text-white/60 sm:flex-row sm:items-center sm:justify-between">
+        <p>© 2026 EasyCareer. Fait avec soin à Yaoundé. <a href="#" class="ml-2 underline decoration-white/30 underline-offset-4 hover:text-white">Une question ? Écrivez-nous sur WhatsApp</a></p>
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <a href="#" class="hover:text-white">Confidentialité</a><a href="#" class="hover:text-white">Conditions</a><a href="#" class="hover:text-white">Mentions légales</a>
+          <label><span class="sr-only">Langue</span><select class="cursor-pointer bg-transparent focus:outline-none"><option class="text-encre">Français</option><option class="text-encre">English</option></select></label>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Retour en haut -->
+  <button type="button" id="haut" class="fixed bottom-5 right-4 z-30 grid h-12 w-12 place-items-center rounded-full bg-papier shadow-feuille lg:bottom-6 lg:right-6" aria-label="Revenir en haut de la page">
+    <svg class="absolute inset-0 h-12 w-12 -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="21" fill="none" stroke="#E5E9E8" stroke-width="2"/>
+      <circle id="anneau" cx="24" cy="24" r="21" fill="none" stroke-width="2" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="stroke:var(--a)"/>
+    </svg>
+    <svg class="relative h-[18px] w-[18px]" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><path d="M12 19V5m0 0-6 6m6-6 6 6"/></svg>
+  </button>
+
+
+
+  <script>
+    (function () {
+      const palettes = [
+        { nom: 'Pétrole', style: 'Colonne latérale', mise: 'lateral',   a: '#123F47', a2: '#1E5560', as: '#DCEAE9', hl: '#F0D9B5', ink: '#123F47', mot: 'ouvre des portes.' },
+        { nom: 'Corail',  style: 'Bandeau coloré',   mise: 'bandeau',   a: '#8E3A2A', a2: '#A8503D', as: '#F5E1D9', hl: '#FFD0B8', ink: '#6E2A1D', mot: 'se lit d\'un trait.' },
+        { nom: 'Sauge',   style: 'Frise du parcours', mise: 'frise',    a: '#284F38', a2: '#386A4C', as: '#DEE9DF', hl: '#EDE3AE', ink: '#24452F', mot: 'vous ressemble.' },
+        { nom: 'Nuit',    premium: true, style: 'Colonne à droite', mise: 'droite',    a: '#222B45', a2: '#323E66', as: '#E1E4F0', hl: '#E2BF74', ink: '#222B45', mot: 'se fait remarquer.' },
+        { nom: 'Prune',   premium: true, style: 'Centré, élégant',  mise: 'centre',    a: '#46284B', a2: '#5E3A64', as: '#EEDFEF', hl: '#F6C9A0', ink: '#46284B', mot: 'fait la différence.' },
+        { nom: 'Indigo',  style: 'Sobre, lisible par les logiciels', mise: 'sobre', a: '#1F2E5C', a2: '#2E4280', as: '#DFE5F5', hl: '#B9D3F2', ink: '#1F2E5C', mot: 'attire les regards.' },
+      ];
+      const racine = document.documentElement;
+      const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const accroche = document.getElementById('accroche');
+      const nomPalette = document.getElementById('nom-palette');
+      const points = document.getElementById('points');
+      const apercu = document.getElementById('grand-apercu');
+      let courante = 0, minuterie = null;
+
+      // ---- Six mises en page de CV, vraiment différentes
+      const L = (w, c = '#E7E3DC') => `<span class="block h-[3px] rounded" style="width:${w};background:${c}"></span>`;
+      const lignes = (n) => Array.from({ length: n }, (_, i) => L(['100%', '92%', '78%', '86%'][i % 4])).join('<span class="block h-1"></span>');
+      const titre = (t, p) => `<p class="mt-4 text-[9px] font-semibold" style="color:${p.a}">${t}</p>`;
+      const exp = (p) => `
+        <p class="mt-2 text-[9px] font-semibold">Chargée MEAL, ONG Santé Plus</p><p class="text-[8px] text-gris-clair">2022 à aujourd'hui, Bertoua</p><div class="mt-1.5">${lignes(2)}</div>
+        <p class="mt-2.5 text-[9px] font-semibold">Assistante S&amp;E, PNUD</p><p class="text-[8px] text-gris-clair">2019 à 2022, Yaoundé</p><div class="mt-1.5">${lignes(2)}</div>`;
+      const forma = () => `<p class="mt-2 text-[9px] font-semibold">Master en statistique appliquée</p><p class="text-[8px] text-gris-clair">Université de Yaoundé II, 2018</p>`;
+      const page = (contenu) => `<div class="aspect-[1/1.414] overflow-hidden rounded-md bg-papier text-encre shadow-feuille">${contenu}</div>`;
+
+      const mises = {
+        lateral: (p) => page(`<div class="flex h-full"><div class="w-[36%] p-4 text-[8px] leading-[1.6] text-white/85" style="background:${p.a}"><div class="mx-auto h-14 w-14 rounded-full" style="background:${p.hl}"></div><p class="mt-2 text-center font-titre text-[11px] font-semibold text-white">Aïcha<br>Ngo Bassa</p><p class="mt-5 font-semibold text-white">Compétences</p><p>KoboToolbox</p><p>Power BI</p><p>Cadre logique</p><p class="mt-4 font-semibold text-white">Langues</p><p>Français</p><p>Anglais, B2</p></div><div class="flex-1 p-4"><p class="font-titre text-[14px] font-semibold leading-tight" style="color:${p.a}">Chargée de suivi-évaluation</p><div class="mt-2">${lignes(2)}</div>${titre('Expérience', p)}${exp(p)}${titre('Formation', p)}${forma()}</div></div>`),
+        bandeau: (p) => page(`<div class="flex items-center gap-3 p-5" style="background:${p.a}"><div class="h-14 w-14 rounded-full" style="background:${p.hl}"></div><div><p class="font-titre text-[15px] font-semibold text-white">Aïcha Ngo Bassa</p><p class="text-[9px] text-white/75">Chargée de suivi-évaluation, Yaoundé</p></div></div><div class="grid grid-cols-[1fr,2fr] gap-4 p-5"><div class="text-[8px] leading-[1.7]"><p class="text-[9px] font-semibold" style="color:${p.a}">Compétences</p><p>KoboToolbox</p><p>Power BI</p><p>Cadre logique</p><p class="mt-3 text-[9px] font-semibold" style="color:${p.a}">Langues</p><p>Français</p><p>Anglais, B2</p></div><div><p class="text-[9px] font-semibold" style="color:${p.a}">Expérience</p>${exp(p)}${titre('Formation', p)}${forma()}</div></div>`),
+        frise: (p) => page(`<div class="p-5"><div class="flex items-center gap-3"><div class="h-12 w-12 rounded-full" style="background:${p.hl}"></div><div><p class="font-titre text-[15px] font-semibold" style="color:${p.a}">Aïcha Ngo Bassa</p><p class="text-[9px] text-gris">Chargée de suivi-évaluation</p></div></div><div class="relative mt-5 border-l-2 pl-4" style="border-color:${p.as}">${['2022, ONG Santé Plus', '2019, PNUD', '2018, Master'].map((t) => `<div class="relative mb-4"><span class="absolute -left-[22px] top-0.5 h-2.5 w-2.5 rounded-full ring-4 ring-papier" style="background:${p.a}"></span><p class="text-[9px] font-semibold">${t}</p><div class="mt-1.5">${lignes(2)}</div></div>`).join('')}</div><p class="text-[9px] font-semibold" style="color:${p.a}">Compétences</p><div class="mt-1.5 flex flex-wrap gap-1">${['KoboToolbox', 'Power BI', 'Cadre logique', 'DHIS2'].map((c) => `<span class="rounded-full px-2 py-0.5 text-[7.5px]" style="background:${p.as};color:${p.ink}">${c}</span>`).join('')}</div></div>`),
+        droite: (p) => page(`<div class="flex h-full"><div class="flex-1 p-4"><p class="font-titre text-[16px] font-semibold leading-tight" style="color:${p.a}">Aïcha<br>Ngo Bassa</p><p class="mt-1 text-[9px]" style="color:${p.hl === '#E2BF74' ? '#9C7A2E' : p.a}">Chargée de suivi-évaluation</p><div class="mt-2">${lignes(2)}</div>${titre('Expérience', p)}${exp(p)}${titre('Formation', p)}${forma()}</div><div class="w-[33%] p-4 text-[8px] leading-[1.7]" style="background:${p.as};color:${p.ink}"><div class="mx-auto h-12 w-12 rounded-full ring-2" style="background:${p.hl};--tw-ring-color:${p.a}"></div><p class="mt-4 text-[9px] font-semibold">Contact</p><p>Yaoundé</p><p>aicha.ngo@…</p><p class="mt-3 text-[9px] font-semibold">Compétences</p><p>KoboToolbox</p><p>Power BI</p><p>Cadre logique</p></div></div>`),
+        centre: (p) => page(`<div class="p-5 text-center"><div class="mx-auto h-14 w-14 rounded-full ring-4" style="background:${p.hl};--tw-ring-color:${p.as}"></div><p class="mt-2 font-titre text-[16px] font-semibold" style="color:${p.a}">Aïcha Ngo Bassa</p><p class="text-[9px] text-gris">Chargée de suivi-évaluation, Yaoundé</p><div class="mx-auto mt-3 h-px w-16" style="background:${p.a}"></div></div><div class="grid grid-cols-2 gap-4 px-5"><div><p class="text-[9px] font-semibold" style="color:${p.a}">Expérience</p>${exp(p)}</div><div><p class="text-[9px] font-semibold" style="color:${p.a}">Formation</p>${forma()}<p class="mt-4 text-[9px] font-semibold" style="color:${p.a}">Compétences</p><div class="mt-1.5">${lignes(3)}</div></div></div>`),
+        sobre: (p) => page(`<div class="p-6"><p class="font-titre text-[17px] font-semibold">Aïcha Ngo Bassa</p><p class="text-[9px] text-gris">Chargée de suivi-évaluation, Yaoundé, aicha.ngo@exemple.cm</p><div class="mt-3 h-[2px]" style="background:${p.a}"></div><p class="mt-3 text-[9px] font-semibold" style="color:${p.a}">Résumé</p><div class="mt-1.5">${lignes(2)}</div><p class="mt-3 text-[9px] font-semibold" style="color:${p.a}">Expérience</p>${exp(p)}<p class="mt-3 text-[9px] font-semibold" style="color:${p.a}">Formation</p>${forma()}<p class="mt-3 text-[9px] font-semibold" style="color:${p.a}">Compétences</p><p class="mt-1 text-[8px] text-gris">KoboToolbox, Power BI, cadre logique, DHIS2</p></div>`),
+      };
+
+      // ---- 6. Vitrine : chaque modèle dans ses propres couleurs, liste doublée pour une boucle continue
+      const piste = document.getElementById('defile');
+      [...palettes, ...palettes].forEach((p, i) => {
+        const li = document.createElement('li');
+        li.className = 'w-[210px] shrink-0';
+        if (i >= palettes.length) li.setAttribute('aria-hidden', 'true');
+        li.innerHTML = `<div class="overflow-hidden rounded-[22px] p-3" style="background:${p.as}"><div style="width:340px;zoom:.54">${mises[p.mise](p)}</div></div><p class="mt-2 text-center text-sm font-medium">${p.nom}</p>`;
+        piste.appendChild(li);
+      });
+
+      // ---- Étapes « Comment ça marche »
+      const boutonsEtape = [...document.querySelectorAll('.etape')];
+      const etapeApercu = document.getElementById('etape-apercu');
+      const etapeModeles = document.getElementById('etape-modeles');
+      let etapeCourante = 0, minuterieEtape = null, modeleEtape = 0, minuterieModele = null;
+      const DUREE_ETAPE = 6000;
+      palettes.forEach((p, i) => {
+        const b = document.createElement('span');
+        b.className = 'block h-[60px] overflow-hidden rounded-lg ring-2 ring-transparent transition-all';
+        b.innerHTML = `<div style="width:340px;zoom:.19">${mises[p.mise](p)}</div>`;
+        b.dataset.indice = i;
+        etapeModeles.appendChild(b);
+      });
+      function montrerModeleEtape(i) {
+        modeleEtape = i;
+        const p = palettes[i];
+        etapeApercu.innerHTML = `<div class="w-full max-w-[290px]" style="animation:fondu .45s ease">${mises[p.mise](p)}</div>`;
+        etapeModeles.querySelectorAll('[data-indice]').forEach((m) => { m.style.setProperty('--tw-ring-color', +m.dataset.indice === i ? p.a : 'transparent'); });
+      }
+      function allerEtape(n, auto) {
+        etapeCourante = n;
+        boutonsEtape.forEach((b, i) => {
+          const actif = i === n;
+          b.setAttribute('aria-selected', String(actif));
+          document.getElementById(b.getAttribute('aria-controls')).classList.toggle('actif', actif);
+          const barre = b.querySelector('.barre-etape');
+          barre.classList.remove('joue'); void barre.offsetWidth;
+          if (actif && !reduit) { barre.style.setProperty('--duree', DUREE_ETAPE + 'ms'); barre.classList.add('joue'); }
+        });
+        clearInterval(minuterieModele);
+        if (n === 1) { montrerModeleEtape(0); if (!reduit) minuterieModele = setInterval(() => montrerModeleEtape((modeleEtape + 1) % palettes.length), 1100); }
+        clearTimeout(minuterieEtape);
+        if (!reduit) minuterieEtape = setTimeout(() => allerEtape((etapeCourante + 1) % boutonsEtape.length, true), DUREE_ETAPE);
+      }
+      boutonsEtape.forEach((b, i) => b.addEventListener('click', () => allerEtape(i)));
+      // Démarre quand la section devient visible
+      new IntersectionObserver((entrees, o) => {
+        if (entrees[0].isIntersecting) { allerEtape(0); o.disconnect(); }
+      }, { threshold: 0.35 }).observe(document.getElementById('fonctionnement'));
+      montrerModeleEtape(0);
+
+      function afficherApercu(i) { apercu.innerHTML = mises[palettes[i].mise](palettes[i]); }
+
+      // ---- Liste des modèles
+      const liste = document.getElementById('liste-modeles');
+      palettes.forEach((p, i) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<button type="button" data-modele="${i}" aria-pressed="false" class="flex w-full items-center gap-3 rounded-2xl border border-gris-trait p-3 text-left transition-colors hover:border-gris-clair">
+          <span class="h-8 w-8 shrink-0 rounded-lg ring-2 ring-white/60" style="background:linear-gradient(135deg, ${p.a} 55%, ${p.hl} 55%)"></span>
+          <span class="min-w-0"><span class="flex items-center gap-1.5 text-sm font-medium">${p.nom}${p.premium ? '<span class="rounded-full bg-[#F3E6C8] px-1.5 py-px text-[10px] font-semibold text-[#7A5A1E]">Premium</span>' : ''}</span><span class="sous block truncate text-xs text-gris">${p.style}</span></span></button>`;
+        li.querySelector('button').addEventListener('click', () => { appliquer(i); mettrePause(true); });
+        liste.appendChild(li);
+      });
+
+      // Miniatures des modèles dans le bandeau (cliquables)
+      palettes.forEach((p, i) => {
+        const d = document.createElement('button');
+        d.type = 'button';
+        d.className = 'point relative h-[38px] w-[28px] overflow-hidden rounded-[5px] bg-papier opacity-60 ring-1 ring-white/20 transition-all duration-500 hover:opacity-100';
+        d.setAttribute('aria-label', `Modèle ${p.nom}`);
+        d.innerHTML = `<span class="absolute inset-y-0 left-0 w-[36%]" style="background:${p.a}"></span><span class="absolute left-[44%] right-[12%] top-[18%] h-[2px] rounded" style="background:${p.a}"></span><span class="absolute left-[44%] right-[20%] top-[34%] h-[1.5px] rounded bg-[#E7E3DC]"></span><span class="absolute left-[44%] right-[16%] top-[46%] h-[1.5px] rounded bg-[#E7E3DC]"></span><span class="absolute left-[10%] top-[10%] h-[6px] w-[6px] rounded-full" style="background:${p.hl}"></span>`;
+        d.addEventListener('click', () => { appliquer(i); mettrePause(true); });
+        points.appendChild(d);
+      });
+
+      function changerAccroche(t) {
+        if (reduit) { accroche.textContent = t; return; }
+        accroche.classList.add('sortie');
+        setTimeout(() => {
+          accroche.textContent = t; accroche.classList.remove('sortie'); accroche.classList.add('arrivee');
+          requestAnimationFrame(() => requestAnimationFrame(() => accroche.classList.remove('arrivee')));
+        }, 500);
+      }
+      function appliquer(i) {
+        const p = palettes[i]; courante = i;
+        racine.style.setProperty('--a', p.a); racine.style.setProperty('--a2', p.a2);
+        racine.style.setProperty('--as', p.as); racine.style.setProperty('--hl', p.hl); racine.style.setProperty('--ink', p.ink);
+        nomPalette.textContent = p.nom;
+        changerAccroche(p.mot);
+        afficherApercu(i);
+        points.querySelectorAll('.point').forEach((d, j) => {
+          const actif = j === i;
+          d.classList.toggle('opacity-60', !actif); d.classList.toggle('ring-1', !actif);
+          d.classList.toggle('ring-2', actif); d.classList.toggle('ring-white', actif); d.classList.toggle('-translate-y-1', actif);
+          d.setAttribute('aria-pressed', String(actif));
+        });
+        document.querySelectorAll('[data-modele]').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.modele === i)));
+      }
+
+      const boutonPause = document.getElementById('pause-couleurs');
+      function lancer() { clearInterval(minuterie); minuterie = setInterval(() => appliquer((courante + 1) % palettes.length), 6000); }
+      function mettrePause(enPause) {
+        if (enPause) clearInterval(minuterie); else lancer();
+        boutonPause.setAttribute('aria-pressed', String(enPause));
+        boutonPause.setAttribute('aria-label', enPause ? 'Reprendre le changement de couleurs' : 'Mettre en pause le changement de couleurs');
+        boutonPause.querySelector('.icone-pause').classList.toggle('hidden', enPause);
+        boutonPause.querySelector('.icone-lecture').classList.toggle('hidden', !enPause);
+      }
+      boutonPause.addEventListener('click', () => {
+        const enPause = boutonPause.getAttribute('aria-pressed') !== 'true';
+        if (!enPause) appliquer((courante + 1) % palettes.length);
+        mettrePause(enPause);
+      });
+      appliquer(0);
+      mettrePause(reduit);
+
+      // ---- Onglets de l'assistant (flèches clavier comprises)
+      const onglets = [...document.querySelectorAll('#onglet-cv, #onglet-lm')];
+      function choisirOnglet(o) {
+        onglets.forEach((x) => {
+          const actif = x === o;
+          x.setAttribute('aria-selected', String(actif)); x.tabIndex = actif ? 0 : -1;
+          document.getElementById(x.getAttribute('aria-controls')).classList.toggle('actif', actif);
+        });
+      }
+      onglets.forEach((o, i) => {
+        o.addEventListener('click', () => choisirOnglet(o));
+        o.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            const n = onglets[(i + (e.key === 'ArrowRight' ? 1 : -1) + onglets.length) % onglets.length];
+            choisirOnglet(n); n.focus();
+          }
+        });
+      });
+      choisirOnglet(onglets[0]);
+
+      // ---- Comparateur avant / après
+      const curseur = document.getElementById('curseur');
+      const apres = document.getElementById('apres');
+      const poignee = document.getElementById('poignee');
+      function comparer() { const v = curseur.value; apres.style.clipPath = `inset(0 0 0 ${v}%)`; poignee.style.left = `${v}%`; }
+      curseur.addEventListener('input', comparer); comparer();
+      let toucheParVisiteur = false;
+      ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => curseur.addEventListener(ev, () => { toucheParVisiteur = true; }));
+      new IntersectionObserver((entrees, o) => {
+        if (!entrees[0].isIntersecting || reduit) return;
+        o.disconnect();
+        const etapes = [[50, 88], [88, 14], [14, 50]], duree = 900;
+        let n = 0, debut = null;
+        const pas = (t) => {
+          if (toucheParVisiteur) return;
+          if (debut === null) debut = t;
+          const k = Math.min((t - debut) / duree, 1), lisse = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          const [de, a] = etapes[n];
+          curseur.value = de + (a - de) * lisse; comparer();
+          if (k < 1) requestAnimationFrame(pas);
+          else if (++n < etapes.length) { debut = null; requestAnimationFrame(pas); }
+        };
+        setTimeout(() => requestAnimationFrame(pas), 300);
+      }, { threshold: 0.6 }).observe(curseur.closest('.comparateur'));
+
+      // ---- 1. Essai en direct : le CV, la lettre et l'adresse du portfolio suivent la saisie
+      const champNom = document.getElementById('essai-nom'), champPoste = document.getElementById('essai-poste');
+      const cvNom = document.getElementById('cv-nom'), cvTitre = document.getElementById('cv-titre'), slug = document.getElementById('pf-slug');
+      const nomsLettre = document.querySelectorAll('.lettre-nom');
+      let saisieFaite = false;
+      const echapper = (t) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      function majEssai() {
+        saisieFaite = true;
+        const nom = champNom.value.trim() || 'Aïcha Ngo Bassa';
+        const poste = champPoste.value.trim() || 'Chargée de suivi-évaluation';
+        const mots = nom.split(/\s+/);
+        cvNom.innerHTML = echapper(mots[0]) + (mots.length > 1 ? '<br>' + echapper(mots.slice(1).join(' ')) : '');
+        cvTitre.textContent = poste;
+        nomsLettre.forEach((n) => { n.textContent = nom; });
+        slug.textContent = nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'aicha';
+      }
+      champNom.addEventListener('input', majEssai);
+      champPoste.addEventListener('input', majEssai);
+      document.getElementById('essai').addEventListener('submit', (e) => {
+        e.preventDefault();
+        toast(champNom.value.trim() ? `Parfait, ${echapper(champNom.value.trim().split(' ')[0])} : créez votre compte pour garder ce CV` : 'Indiquez votre nom pour voir votre CV prendre forme');
+      });
+
+      // ---- 2. Le CV se construit au chargement (une seule fois)
+      const elements = [...document.querySelectorAll('#cv-hero > div > *')].filter((el) => el.id !== 'cv-nom' && el.id !== 'cv-titre');
+      elements.forEach((el) => el.classList.add('construit'));
+      async function ecrire(el, html) {
+        const texte = html.replace(/<br>/g, '\n');
+        el.classList.add('curseur-texte'); el.textContent = '';
+        for (let n = 1; n <= texte.length; n++) {
+          if (saisieFaite) break;
+          el.innerHTML = echapper(texte.slice(0, n)).replace(/\n/g, '<br>');
+          await new Promise((r) => setTimeout(r, 22));
+        }
+        el.classList.remove('curseur-texte');
+        if (saisieFaite) majEssai();
+      }
+      async function construire() {
+        const tous = document.querySelectorAll('.construit');
+        if (reduit) { tous.forEach((el) => el.classList.add('vu')); document.getElementById('lettre-hero').classList.add('vu'); return; }
+        // Le nom et le titre s'écrivent pendant que le reste apparaît, au lieu d'attendre la fin de la saisie
+        ecrire(cvNom, 'Aïcha<br>Ngo Bassa').then(() => ecrire(cvTitre, 'Chargée de suivi-évaluation'));
+        elements.forEach((el, n) => setTimeout(() => el.classList.add('vu'), 120 + n * 22));
+        setTimeout(() => document.getElementById('lettre-hero').classList.add('vu'), 220);
+        document.querySelectorAll('#scene3d > .construit').forEach((el, n) => setTimeout(() => el.classList.add('vu'), 650 + n * 110));
+      }
+      construire();
+
+      // ---- 3. Relief qui suit la souris
+      const cadre = document.getElementById('cadre3d'), scene = document.getElementById('scene3d');
+      const couches = scene.querySelectorAll('[data-profondeur]');
+      couches.forEach((c) => { c.style.transform = `translateZ(${c.dataset.profondeur}px)`; });
+      if (!reduit && matchMedia('(pointer: fine)').matches) {
+        const zoneHeros = cadre.closest('section');
+        zoneHeros.addEventListener('mousemove', (e) => {
+          const r = cadre.getBoundingClientRect();
+          const x = (e.clientX - (r.left + r.width / 2)) / r.width;
+          const y = (e.clientY - (r.top + r.height / 2)) / r.height;
+          scene.style.transform = `rotateY(${(x * 10).toFixed(2)}deg) rotateX(${(-y * 8).toFixed(2)}deg)`;
+        });
+        zoneHeros.addEventListener('mouseleave', () => { scene.style.transform = ''; });
+      }
+
+      // ---- 4. Lignes entre l'annonce et le CV
+      const svgLiens = document.getElementById('liens-offre'), zoneLiens = document.getElementById('zone-liens');
+      function dessinerLiens() {
+        if (innerWidth < 768) { svgLiens.innerHTML = ''; return; }
+        const base = zoneLiens.getBoundingClientRect();
+        let html = '';
+        document.querySelectorAll('[data-lien]').forEach((m, n) => {
+          const cible = zoneLiens.querySelector(`[data-cible="${m.dataset.lien}"] svg`);
+          if (!cible) return;
+          const a = m.getBoundingClientRect(), b = cible.getBoundingClientRect();
+          const carte = m.closest('.rounded-\\[20px\\]') || m.parentElement;
+          const x1 = carte.getBoundingClientRect().right - base.left - 6, y1 = a.top + a.height / 2 - base.top;
+          const x2 = b.left - base.left - 4, y2 = b.top + b.height / 2 - base.top;
+          const dx = Math.max(40, (x2 - x1) / 2);
+          const ok = m.classList.contains('text-ok');
+          html += `<path pathLength="1" d="M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}" fill="none" stroke="${ok ? '#2F7A55' : '#C2553F'}" stroke-opacity=".55" stroke-width="1.4" ${ok ? '' : 'stroke-dasharray="1"'} style="animation-delay:${n * 140}ms"/>`;
+          html += `<circle cx="${x1}" cy="${y1}" r="2.5" fill="${ok ? '#2F7A55' : '#C2553F'}" fill-opacity=".7"/><circle cx="${x2}" cy="${y2}" r="2.5" fill="${ok ? '#2F7A55' : '#C2553F'}" fill-opacity=".7"/>`;
+        });
+        svgLiens.innerHTML = html;
+      }
+      dessinerLiens();
+      addEventListener('resize', dessinerLiens);
+      new IntersectionObserver((entrees, o) => {
+        if (entrees[0].isIntersecting) { dessinerLiens(); svgLiens.classList.add('trace'); o.disconnect(); }
+      }, { threshold: 0.45 }).observe(zoneLiens);
+
+      // ---- 7. Compteurs
+      const format = (v, d) => v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+      const obsCompte = new IntersectionObserver((entrees) => {
+        entrees.forEach((e) => {
+          if (!e.isIntersecting) return;
+          obsCompte.unobserve(e.target);
+          const fin = parseFloat(e.target.dataset.compte), d = +(e.target.dataset.decimales || 0);
+          if (reduit) { e.target.textContent = format(fin, d); return; }
+          const debut = performance.now(), duree = 1400;
+          const pas = (t) => {
+            const k = Math.min((t - debut) / duree, 1), lisse = 1 - Math.pow(1 - k, 3);
+            e.target.textContent = format(fin * lisse, d);
+            if (k < 1) requestAnimationFrame(pas);
+          };
+          requestAnimationFrame(pas);
+        });
+      }, { threshold: 0.6 });
+      document.querySelectorAll('[data-compte]').forEach((el) => obsCompte.observe(el));
+
+      // ---- 8. Titres révélés mot par mot
+      document.querySelectorAll('main h2').forEach((h) => {
+        let i = 0;
+        const marcher = (noeud) => {
+          [...noeud.childNodes].forEach((c) => {
+            if (c.nodeType === 3 && c.textContent.trim()) {
+              const frag = document.createDocumentFragment();
+              c.textContent.split(/(\s+)/).forEach((m) => {
+                if (!m) return;
+                if (/^\s+$/.test(m)) { frag.appendChild(document.createTextNode(m)); return; }
+                const s = document.createElement('span'); s.className = 'mot'; s.style.setProperty('--i', i++); s.textContent = m; frag.appendChild(s);
+              });
+              c.replaceWith(frag);
+            } else if (c.nodeType === 1 && c.tagName !== 'BR') marcher(c);
+          });
+        };
+        marcher(h);
+        h.classList.add('decoupe');
+      });
+      const obsTitres = new IntersectionObserver((entrees) => {
+        entrees.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('revele'); obsTitres.unobserve(e.target); } });
+      }, { threshold: 0.3 });
+      document.querySelectorAll('h2.decoupe').forEach((h) => obsTitres.observe(h));
+
+      // ---- En-tête : position sous le bandeau d'information, fusion des capsules, repère glissant
+      const entete = document.getElementById('entete');
+      const repere = document.getElementById('repere-nav');
+      const liensNav = [...document.querySelectorAll('#liens-nav [data-section]')];
+      let lienActif = null;
+      function placerRepere(lien) {
+        if (!lien) { repere.style.opacity = '0'; return; }
+        repere.style.width = lien.offsetWidth + 'px';
+        repere.style.transform = `translate(${lien.offsetLeft}px, -50%)`;
+        repere.style.opacity = '1';
+      }
+      liensNav.forEach((l) => { l.addEventListener('mouseenter', () => placerRepere(l)); l.addEventListener('focus', () => placerRepere(l)); });
+      document.getElementById('liens-nav').addEventListener('mouseleave', () => placerRepere(lienActif));
+      function suivreEntete() {
+        const bandeau = document.getElementById('info');
+        const h = bandeau ? bandeau.offsetHeight : 0;
+        entete.style.top = Math.max(12, h + 12 - scrollY) + 'px';
+        entete.classList.toggle('compact', scrollY > 120);
+        const milieu = innerHeight * 0.35;
+        let actif = null;
+        liensNav.forEach((l) => {
+          const sec = document.getElementById(l.dataset.section);
+          if (!sec) return;
+          const r = sec.getBoundingClientRect();
+          if (r.top <= milieu && r.bottom > milieu) actif = l;
+        });
+        if (actif !== lienActif) {
+          liensNav.forEach((l) => { l.classList.toggle('actif', l === actif); if (l === actif) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); });
+          lienActif = actif;
+          placerRepere(actif);
+        }
+      }
+      addEventListener('scroll', suivreEntete, { passive: true });
+      addEventListener('resize', () => { suivreEntete(); placerRepere(lienActif); });
+
+      // ---- Bandeau d'information refermable (mémorisé pour ce visiteur)
+      const info = document.getElementById('info');
+      try { if (localStorage.getItem('ec-info-ferme') === '1') info.remove(); } catch (e) {}
+      document.getElementById('fermer-info')?.addEventListener('click', () => {
+        info.remove(); suivreEntete();
+        try { localStorage.setItem('ec-info-ferme', '1'); } catch (e) {}
+      });
+
+      suivreEntete();
+
+      // ---- Messages de confirmation
+      const zone = document.getElementById('zone-toasts');
+      function toast(texte, annulable) {
+        const t = document.createElement('div');
+        t.className = 'toast pointer-events-auto flex items-center gap-4 rounded-full bg-encre py-2.5 pl-5 pr-2.5 text-sm text-white shadow-feuille';
+        t.innerHTML = `<span>${texte}</span>` + (annulable ? '<button type="button" class="rounded-full px-3 py-1 font-medium" style="color:var(--hl)">Annuler</button>' : '<span class="w-1"></span>');
+        zone.appendChild(t);
+        requestAnimationFrame(() => t.classList.add('visible'));
+        const fermer = () => { t.classList.remove('visible'); setTimeout(() => t.remove(), 400); };
+        t.querySelector('button')?.addEventListener('click', () => { fermer(); toast('Action annulée'); });
+        setTimeout(fermer, 3800);
+      }
+      document.querySelectorAll('[data-toast]').forEach((b) => b.addEventListener('click', () => { toutFermer(); toast(b.dataset.toast, b.dataset.annuler === 'oui'); }));
+
+      // « Ajouter » dans l'analyse d'offre
+      document.querySelectorAll('[data-ajouter]').forEach((b) => b.addEventListener('click', () => {
+        const ligne = b.closest('li');
+        ligne.querySelector('svg').outerHTML = '<svg class="h-[18px] w-[18px] shrink-0 text-ok" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>';
+        b.textContent = 'Ajouté'; b.disabled = true; b.classList.add('opacity-60');
+        toast('Ajouté à votre version UNICEF', true);
+      }));
+
+      // « Garder » une proposition
+      document.querySelectorAll('[data-garder]').forEach((b) => b.addEventListener('click', () => {
+        document.getElementById(b.dataset.garder).classList.add('garde');
+        b.textContent = 'Gardée'; b.disabled = true;
+        toast('Phrase ajoutée à votre CV', true);
+      }));
+
+      // Analyse de l'offre : état de chargement
+      const btnAdapter = document.getElementById('btn-adapter');
+      btnAdapter.addEventListener('click', () => {
+        const rond = btnAdapter.querySelector('.tourne'), libelle = btnAdapter.querySelector('span');
+        rond.classList.remove('hidden'); libelle.textContent = 'Préparation de votre version…'; btnAdapter.disabled = true;
+        setTimeout(() => { rond.classList.add('hidden'); libelle.textContent = 'Adapter mon CV et ma lettre'; btnAdapter.disabled = false; toast('Votre version UNICEF est prête à relire'); }, 1800);
+      });
+
+      // Dépôt d'un document : vérification du type et de la taille
+      const depot = document.getElementById('depot'), message = document.getElementById('depot-message');
+      depot.addEventListener('change', () => {
+        const f = depot.files[0]; if (!f) return;
+        const okType = /\.(pdf|docx?)$/i.test(f.name), okTaille = f.size <= 5 * 1024 * 1024;
+        message.classList.remove('hidden', 'bg-[#E5F1EA]', 'text-ok', 'bg-[#FBEAE5]', 'text-manque');
+        if (!okType) { message.classList.add('bg-[#FBEAE5]', 'text-manque'); message.textContent = 'Ce format n\'est pas pris en charge. Déposez un PDF ou un fichier Word.'; return; }
+        if (!okTaille) { message.classList.add('bg-[#FBEAE5]', 'text-manque'); message.textContent = 'Ce fichier dépasse 5 Mo. Enregistrez-le en PDF compressé puis réessayez.'; return; }
+        message.classList.add('bg-[#E5F1EA]', 'text-ok');
+        message.textContent = `${f.name} est bien reçu. Nous vous prévenons dès que la version améliorée est prête.`;
+      });
+
+      // ---- Menus
+      const declencheurs = document.querySelectorAll('[data-ouvre]');
+      function toutFermer(sauf) { declencheurs.forEach((d) => { if (d === sauf) return; d.setAttribute('aria-expanded', 'false'); document.getElementById(d.dataset.ouvre).classList.remove('ouvert'); }); }
+      declencheurs.forEach((d) => d.addEventListener('click', (e) => {
+        e.stopPropagation(); const m = document.getElementById(d.dataset.ouvre); const ouvrir = !m.classList.contains('ouvert');
+        toutFermer(d); m.classList.toggle('ouvert', ouvrir); d.setAttribute('aria-expanded', String(ouvrir));
+      }));
+      document.querySelectorAll('.menu').forEach((m) => m.addEventListener('click', (e) => e.stopPropagation()));
+      document.addEventListener('click', () => toutFermer());
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toutFermer(); });
+      document.querySelectorAll('#menu-mobile a').forEach((a) => a.addEventListener('click', () => toutFermer()));
+
+
+      // ================= Ajouts =================
+      // ---- Accroche : chaque phrase arrive avec son propre style
+      const stylesAccroche = { 'ouvre des portes.': 'acc-cascade', 'se lit d\'un trait.': 'acc-trait', 'vous ressemble.': 'acc-net', 'se fait remarquer.': 'acc-volet', 'fait la différence.': 'acc-bascule', 'attire les regards.': 'acc-elan' };
+      let enDecoupe = false;
+      function decouperAccroche() {
+        const texte = accroche.textContent;
+        const style = stylesAccroche[texte];
+        if (reduit || !style) return;
+        enDecoupe = true;
+        let j = 0;
+        accroche.innerHTML = texte.split(' ').map((mot, k) => `<span class="mot-acc" style="--k:${k}">${[...mot].map((c) => `<span class="masque"><span class="lettre" style="--j:${j++}">${echapper(c)}</span></span>`).join('')}</span>`).join(' ');
+        if (style !== 'acc-cascade') accroche.querySelectorAll('.masque').forEach((m) => { m.style.overflow = 'visible'; });
+        accroche.classList.remove(...Object.values(stylesAccroche));
+        void accroche.offsetWidth;
+        accroche.classList.add('anime', style);
+        enDecoupe = false;
+      }
+      new MutationObserver(() => { if (!enDecoupe && !accroche.querySelector('.mot-acc')) decouperAccroche(); }).observe(accroche, { childList: true });
+      decouperAccroche();
+
+      // ---- Paragraphe : le type d'offre change, en pause avec les couleurs
+      const offreMot = document.getElementById('offre-tournante'), cibleOffre = offreMot.parentElement;
+      const offres = ['offre d\'ONG', 'concours', 'poste en banque', 'demande de stage', 'offre des Nations unies', 'offre d\'emploi'];
+      let offreN = 0;
+      function changerOffre() {
+        if (reduit || boutonPause.getAttribute('aria-pressed') === 'true' || document.hidden || accroche.closest('section').classList.contains('hors-ecran')) return;
+        offreN = (offreN + 1) % offres.length;
+        offreMot.classList.add('part');
+        setTimeout(() => {
+          offreMot.textContent = offres[offreN];
+          offreMot.classList.remove('part'); offreMot.classList.add('vient'); cibleOffre.classList.add('recharge');
+          requestAnimationFrame(() => requestAnimationFrame(() => { offreMot.classList.remove('vient'); cibleOffre.classList.remove('recharge'); }));
+        }, 380);
+      }
+      setInterval(changerOffre, 2600);
+
+      // ---- Pour chaque situation : le CV se réorganise selon le profil
+      const blocsLignes = (n) => Array.from({ length: n }, (_, k) => `<span class="block h-[3px] rounded bg-[#E7E3DC]" style="width:${['100%', '88%', '74%', '92%'][k % 4]}"></span>`).join('<span class="block h-1"></span>');
+      const profils = [
+        { titre: 'Étudiante en gestion', rubriques: [['Formation', 'BTS en gestion, 2025', true], ['Stages', 'Stage de 3 mois, Express Union', true], ['Projets d\'école', 'Étude de marché, 4 étudiants', true], ['Engagements', 'Trésorière du club', false], ['Compétences', 'Excel, rédaction', false]], note: 'Vos stages et projets remplacent l\'expérience qui manque encore.' },
+        { titre: 'Candidate au concours', rubriques: [['État civil', 'Née le 12 mars 1998 à Ebolowa', true], ['Diplômes', 'Licence, Baccalauréat, BEPC', true], ['Expérience', 'Assistante administrative', false], ['Langues', 'Français, anglais', false], ['Pièces jointes', 'Liste prête pour le dossier', true]], note: 'Les rubriques et l\'ordre attendus par les dossiers administratifs.' },
+        { titre: 'Chargée de suivi-évaluation', rubriques: [['Résumé chiffré', '6 ans, 4 projets, 25 enquêteurs formés', true], ['Expérience', 'ONG Santé Plus, PNUD', false], ['Projets et bailleurs', 'UNICEF, Union européenne', true], ['Langues', 'Français, anglais B2', true], ['Références', '2 références professionnelles', false]], note: 'Ce que les recruteurs humanitaires lisent en premier.' },
+      ];
+      const pageProfil = (p, petit) => `
+        <div class="bloc-cv overflow-hidden rounded-md bg-papier text-encre shadow-feuille ${petit ? '' : 'mx-auto max-w-[340px]'}">
+          <div class="flex items-center gap-3 p-4" style="background:var(--a)"><div class="h-10 w-10 shrink-0 rounded-full" style="background:var(--hl)"></div><div class="min-w-0"><p class="truncate font-titre text-[13px] font-semibold text-white">Aïcha Ngo Bassa</p><p class="truncate text-[9.5px] text-white/75">${p.titre}</p></div></div>
+          <div class="space-y-3 p-4">${p.rubriques.map(([r, d, mis], k) => `
+            <div class="bloc-cv" style="--i:${k}"><div class="flex items-center justify-between gap-2"><p class="text-[10px] font-semibold" style="color:var(--a)">${r}</p>${mis && !petit ? '<span class="rounded-full px-1.5 py-px text-[8.5px] font-medium" style="background:var(--hl);color:var(--ink)">mis en avant</span>' : ''}</div><p class="mt-0.5 text-[9px] text-gris">${d}</p><div class="mt-1.5">${blocsLignes(mis ? 2 : 1)}</div></div>`).join('')}
+          </div>
+        </div>`;
+      function montrerProfil(i) {
+        document.querySelectorAll('.profil').forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.profil === i)));
+        const zoneP = document.getElementById('profil-apercu');
+        if (i === 3) {
+          const fr = profils[2], en = { titre: 'Monitoring & Evaluation Officer', rubriques: [['Summary', '6 years, 4 projects, 25 enumerators trained', false], ['Experience', 'Santé Plus NGO, UNDP', false], ['Projects & donors', 'UNICEF, European Union', false], ['Languages', 'French, English B2', false]] };
+          zoneP.innerHTML = `<div class="grid grid-cols-2 gap-3"><div><p class="mb-2 text-center text-xs font-medium" style="color:var(--ink)">Français</p>${pageProfil({ ...fr, rubriques: fr.rubriques.slice(0, 4).map((r) => [r[0], r[1], false]) }, true)}</div><div><p class="mb-2 text-center text-xs font-medium" style="color:var(--ink)">English</p>${pageProfil(en, true)}</div></div><p class="bloc-cv mt-4 text-center text-[13px]" style="color:var(--ink)">Modifiez une version, l'autre suit.</p>`;
+        } else {
+          zoneP.innerHTML = pageProfil(profils[i]) + `<p class="bloc-cv mx-auto mt-4 max-w-[340px] text-center text-[13px]" style="color:var(--ink);--i:6">${profils[i].note}</p>`;
+        }
+      }
+      document.querySelectorAll('.profil').forEach((b) => b.addEventListener('click', () => montrerProfil(+b.dataset.profil)));
+      montrerProfil(0);
+
+      // ---- Téléphone : saisie, enregistrement, réseau, partage
+      const telSaisie = document.getElementById('tel-saisie'), telEtat = document.getElementById('tel-etat'), telEtatTexte = document.getElementById('tel-etat-texte');
+      const telBarres = document.getElementById('tel-barres'), telFeuille = document.getElementById('tel-feuille'), telVoile = document.getElementById('tel-voile');
+      let horsLigne = false, saisieTel = false;
+      const etatTel = (texte, ton) => {
+        telEtatTexte.textContent = texte;
+        telEtat.className = 'flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-medium ' + ({ ok: 'bg-[#E5F1EA] text-ok', attente: 'bg-[#F3EEE4] text-gris', local: 'bg-[#FBEFD9] text-[#8A5A12]' }[ton]);
+      };
+      async function taperTel() {
+        if (saisieTel) return; saisieTel = true;
+        const texte = 'Temps de saisie réduit de 40 % grâce à la collecte mobile';
+        if (reduit) { telSaisie.textContent = texte; return; }
+        for (let n = 1; n <= texte.length; n++) {
+          telSaisie.textContent = texte.slice(0, n);
+          if (n % 6 === 0) etatTel(horsLigne ? 'Gardé sur le téléphone' : 'Enregistrement…', horsLigne ? 'local' : 'attente');
+          await new Promise((r) => setTimeout(r, 45));
+        }
+        etatTel(horsLigne ? 'Gardé sur le téléphone' : 'Enregistré', horsLigne ? 'local' : 'ok');
+      }
+      new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { taperTel(); o.disconnect(); } }, { threshold: 0.5 }).observe(document.getElementById('mobile'));
+      const reseau = (coupe) => {
+        horsLigne = coupe;
+        document.getElementById('reseau-ok').setAttribute('aria-pressed', String(!coupe));
+        document.getElementById('reseau-coupe').setAttribute('aria-pressed', String(coupe));
+        telBarres.classList.toggle('coupe', coupe);
+        if (coupe) etatTel('Gardé sur le téléphone', 'local');
+        else { etatTel('Envoi…', 'attente'); setTimeout(() => { if (!horsLigne) etatTel('Enregistré', 'ok'); }, 900); }
+      };
+      document.getElementById('reseau-ok').addEventListener('click', () => reseau(false));
+      document.getElementById('reseau-coupe').addEventListener('click', () => reseau(true));
+      const feuilleTel = (ouvrir) => { telFeuille.classList.toggle('ouverte', ouvrir); telVoile.classList.toggle('ouvert', ouvrir); telFeuille.setAttribute('aria-hidden', String(!ouvrir)); };
+      document.getElementById('tel-partager').addEventListener('click', () => feuilleTel(true));
+      telVoile.addEventListener('click', () => feuilleTel(false));
+      telFeuille.addEventListener('click', (e) => { const opt = e.target.closest('.grid > span'); if (opt) { feuilleTel(false); toast(`${opt.textContent.trim()} : votre CV est prêt à partir`); } });
+      // Le modèle affiché dans le téléphone suit la palette du moment
+      new MutationObserver(() => { document.getElementById('tel-modele').textContent = nomPalette.textContent; }).observe(nomPalette, { childList: true, characterData: true, subtree: true });
+
+      // ---- QR code décoratif (motif fixe, trois repères d'angle)
+      (function () {
+        let g = '', graine = 7;
+        const alea = () => (graine = (graine * 9301 + 49297) % 233280) / 233280;
+        const repere = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="#17262A"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#FFFDF9"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#17262A"/>`;
+        for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) {
+          const coin = (x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16);
+          if (!coin && alea() > 0.52) g += `<rect x="${x}" y="${y}" width="1" height="1" fill="#17262A"/>`;
+        }
+        g += repere(0, 0) + repere(18, 0) + repere(0, 18) + '<rect x="10" y="10" width="5" height="5" rx="1" style="fill:var(--a)"/>';
+        document.getElementById('qr').innerHTML = g;
+      })();
+
+      // ---- Comparatif
+      const coche = '<svg class="mt-0.5 h-5 w-5 shrink-0" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--hl)"><path d="m5 12 4.5 4.5L19 7"/></svg>';
+      const tiret = '<svg class="mt-0.5 h-5 w-5 shrink-0 text-gris-clair" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 12h10"/></svg>';
+      const comparaisons = [
+        ['Mise en page', 'Marges, colonnes, alignements : tout se décale dès qu\'on ajoute une ligne.', 'Le modèle s\'occupe de tout, et le CV tient sur une page.'],
+        ['Lettre de motivation', 'Un deuxième document à mettre en forme, qui ne ressemble jamais au CV.', 'Assortie au CV : mêmes couleurs, mêmes informations, sans rien ressaisir.'],
+        ['Chaque nouvelle offre', 'Copier, coller, renommer les fichiers, et s\'y perdre entre les versions.', 'Une version adaptée par offre, rangée et retrouvable.'],
+        ['Sur le téléphone', 'Une mise en page impossible à corriger sur un petit écran.', 'Pensé pour le téléphone, enregistré à chaque mot.'],
+        ['Partager', 'Une pièce jointe lourde, parfois illisible chez le recruteur.', 'Un PDF léger, un lien, un QR code et un portfolio à votre nom.'],
+        ['Formats attendus', 'À vous de deviner ce qu\'attend un concours ou une ONG.', 'Formats concours, ONG et bilingue déjà prêts.'],
+        ['Relecture', 'Personne pour vous relire avant l\'envoi.', 'Une vraie personne peut corriger votre document.'],
+      ];
+      document.getElementById('lignes-comparatif').innerHTML = comparaisons.map(([t, seul, ec], i) => `
+        <li style="--i:${i}" class="overflow-hidden rounded-[22px] border border-gris-trait md:overflow-visible md:rounded-none md:border-0">
+          <p class="px-5 pt-4 font-titre text-[17px] font-semibold md:px-0 md:pt-0">${t}</p>
+          <p class="flex gap-3 px-5 py-3 text-[15px] leading-relaxed text-gris md:px-0 md:py-0">${tiret}<span><span class="block text-xs font-medium md:hidden">Seul</span>${seul}</span></p>
+          <p class="cote-ec flex gap-3 px-5 py-4 text-[15px] leading-relaxed text-white/90" style="background:var(--a)">${coche}<span><span class="block text-xs font-medium text-white/60 md:hidden">Avec EasyCareer</span>${ec}</span></p>
+        </li>`).join('');
+      new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { e[0].target.classList.add('revele'); o.disconnect(); } }, { threshold: 0.2 }).observe(document.querySelector('.comparatif'));
+
+      // ---- Performance : ce qui n'est pas visible ne travaille pas
+      const heros = accroche.closest('section'), vitrine = document.querySelector('.vitrine');
+      let herosVisible = true;
+      new IntersectionObserver((e) => {
+        herosVisible = e[0].isIntersecting;
+        heros.classList.toggle('hors-ecran', !herosVisible);
+        // Le changement de couleurs repeint toute la page : il ne tourne que lorsque le bandeau est à l'écran
+        if (!herosVisible) clearInterval(minuterie);
+        else if (boutonPause.getAttribute('aria-pressed') !== 'true' && !reduit) lancer();
+      }, { threshold: 0.05 }).observe(heros);
+      new IntersectionObserver((e) => vitrine.classList.toggle('hors-ecran', !e[0].isIntersecting)).observe(vitrine);
+      // Onglet du navigateur en arrière-plan : tout s'arrête
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) clearInterval(minuterie);
+        else if (herosVisible && boutonPause.getAttribute('aria-pressed') !== 'true' && !reduit) lancer();
+      });
+
+      // ---- Progression et retour en haut
+      const barre = document.getElementById('progression'), haut = document.getElementById('haut'), anneau = document.getElementById('anneau');
+      let enChargement = !reduit;
+      if (reduit) barre.classList.remove('chargement');
+      barre.addEventListener('animationend', () => { enChargement = false; barre.classList.remove('chargement'); suivre(); });
+      function suivre() {
+        const max = document.documentElement.scrollHeight - innerHeight; const r = max > 0 ? Math.min(scrollY / max, 1) : 0;
+        if (!enChargement) barre.style.transform = `scaleX(${r})`;
+        anneau.style.strokeDashoffset = String(100 - r * 100);
+        haut.classList.toggle('visible', scrollY > innerHeight * 0.6);
+      }
+      addEventListener('scroll', suivre, { passive: true }); addEventListener('resize', suivre);
+      haut.addEventListener('click', () => scrollTo({ top: 0, behavior: reduit ? 'auto' : 'smooth' }));
+      suivre();
+    })();
+  </script>
+</body>
+</html>

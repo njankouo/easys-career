@@ -1,0 +1,592 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Créer mon compte — EasyCareer</title>
+  <meta name="theme-color" content="#123F47">
+  <link rel="icon" href="{% static 'img/favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/easycareer.css' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root { --a: #123F47; --a2: #1E5560; --as: #DCEAE9; --hl: #F0D9B5; --ink: #123F47; }
+    .couleur { background: var(--a); }
+    .lumiere { background:
+      radial-gradient(60% 60% at 80% 15%, color-mix(in srgb, var(--hl) 28%, transparent), transparent 70%),
+      radial-gradient(60% 70% at 0% 100%, color-mix(in srgb, var(--a2) 95%, transparent), transparent 70%); }
+
+    .etape { display: none; }
+    .etape.active { display: block; animation: arrivee .45s cubic-bezier(.22,.61,.36,1); }
+    .etape.active.retour { animation-name: arrivee-retour; }
+    @keyframes arrivee { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+    @keyframes arrivee-retour { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+
+    /* Champs */
+    .champ { display: flex; align-items: center; gap: 10px; border: 1px solid #E7E3DC; background: #FFFDF9; border-radius: 16px; padding: 0 14px; transition: border-color .2s, box-shadow .2s; }
+    .champ:focus-within { border-color: var(--a); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 14%, transparent); }
+    .champ input, .champ select { width: 100%; min-width: 0; background: transparent; padding: 13px 0; font-size: 16px; color: #17262A; outline: none; }
+    .champ input::placeholder { color: #98A5A6; }
+    .champ select { appearance: none; cursor: pointer; }
+    .champ.invalide { border-color: #C2553F; }
+    .champ.valide .coche-champ { opacity: 1; transform: none; }
+    .coche-champ { opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.22,.61,.36,1); }
+    .etiquette { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
+    .facultatif { font-weight: 400; color: #98A5A6; }
+
+    /* Choix de la situation */
+    .choix { border: 1px solid #E7E3DC; background: #FFFDF9; transition: border-color .2s, background-color .2s, box-shadow .2s; }
+    .choix:hover { border-color: #98A5A6; }
+    .choix:has(input:checked) { border-color: var(--a); background: #fff; box-shadow: 0 0 0 1px var(--a), 0 10px 24px -18px rgba(23,38,42,.45); }
+    .choix:has(input:focus-visible) { outline: 2px solid var(--a); outline-offset: 2px; }
+    .choix .icone-choix { background: #EFEAE1; color: #5D6B6D; transition: background-color .2s, color .2s; }
+    .choix:has(input:checked) .icone-choix { background: var(--a); color: #fff; }
+    .choix .rond { border: 1.5px solid #C9CFCF; transition: border-color .2s; }
+    .choix:has(input:checked) .rond { border-color: var(--a); background: radial-gradient(circle, var(--a) 45%, transparent 50%); }
+
+    /* Cases à cocher */
+    .case-acc { appearance: none; width: 20px; height: 20px; flex-shrink: 0; border: 1.5px solid #C9CFCF; border-radius: 6px; background: #FFFDF9; display: grid; place-content: center; cursor: pointer; transition: background-color .15s, border-color .15s; }
+    .case-acc:checked { background: var(--a) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5'/%3E%3C/svg%3E") center / 15px no-repeat; border-color: var(--a); }
+    .case-acc.invalide { border-color: #C2553F; }
+
+    /* Code */
+    .case { caret-color: var(--a); }
+    .case:focus { border-color: var(--a); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 14%, transparent); }
+    .case.remplie { border-color: color-mix(in srgb, var(--a) 45%, #E7E3DC); background: #fff; }
+    .erreur .case { border-color: #C2553F; animation: secoue .35s ease; }
+    @keyframes secoue { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+    /* Panneau gauche : le CV se remplit */
+    .vide { color: rgba(23,38,42,.28); }
+    .apparait { animation: apparait .4s cubic-bezier(.22,.61,.36,1); }
+    @keyframes apparait { from { opacity: .2; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+    .barre-remplie { transition: width .6s cubic-bezier(.22,.61,.36,1); }
+
+    .tourne { animation: tourne .8s linear infinite; }
+    @keyframes tourne { to { transform: rotate(360deg); } }
+    .coche path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tracer .5s ease forwards .1s; }
+    @keyframes tracer { to { stroke-dashoffset: 0; } }
+    :focus-visible { outline: 2px solid var(--a); outline-offset: 3px; border-radius: 12px; }
+    .couleur :focus-visible { outline-color: var(--hl); }
+    @media (prefers-reduced-motion: reduce) {
+      .etape.active, .erreur .case, .tourne, .apparait, .coche-champ, .barre-remplie { animation: none; transition: none; }
+      .coche path { animation: none; stroke-dashoffset: 0; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-creme font-sans text-encre antialiased">
+  <div class="grid min-h-screen lg:grid-cols-[1fr,1.1fr]">
+
+    <!-- ================= Panneau gauche : le CV qui se construit ================= -->
+    <aside class="couleur relative hidden overflow-hidden text-white lg:block" aria-hidden="true">
+      <div class="lumiere pointer-events-none absolute inset-0"></div>
+      <div class="relative flex h-full flex-col justify-between gap-8 p-10 xl:p-14">
+        <a href="/" class="flex items-center gap-2.5" tabindex="-1">
+          <svg class="h-9 w-9" viewBox="0 0 64 64"><rect x="8" y="4" width="48" height="56" rx="12" fill="#FFFDF9"/><rect x="17" y="13" width="30" height="38" rx="3" style="fill:var(--hl)"/><path d="M35.5 24 H42.5 M35.5 30 H42.5 M35.5 36 H40" stroke-width="2.6" stroke-linecap="round" style="stroke:var(--a)"/><path d="M17 13 L31 18 V46 L17 51 Z" stroke-width="2" stroke-linejoin="round" style="fill:var(--a);stroke:var(--a)"/><circle cx="27.6" cy="32.5" r="1.7" style="fill:var(--hl)"/></svg>
+          <span class="font-titre text-lg font-semibold tracking-tight">EasyCareer</span>
+        </a>
+
+        <div class="relative mx-auto w-full max-w-[400px]">
+          <!-- CV en direct -->
+          <div class="overflow-hidden rounded-xl bg-papier text-encre shadow-feuille">
+            <div class="flex items-center gap-4 p-5" style="background:var(--a2)">
+              <div id="ap-initiales" class="grid h-14 w-14 shrink-0 place-items-center rounded-full font-titre text-lg font-semibold" style="background:var(--hl);color:var(--ink)">?</div>
+              <div class="min-w-0">
+                <p id="ap-nom" class="truncate font-titre text-[19px] font-semibold leading-tight text-white/40">Votre prénom et nom</p>
+                <p id="ap-poste" class="mt-0.5 truncate text-[13px] text-white/45">Le poste que vous visez</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-[1fr,1.6fr] gap-5 p-5 text-[11px] leading-relaxed">
+              <div>
+                <p class="text-[11.5px] font-semibold" style="color:var(--a)">Contact</p>
+                <p id="ap-email" class="mt-1 truncate vide">vous@exemple.cm</p>
+                <p id="ap-tel" class="truncate vide">+237 6 00 00 00 00</p>
+                <p id="ap-lieu" class="truncate vide">Ville, pays</p>
+                <p class="mt-3 text-[11.5px] font-semibold" style="color:var(--a)">Compétences</p>
+                <div class="mt-1.5 space-y-1.5"><div class="h-[3px] rounded bg-gris-trait"></div><div class="h-[3px] w-4/5 rounded bg-gris-trait"></div><div class="h-[3px] w-3/5 rounded bg-gris-trait"></div></div>
+              </div>
+              <div>
+                <p id="ap-titre-1" class="text-[11.5px] font-semibold" style="color:var(--a)">Expérience</p>
+                <div class="mt-1.5 space-y-1.5"><div class="h-[3px] rounded bg-gris-trait"></div><div class="h-[3px] w-11/12 rounded bg-gris-trait"></div><div class="h-[3px] w-2/3 rounded bg-gris-trait"></div></div>
+                <p id="ap-titre-2" class="mt-3 text-[11.5px] font-semibold" style="color:var(--a)">Formation</p>
+                <div class="mt-1.5 space-y-1.5"><div class="h-[3px] rounded bg-gris-trait"></div><div class="h-[3px] w-3/4 rounded bg-gris-trait"></div></div>
+              </div>
+            </div>
+          </div>
+          <!-- Adresse du portfolio -->
+          <div class="absolute -bottom-6 -right-4 flex items-center gap-2.5 rounded-full bg-papier py-1.5 pl-1.5 pr-4 text-encre shadow-feuille">
+            <span class="grid h-8 w-8 place-items-center rounded-full" style="background:var(--as)"><svg class="h-4 w-4" fill="none" stroke-width="1.7" viewBox="0 0 24 24" style="stroke:var(--a)"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg></span>
+            <span class="text-[12px] leading-tight"><span class="block font-semibold">Votre portfolio</span><span class="text-gris">easycareer.cm/<span id="ap-slug">vous</span></span></span>
+          </div>
+          <!-- Départ conseillé selon la situation -->
+          <div id="ap-depart" class="absolute -left-5 -top-16 hidden max-w-[220px] rounded-2xl bg-papier px-3.5 py-2.5 text-encre shadow-feuille">
+            <p class="text-[11px] text-gris">Départ conseillé</p>
+            <p id="ap-depart-texte" class="text-[12.5px] font-semibold leading-snug"></p>
+          </div>
+        </div>
+
+        <div>
+          <p class="max-w-md font-titre text-[32px] font-medium leading-[1.06] tracking-[-0.025em] xl:text-[38px]">Votre CV prend forme<br><span style="color:var(--hl)">pendant que vous écrivez.</span></p>
+          <div class="mt-6 flex items-center gap-3">
+            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15"><div id="ap-progression" class="barre-remplie h-full w-0 rounded-full" style="background:var(--hl)"></div></div>
+            <span id="ap-pourcent" class="w-24 text-right text-[13px] text-white/75">Profil à 0 %</span>
+          </div>
+          <ul class="mt-5 space-y-2 text-[14.5px] text-white/80">
+            <li class="flex items-center gap-3"><svg class="h-5 w-5 shrink-0" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="stroke:var(--hl)"><path d="m5 12 4.5 4.5L19 7"/></svg>Gratuit, sans carte bancaire</li>
+            <li class="flex items-center gap-3"><svg class="h-5 w-5 shrink-0" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="stroke:var(--hl)"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Aucun mot de passe : un code suffit</li>
+            <li class="flex items-center gap-3"><svg class="h-5 w-5 shrink-0" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" style="stroke:var(--hl)"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6Z"/></svg>Vos informations restent privées</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================= Formulaire ================= -->
+    <main class="flex min-h-screen flex-col px-5 py-6 sm:px-10">
+      <div class="flex items-center justify-between gap-3">
+        <a href="/" class="flex items-center gap-2.5 lg:invisible" aria-label="EasyCareer, retour à l'accueil">
+          <svg class="h-8 w-8" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="4" width="48" height="56" rx="12" style="fill:var(--a)"/><rect x="17" y="13" width="30" height="38" rx="3" style="fill:var(--hl)"/><path d="M35.5 24 H42.5 M35.5 30 H42.5 M35.5 36 H40" stroke-width="2.6" stroke-linecap="round" style="stroke:var(--a)"/><path d="M17 13 L31 18 V46 L17 51 Z" fill="#FFFDF9" stroke="#FFFDF9" stroke-width="2" stroke-linejoin="round"/><circle cx="27.6" cy="32.5" r="1.7" style="fill:var(--a)"/></svg>
+          <span class="font-titre text-lg font-semibold tracking-tight">EasyCareer</span>
+        </a>
+        <p class="text-sm text-gris">Déjà inscrit ? <a href="{% url 'login' %}" class="font-medium underline underline-offset-4" style="color:var(--a)">Se connecter</a></p>
+      </div>
+
+      <div class="mx-auto flex w-full max-w-[480px] flex-1 flex-col justify-center py-8">
+
+        <!-- Indicateur d'étapes -->
+        <div id="indicateur" class="mb-7 flex items-center gap-2" aria-hidden="true">
+          <span class="pas h-1.5 w-10 rounded-full transition-colors" style="background:var(--a)"></span>
+          <span class="pas h-1.5 w-10 rounded-full bg-gris-trait transition-colors"></span>
+          <span class="pas h-1.5 w-10 rounded-full bg-gris-trait transition-colors"></span>
+          <span id="libelle-etape" class="ml-2 text-[13px] text-gris">Étape 1 sur 3 · vous</span>
+        </div>
+
+        <!-- ===== Étape 1 : qui êtes-vous ===== -->
+        <section id="etape-vous" class="etape active" aria-labelledby="titre-vous">
+          <h1 id="titre-vous" tabindex="-1" class="font-titre text-[34px] font-medium leading-[1.06] tracking-[-0.025em] focus:outline-none sm:text-[40px]">Créons votre espace.<br><span class="text-[#6B7678]">En moins d'une minute.</span></h1>
+
+          <form id="form-vous" class="mt-7 space-y-4" novalidate>
+            <!-- Django : la balise csrf_token va dans le formulaire final (étape 2), qui envoie tous les champs -->
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label for="prenom" class="etiquette">Prénom</label>
+                <div class="champ"><input id="prenom" name="prenom" type="text" autocomplete="given-name" autocapitalize="words" required maxlength="60" placeholder="Aïcha" aria-describedby="erreur-prenom"><svg class="coche-champ h-5 w-5 shrink-0 text-ok" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></div>
+                <p id="erreur-prenom" class="mt-1.5 hidden text-[13px] text-manque" role="alert"></p>
+              </div>
+              <div>
+                <label for="nom" class="etiquette">Nom</label>
+                <div class="champ"><input id="nom" name="nom" type="text" autocomplete="family-name" autocapitalize="words" required maxlength="80" placeholder="Ngo Bassa" aria-describedby="erreur-nom"><svg class="coche-champ h-5 w-5 shrink-0 text-ok" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></div>
+                <p id="erreur-nom" class="mt-1.5 hidden text-[13px] text-manque" role="alert"></p>
+              </div>
+            </div>
+
+            <div>
+              <label for="email" class="etiquette">Adresse e-mail</label>
+              <div class="champ">
+                <svg class="h-5 w-5 shrink-0 text-gris" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg>
+                <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required placeholder="vous@exemple.cm" aria-describedby="aide-email erreur-email">
+                <svg class="coche-champ h-5 w-5 shrink-0 text-ok" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+              </div>
+              <p id="aide-email" class="mt-1.5 text-[13px] text-gris">Votre code de connexion arrivera ici.</p>
+              <p id="erreur-email" class="mt-1.5 hidden text-[13px] text-manque" role="alert"></p>
+              <p id="suggestion-email" class="mt-1.5 hidden text-[13px] text-gris" aria-live="polite"></p>
+            </div>
+
+            <div>
+              <label for="telephone" class="etiquette">Téléphone WhatsApp <span class="facultatif">(facultatif)</span></label>
+              <div class="flex gap-2">
+                <div class="champ w-[124px] shrink-0 !pr-2">
+                  <label for="indicatif" class="sr-only">Indicatif du pays</label>
+                  <select id="indicatif" name="indicatif" autocomplete="tel-country-code">
+                    <option value="+237" data-pays="Cameroun" data-format="6 99 00 00 00" selected>CM +237</option>
+                    <option value="+225" data-pays="Côte d'Ivoire" data-format="07 00 00 00 00">CI +225</option>
+                    <option value="+221" data-pays="Sénégal" data-format="77 000 00 00">SN +221</option>
+                    <option value="+243" data-pays="RD Congo" data-format="81 000 0000">CD +243</option>
+                    <option value="+241" data-pays="Gabon" data-format="06 00 00 00">GA +241</option>
+                    <option value="+242" data-pays="Congo" data-format="06 000 0000">CG +242</option>
+                    <option value="+229" data-pays="Bénin" data-format="01 00 00 00 00">BJ +229</option>
+                    <option value="+228" data-pays="Togo" data-format="90 00 00 00">TG +228</option>
+                    <option value="+223" data-pays="Mali" data-format="70 00 00 00">ML +223</option>
+                    <option value="+226" data-pays="Burkina Faso" data-format="70 00 00 00">BF +226</option>
+                    <option value="+235" data-pays="Tchad" data-format="66 00 00 00">TD +235</option>
+                    <option value="+33" data-pays="France" data-format="6 00 00 00 00">FR +33</option>
+                  </select>
+                  <svg class="pointer-events-none h-4 w-4 shrink-0 text-gris" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+                </div>
+                <div class="champ flex-1">
+                  <input id="telephone" name="telephone" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="6 99 00 00 00" aria-describedby="aide-tel erreur-tel">
+                  <svg class="coche-champ h-5 w-5 shrink-0 text-ok" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>
+                </div>
+              </div>
+              <p id="aide-tel" class="mt-1.5 text-[13px] text-gris">Pour partager votre CV sur WhatsApp. Jamais visible sans votre accord.</p>
+              <p id="erreur-tel" class="mt-1.5 hidden text-[13px] text-manque" role="alert"></p>
+            </div>
+
+            <button type="submit" class="!mt-6 flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[16px] font-medium text-white shadow-pose" style="background:var(--a)">
+              Continuer
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </button>
+          </form>
+        </section>
+
+        <!-- ===== Étape 2 : votre situation ===== -->
+        <section id="etape-situation" class="etape" aria-labelledby="titre-situation">
+          <h1 id="titre-situation" tabindex="-1" class="font-titre text-[34px] font-medium leading-[1.06] tracking-[-0.025em] focus:outline-none sm:text-[40px]">Où en êtes-vous,<br><span id="prenom-titre" class="text-[#6B7678]">aujourd'hui ?</span></h1>
+          <p class="mt-3 text-[15.5px] leading-relaxed text-gris">Nous adaptons votre point de départ. Vous pourrez tout changer ensuite.</p>
+
+          <form id="form-inscription" class="mt-6 space-y-5" method="post" action="" novalidate>
+            <!-- Django : ajoutez ici la balise csrf_token. Les champs de l'étape 1 sont recopiés en champs cachés ci-dessous. -->
+            <input type="hidden" name="prenom" id="c-prenom"><input type="hidden" name="nom" id="c-nom"><input type="hidden" name="email" id="c-email"><input type="hidden" name="indicatif" id="c-indicatif"><input type="hidden" name="telephone" id="c-telephone">
+
+            <fieldset>
+              <legend class="etiquette">Votre situation</legend>
+              <div class="grid gap-2 sm:grid-cols-2">
+                <label class="choix flex cursor-pointer items-start gap-3 rounded-[18px] p-3.5">
+                  <input type="radio" name="situation" value="etudiant" class="sr-only" required>
+                  <span class="icone-choix grid h-9 w-9 shrink-0 place-items-center rounded-xl"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-5 9 5-9 5Z"/><path d="M7 11.5V16c0 1.5 2.2 3 5 3s5-1.5 5-3v-4.5"/></svg></span>
+                  <span class="min-w-0 flex-1"><span class="block text-[14.5px] font-medium leading-snug">Étudiant ou jeune diplômé</span><span class="block text-[12.5px] text-gris">Premier emploi, stage</span></span>
+                  <span class="rond mt-1 h-4 w-4 shrink-0 rounded-full"></span>
+                </label>
+                <label class="choix flex cursor-pointer items-start gap-3 rounded-[18px] p-3.5">
+                  <input type="radio" name="situation" value="recherche" class="sr-only">
+                  <span class="icone-choix grid h-9 w-9 shrink-0 place-items-center rounded-xl"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+                  <span class="min-w-0 flex-1"><span class="block text-[14.5px] font-medium leading-snug">En recherche d'emploi</span><span class="block text-[12.5px] text-gris">Avec de l'expérience</span></span>
+                  <span class="rond mt-1 h-4 w-4 shrink-0 rounded-full"></span>
+                </label>
+                <label class="choix flex cursor-pointer items-start gap-3 rounded-[18px] p-3.5">
+                  <input type="radio" name="situation" value="en_poste" class="sr-only">
+                  <span class="icone-choix grid h-9 w-9 shrink-0 place-items-center rounded-xl"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-6"/></svg></span>
+                  <span class="min-w-0 flex-1"><span class="block text-[14.5px] font-medium leading-snug">En poste, je veux évoluer</span><span class="block text-[12.5px] text-gris">ONG, entreprise, banque…</span></span>
+                  <span class="rond mt-1 h-4 w-4 shrink-0 rounded-full"></span>
+                </label>
+                <label class="choix flex cursor-pointer items-start gap-3 rounded-[18px] p-3.5">
+                  <input type="radio" name="situation" value="concours" class="sr-only">
+                  <span class="icone-choix grid h-9 w-9 shrink-0 place-items-center rounded-xl"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg></span>
+                  <span class="min-w-0 flex-1"><span class="block text-[14.5px] font-medium leading-snug">Je prépare un concours</span><span class="block text-[12.5px] text-gris">Fonction publique</span></span>
+                  <span class="rond mt-1 h-4 w-4 shrink-0 rounded-full"></span>
+                </label>
+              </div>
+              <p id="erreur-situation" class="mt-1.5 hidden text-[13px] text-manque" role="alert"></p>
+            </fieldset>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label for="pays" class="etiquette">Pays</label>
+                <div class="champ">
+                  <select id="pays" name="pays" autocomplete="country-name">
+                    <option>Cameroun</option><option>Côte d'Ivoire</option><option>Sénégal</option><option>RD Congo</option><option>Gabon</option><option>Congo</option><option>Bénin</option><option>Togo</option><option>Mali</option><option>Burkina Faso</option><option>Tchad</option><option>France</option><option>Autre pays</option>
+                  </select>
+                  <svg class="pointer-events-none h-4 w-4 shrink-0 text-gris" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+                </div>
+              </div>
+              <div>
+                <label for="ville" class="etiquette">Ville <span class="facultatif">(facultatif)</span></label>
+                <div class="champ"><input id="ville" name="ville" type="text" autocomplete="address-level2" list="villes" placeholder="Yaoundé"></div>
+                <datalist id="villes"></datalist>
+              </div>
+            </div>
+
+            <div>
+              <label for="poste_vise" class="etiquette">Poste visé <span class="facultatif">(facultatif)</span></label>
+              <div class="champ">
+                <svg class="h-5 w-5 shrink-0 text-gris" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".8"/></svg>
+                <input id="poste_vise" name="poste_vise" type="text" list="postes" maxlength="80" placeholder="Chargée de suivi-évaluation">
+              </div>
+              <datalist id="postes"><option value="Chargé(e) de suivi-évaluation"><option value="Comptable"><option value="Assistant(e) administratif(ve)"><option value="Développeur(se) web"><option value="Chargé(e) de clientèle"><option value="Infirmier(ère)"><option value="Enseignant(e)"><option value="Commercial(e)"><option value="Logisticien(ne)"><option value="Stagiaire"></datalist>
+            </div>
+
+            <div class="space-y-3 rounded-2xl bg-papier p-4">
+              <label class="flex cursor-pointer items-start gap-3 text-[14px] leading-relaxed">
+                <input id="accepte_conditions" name="accepte_conditions" type="checkbox" class="case-acc mt-0.5" required aria-describedby="erreur-conditions">
+                <span>J'accepte les <a href="#" class="font-medium underline underline-offset-2" style="color:var(--a)">conditions d'utilisation</a> et la <a href="#" class="font-medium underline underline-offset-2" style="color:var(--a)">politique de confidentialité</a>.</span>
+              </label>
+              <p id="erreur-conditions" class="hidden pl-8 text-[13px] text-manque" role="alert"></p>
+              <label class="flex cursor-pointer items-start gap-3 text-[14px] leading-relaxed text-gris">
+                <input name="recoit_conseils" type="checkbox" class="case-acc mt-0.5">
+                <span>Recevoir un conseil CV par mois. Désinscription en un clic.</span>
+              </label>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button type="button" id="retour-vous" class="flex items-center gap-1.5 rounded-2xl border border-gris-trait bg-papier px-4 py-3.5 text-[15px] font-medium hover:bg-white">
+                <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg>Retour
+              </button>
+              <button id="btn-inscription" type="submit" class="flex flex-1 items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[16px] font-medium text-white shadow-pose disabled:opacity-70" style="background:var(--a)">
+                <svg class="tourne hidden h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2.5"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+                <span>Créer mon compte</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- ===== Étape 3 : code reçu ===== -->
+        <section id="etape-code" class="etape" aria-labelledby="titre-code">
+          <h1 id="titre-code" tabindex="-1" class="font-titre text-[34px] font-medium leading-[1.06] tracking-[-0.025em] focus:outline-none sm:text-[40px]">Dernière étape :<br><span class="text-[#6B7678]">confirmez votre adresse.</span></h1>
+          <p class="mt-3 text-[16px] leading-relaxed text-gris">Nous avons envoyé un code à 6 chiffres à <span id="email-affiche" class="font-medium text-encre"></span>. <button type="button" id="modifier-email" class="font-medium underline underline-offset-4" style="color:var(--a)">Modifier</button></p>
+
+          <form id="form-code" class="mt-7" method="post" action="" novalidate>
+            <!-- Django : ajoutez ici la balise csrf_token et un champ caché « email » -->
+            <fieldset>
+              <legend class="etiquette">Code à 6 chiffres</legend>
+              <div id="cases" class="mt-1 flex justify-between gap-2" role="group">
+                <input class="case h-14 w-full min-w-0 rounded-2xl border border-gris-trait bg-papier text-center font-titre text-2xl font-semibold focus:outline-none sm:h-16" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="1" aria-label="Chiffre 1">
+                <input class="case h-14 w-full min-w-0 rounded-2xl border border-gris-trait bg-papier text-center font-titre text-2xl font-semibold focus:outline-none sm:h-16" type="text" inputmode="numeric" maxlength="1" aria-label="Chiffre 2">
+                <input class="case h-14 w-full min-w-0 rounded-2xl border border-gris-trait bg-papier text-center font-titre text-2xl font-semibold focus:outline-none sm:h-16" type="text" inputmode="numeric" maxlength="1" aria-label="Chiffre 3">
+                <span class="hidden self-center text-gris-clair sm:block" aria-hidden="true">–</span>
+                <input class="case h-14 w-full min-w-0 rounded-2xl border border-gris-trait bg-papier text-center font-titre text-2xl font-semibold focus:outline-none sm:h-16" type="text" inputmode="numeric" maxlength="1" aria-label="Chiffre 4">
+                <input class="case h-14 w-full min-w-0 rounded-2xl border border-gris-trait bg-papier text-center font-titre text-2xl font-semibold focus:outline-none sm:h-16" type="text" inputmode="numeric" maxlength="1" aria-label="Chiffre 5">
+                <input class="case h-14 w-full min-w-0 rounded-2xl border border-gris-trait bg-papier text-center font-titre text-2xl font-semibold focus:outline-none sm:h-16" type="text" inputmode="numeric" maxlength="1" aria-label="Chiffre 6">
+              </div>
+              <input type="hidden" name="code" id="code">
+            </fieldset>
+            <p id="erreur-code" class="mt-2 hidden text-sm text-manque" role="alert"></p>
+            <p class="mt-3 flex items-center gap-1.5 text-[13px] text-gris"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="validite-code">Code valable 10 minutes</span></p>
+
+            <button id="btn-code" type="submit" class="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl px-5 py-3.5 text-[16px] font-medium text-white shadow-pose disabled:opacity-60" style="background:var(--a)" disabled>
+              <svg class="tourne hidden h-5 w-5" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2.5"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+              <span>Confirmer</span>
+            </button>
+          </form>
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <p class="text-gris" aria-live="polite"><span id="renvoi-attente">Renvoyer le code dans <span id="compte" class="font-medium text-encre">0:59</span></span><button type="button" id="renvoyer" class="hidden font-medium underline underline-offset-4" style="color:var(--a)">Renvoyer le code</button></p>
+            <a id="lien-messagerie" href="https://mail.google.com" target="_blank" rel="noopener" class="rounded-full border border-gris-trait bg-papier px-3 py-1.5 text-[13px] font-medium hover:bg-white">Ouvrir ma messagerie</a>
+          </div>
+        </section>
+
+        <!-- ===== Étape 4 : bienvenue ===== -->
+        <section id="etape-bienvenue" class="etape" aria-labelledby="titre-bienvenue">
+          <span class="grid h-16 w-16 place-items-center rounded-full" style="background:var(--as)">
+            <svg class="coche h-8 w-8" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><path pathLength="1" d="m5 12 4.5 4.5L19 7"/></svg>
+          </span>
+          <h1 id="titre-bienvenue" tabindex="-1" class="mt-5 font-titre text-[34px] font-medium leading-[1.06] tracking-[-0.025em] focus:outline-none sm:text-[40px]">Bienvenue, <span id="prenom-bienvenue"></span>.<br><span class="text-[#6B7678]">Par où commencer ?</span></h1>
+          <div class="mt-7 grid gap-2">
+            <a id="depart-cv" href="espace.html" class="group flex items-center gap-4 rounded-[20px] border-2 bg-white p-4" style="border-color:var(--a)">
+              <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-white" style="background:var(--a)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="9" r="2.2"/><path d="M9 15h6M10 18h4"/></svg></span>
+              <span class="min-w-0 flex-1"><span class="block font-medium">Créer mon CV</span><span id="depart-cv-texte" class="block text-[13.5px] text-gris">Avec un départ adapté à votre situation</span></span>
+              <svg class="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </a>
+            <a href="espace.html" class="group flex items-center gap-4 rounded-[20px] border border-gris-trait bg-papier p-4 hover:bg-white">
+              <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/></svg></span>
+              <span class="min-w-0 flex-1"><span class="block font-medium">Importer mon ancien CV</span><span class="block text-[13.5px] text-gris">PDF ou Word : votre parcours est rempli pour vous</span></span>
+              <svg class="h-5 w-5 shrink-0 text-gris transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </a>
+            <a href="espace.html" class="group flex items-center gap-4 rounded-[20px] border border-gris-trait bg-papier p-4 hover:bg-white">
+              <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></span>
+              <span class="min-w-0 flex-1"><span class="block font-medium">Écrire ma lettre de motivation</span><span class="block text-[13.5px] text-gris">Assortie au CV que vous créerez ensuite</span></span>
+              <svg class="h-5 w-5 shrink-0 text-gris transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+            </a>
+          </div>
+          <a href="espace.html" class="mt-5 inline-block text-sm text-gris underline underline-offset-4 hover:text-encre">Plus tard, voir mon espace</a>
+        </section>
+      </div>
+
+      <p class="text-center text-[12px] leading-relaxed text-gris">EasyCareer n'affiche jamais votre téléphone ni votre e-mail sans votre accord.</p>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // Couleur choisie dans l'espace, si elle existe
+      const palettes = [['#123F47', '#1E5560', '#DCEAE9', '#F0D9B5'], ['#8E3A2A', '#A8503D', '#F5E1D9', '#FFD0B8'], ['#284F38', '#386A4C', '#DEE9DF', '#EDE3AE'], ['#222B45', '#323E66', '#E1E4F0', '#E2BF74'], ['#46284B', '#5E3A64', '#EEDFEF', '#F6C9A0'], ['#1F2E5C', '#2E4280', '#DFE5F5', '#B9D3F2']];
+      try { const p = palettes[+localStorage.getItem('ec-couleur')]; if (p) ['--a', '--a2', '--as', '--hl'].forEach((k, i) => document.documentElement.style.setProperty(k, p[i])); } catch (e) {}
+
+      // ---------- Étapes ----------
+      const etapes = { vous: $('etape-vous'), situation: $('etape-situation'), code: $('etape-code'), bienvenue: $('etape-bienvenue') };
+      const ordre = ['vous', 'situation', 'code', 'bienvenue'];
+      const libelles = { vous: 'Étape 1 sur 3 · vous', situation: 'Étape 2 sur 3 · votre situation', code: 'Étape 3 sur 3 · le code reçu', bienvenue: 'Compte créé' };
+      let courante = 'vous';
+      function montrer(nom) {
+        const recule = ordre.indexOf(nom) < ordre.indexOf(courante);
+        Object.values(etapes).forEach((e) => e.classList.remove('active', 'retour'));
+        etapes[nom].classList.add('active'); if (recule) etapes[nom].classList.add('retour');
+        courante = nom;
+        const n = Math.min(ordre.indexOf(nom), 2);
+        document.querySelectorAll('#indicateur .pas').forEach((p, i) => { p.style.background = i <= n || nom === 'bienvenue' ? 'var(--a)' : ''; });
+        $('libelle-etape').textContent = libelles[nom];
+        etapes[nom].querySelector('h1').focus({ preventScroll: true });
+        scrollTo({ top: 0, behavior: reduit ? 'auto' : 'smooth' });
+      }
+
+      // ---------- Validation ----------
+      const erreur = (champ, idErreur, texte) => {
+        const boite = champ.closest('.champ'), p = $(idErreur);
+        if (texte) { p.textContent = texte; p.classList.remove('hidden'); champ.setAttribute('aria-invalid', 'true'); boite?.classList.add('invalide'); boite?.classList.remove('valide'); }
+        else { p.classList.add('hidden'); champ.removeAttribute('aria-invalid'); boite?.classList.remove('invalide'); }
+        return !texte;
+      };
+      const emailValide = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+      const nomValide = (v) => v.trim().length >= 2 && /^[\p{L}][\p{L}\s'’.-]*$/u.test(v.trim());
+      const chiffresTel = (v) => v.replace(/\D/g, '');
+      const longueursTel = { '+237': [9], '+225': [10], '+221': [9], '+243': [9], '+241': [8, 9], '+242': [9], '+229': [8, 10], '+228': [8], '+223': [8], '+226': [8], '+235': [8], '+33': [9] };
+
+      const prenom = $('prenom'), nom = $('nom'), email = $('email'), tel = $('telephone'), indicatif = $('indicatif');
+      // Coche verte dès qu'un champ est juste
+      const marquer = (champ, ok) => champ.closest('.champ').classList.toggle('valide', ok);
+      prenom.addEventListener('input', () => { erreur(prenom, 'erreur-prenom'); marquer(prenom, nomValide(prenom.value)); majApercu(); });
+      nom.addEventListener('input', () => { erreur(nom, 'erreur-nom'); marquer(nom, nomValide(nom.value)); majApercu(); });
+      email.addEventListener('input', () => { erreur(email, 'erreur-email'); marquer(email, emailValide(email.value.trim())); majApercu(); if (!$('suggestion-email').classList.contains('hidden')) proposer(); });
+      email.addEventListener('blur', proposer);
+      tel.addEventListener('input', () => {
+        // Mise en forme par groupes de chiffres, à la façon du pays choisi
+        const c = chiffresTel(tel.value).slice(0, 10), modele = indicatif.selectedOptions[0].dataset.format;
+        let out = '', k = 0;
+        for (const ch of modele) { if (k >= c.length) break; if (ch === ' ') out += ' '; else out += c[k++]; }
+        tel.value = out + c.slice(k);
+        erreur(tel, 'erreur-tel'); marquer(tel, longueursTel[indicatif.value].includes(c.length)); majApercu();
+      });
+      indicatif.addEventListener('change', () => {
+        const o = indicatif.selectedOptions[0];
+        tel.placeholder = o.dataset.format; tel.dispatchEvent(new Event('input'));
+        // Le pays de l'étape 2 suit l'indicatif, tant que la personne ne l'a pas choisi elle-même
+        if (!$('pays').dataset.touche) { $('pays').value = o.dataset.pays; majVilles(); }
+      });
+
+      // Suggestion de domaine en cas de faute de frappe
+      const domaines = ['gmail.com', 'yahoo.fr', 'yahoo.com', 'outlook.com', 'outlook.fr', 'hotmail.com', 'hotmail.fr', 'live.fr', 'icloud.com', 'ymail.com'];
+      const distance = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+      function proposer() {
+        const s = $('suggestion-email'), v = email.value.trim().toLowerCase(), at = v.lastIndexOf('@');
+        s.classList.add('hidden'); if (at < 1) return;
+        const dom = v.slice(at + 1); if (!dom || domaines.includes(dom)) return;
+        let best = null, min = 3; domaines.forEach((d) => { const n = distance(dom, d); if (n < min) { min = n; best = d; } });
+        if (!best) return;
+        const corrige = v.slice(0, at + 1) + best;
+        s.innerHTML = 'Vouliez-vous dire <span class="font-medium text-encre"></span> ? <button type="button" class="ml-1 font-medium underline underline-offset-4" style="color:var(--a)">Corriger</button>';
+        s.querySelector('span').textContent = corrige;
+        s.querySelector('button').addEventListener('click', () => { email.value = corrige; email.dispatchEvent(new Event('input')); s.classList.add('hidden'); email.focus(); });
+        s.classList.remove('hidden');
+      }
+
+      // Étape 1 → 2
+      $('form-vous').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const ok = [
+          erreur(prenom, 'erreur-prenom', !prenom.value.trim() ? 'Indiquez votre prénom.' : !nomValide(prenom.value) ? 'Utilisez uniquement des lettres, espaces, tirets ou apostrophes.' : ''),
+          erreur(nom, 'erreur-nom', !nom.value.trim() ? 'Indiquez votre nom.' : !nomValide(nom.value) ? 'Utilisez uniquement des lettres, espaces, tirets ou apostrophes.' : ''),
+          erreur(email, 'erreur-email', !email.value.trim() ? 'Indiquez votre adresse e-mail : votre code y sera envoyé.' : !emailValide(email.value.trim()) ? 'Cette adresse ne semble pas complète. Exemple : vous@exemple.cm' : ''),
+          erreur(tel, 'erreur-tel', tel.value && !longueursTel[indicatif.value].includes(chiffresTel(tel.value).length) ? `Ce numéro ne semble pas complet. Exemple : ${indicatif.selectedOptions[0].dataset.format}` : ''),
+        ];
+        const premier = [prenom, nom, email, tel][ok.indexOf(false)];
+        if (premier) { premier.focus(); return; }
+        $('prenom-titre').textContent = `${prenom.value.trim().split(' ')[0]} ?`;
+        montrer('situation');
+      });
+      $('retour-vous').addEventListener('click', () => montrer('vous'));
+
+      // ---------- Étape 2 ----------
+      const villes = { 'Cameroun': ['Yaoundé', 'Douala', 'Bafoussam', 'Garoua', 'Bamenda', 'Ngaoundéré', 'Bertoua', 'Ebolowa', 'Kribi', 'Buea', 'Maroua', 'Limbé'], "Côte d'Ivoire": ['Abidjan', 'Bouaké', 'Yamoussoukro', 'San-Pédro', 'Korhogo', 'Daloa'], 'Sénégal': ['Dakar', 'Thiès', 'Saint-Louis', 'Ziguinchor', 'Kaolack', 'Touba'], 'RD Congo': ['Kinshasa', 'Lubumbashi', 'Goma', 'Kisangani', 'Bukavu', 'Mbuji-Mayi'], 'Gabon': ['Libreville', 'Port-Gentil', 'Franceville', 'Oyem'], 'Congo': ['Brazzaville', 'Pointe-Noire', 'Dolisie'], 'Bénin': ['Cotonou', 'Porto-Novo', 'Parakou', 'Abomey-Calavi'], 'Togo': ['Lomé', 'Kara', 'Sokodé'], 'Mali': ['Bamako', 'Sikasso', 'Ségou'], 'Burkina Faso': ['Ouagadougou', 'Bobo-Dioulasso', 'Koudougou'], 'Tchad': ['N\'Djamena', 'Moundou', 'Abéché'], 'France': ['Paris', 'Lyon', 'Marseille', 'Lille', 'Toulouse'] };
+      function majVilles() { $('villes').innerHTML = (villes[$('pays').value] || []).map((v) => `<option value="${v}">`).join(''); $('ville').placeholder = (villes[$('pays').value] || ['Votre ville'])[0]; majApercu(); }
+      $('pays').addEventListener('change', () => { $('pays').dataset.touche = '1'; majVilles(); });
+      $('ville').addEventListener('input', majApercu); $('poste_vise').addEventListener('input', majApercu);
+      majVilles();
+      const departs = { etudiant: ['Premier emploi', 'Formation, stages et projets d\'école passent devant', ['Formation', 'Stages et projets']], recherche: ['Expérience chiffrée', 'Vos réalisations mises en avant, une page', ['Expérience', 'Formation']], en_poste: ['Évolution', 'Résumé chiffré et responsabilités en tête', ['Résumé chiffré', 'Expérience']], concours: ['Concours et fonction publique', 'État civil, diplômes et rubriques attendues', ['État civil', 'Diplômes']] };
+      document.querySelectorAll('input[name="situation"]').forEach((r) => r.addEventListener('change', () => { $('erreur-situation').classList.add('hidden'); majApercu(); }));
+      $('accepte_conditions').addEventListener('change', (e) => { e.target.classList.remove('invalide'); $('erreur-conditions').classList.add('hidden'); });
+
+      $('form-inscription').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const situation = document.querySelector('input[name="situation"]:checked');
+        let ok = true;
+        if (!situation) { $('erreur-situation').textContent = 'Choisissez la situation qui vous ressemble le plus. Vous pourrez la changer ensuite.'; $('erreur-situation').classList.remove('hidden'); ok = false; }
+        if (!$('accepte_conditions').checked) { $('erreur-conditions').textContent = 'Acceptez les conditions pour créer votre compte.'; $('erreur-conditions').classList.remove('hidden'); $('accepte_conditions').classList.add('invalide'); ok = false; }
+        if (!ok) { (situation ? $('accepte_conditions') : document.querySelector('input[name="situation"]')).focus(); return; }
+        // Recopie des champs de l'étape 1 pour l'envoi
+        $('c-prenom').value = prenom.value.trim(); $('c-nom').value = nom.value.trim(); $('c-email').value = email.value.trim();
+        $('c-indicatif').value = tel.value ? indicatif.value : ''; $('c-telephone').value = chiffresTel(tel.value);
+        const btn = $('btn-inscription');
+        btn.disabled = true; btn.querySelector('.tourne').classList.remove('hidden'); btn.querySelector('span').textContent = 'Création du compte…';
+        // Django : POST du formulaire (fetch), le serveur crée le compte inactif et envoie le code par e-mail
+        setTimeout(() => {
+          btn.disabled = false; btn.querySelector('.tourne').classList.add('hidden'); btn.querySelector('span').textContent = 'Créer mon compte';
+          $('email-affiche').textContent = email.value.trim();
+          const dom = (email.value.split('@')[1] || '').toLowerCase(), lien = $('lien-messagerie');
+          if (/gmail|googlemail/.test(dom)) { lien.href = 'https://mail.google.com'; lien.textContent = 'Ouvrir Gmail'; }
+          else if (/outlook|hotmail|live|msn/.test(dom)) { lien.href = 'https://outlook.live.com'; lien.textContent = 'Ouvrir Outlook'; }
+          else if (/yahoo|ymail/.test(dom)) { lien.href = 'https://mail.yahoo.com'; lien.textContent = 'Ouvrir Yahoo Mail'; }
+          else lien.classList.add('hidden');
+          montrer('code'); viderCases(); setTimeout(() => cases[0].focus(), 60); lancerCompte();
+          const fin = new Date(Date.now() + 600000);
+          $('validite-code').textContent = `Code valable jusqu'à ${fin.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', ' h ')}`;
+        }, 900);
+      });
+      $('modifier-email').addEventListener('click', () => { clearInterval(minuterie); montrer('vous'); email.focus(); email.select(); });
+
+      // ---------- Étape 3 : code ----------
+      const cases = [...document.querySelectorAll('.case')], zone = $('cases'), btnCode = $('btn-code'), errCode = $('erreur-code');
+      const code = () => cases.map((c) => c.value).join('');
+      function maj() { cases.forEach((c) => c.classList.toggle('remplie', !!c.value)); $('code').value = code(); btnCode.disabled = code().length !== 6; zone.classList.remove('erreur'); errCode.classList.add('hidden'); if (code().length === 6) verifier(); }
+      function viderCases() { cases.forEach((c) => { c.value = ''; }); maj(); }
+      function remplir(i, t) { const ch = t.replace(/\D/g, '').slice(0, 6 - i).split(''); ch.forEach((x, k) => { cases[i + k].value = x; }); cases[Math.min(i + ch.length, 5)].focus(); maj(); }
+      cases.forEach((c, i) => {
+        c.addEventListener('input', () => { const v = c.value.replace(/\D/g, ''); if (v.length > 1) { c.value = ''; remplir(i, v); return; } c.value = v; if (v && i < 5) cases[i + 1].focus(); maj(); });
+        c.addEventListener('keydown', (e) => { if (e.key === 'Backspace' && !c.value && i > 0) { cases[i - 1].focus(); cases[i - 1].value = ''; maj(); e.preventDefault(); } if (e.key === 'ArrowLeft' && i > 0) cases[i - 1].focus(); if (e.key === 'ArrowRight' && i < 5) cases[i + 1].focus(); });
+        c.addEventListener('paste', (e) => { e.preventDefault(); remplir(i, (e.clipboardData || window.clipboardData).getData('text')); });
+        c.addEventListener('focus', () => c.select());
+      });
+      let enCours = false;
+      function verifier() {
+        if (enCours) return; enCours = true;
+        btnCode.disabled = true; btnCode.querySelector('.tourne').classList.remove('hidden'); btnCode.querySelector('span').textContent = 'Vérification…';
+        // Django : POST du code ; ici « 000000 » simule un code erroné
+        setTimeout(() => {
+          enCours = false; btnCode.querySelector('.tourne').classList.add('hidden'); btnCode.querySelector('span').textContent = 'Confirmer';
+          if (code() === '000000') {
+            zone.classList.add('erreur'); errCode.textContent = 'Ce code n\'est pas le bon. Vérifiez le dernier e-mail reçu, ou demandez un nouveau code.'; errCode.classList.remove('hidden');
+            cases.forEach((c) => { c.value = ''; c.classList.remove('remplie'); }); setTimeout(() => cases[0].focus(), 50); return;
+          }
+          clearInterval(minuterie);
+          const situation = document.querySelector('input[name="situation"]:checked')?.value;
+          $('prenom-bienvenue').textContent = prenom.value.trim().split(' ')[0];
+          if (situation) $('depart-cv-texte').textContent = `Départ « ${departs[situation][0]} » : ${departs[situation][1].toLowerCase()}`;
+          montrer('bienvenue');
+        }, 900);
+      }
+      $('form-code').addEventListener('submit', (e) => { e.preventDefault(); if (code().length === 6) verifier(); });
+      let minuterie = null;
+      function lancerCompte() {
+        let reste = 59; $('renvoi-attente').classList.remove('hidden'); $('renvoyer').classList.add('hidden'); $('compte').textContent = '0:59';
+        clearInterval(minuterie);
+        minuterie = setInterval(() => { reste -= 1; $('compte').textContent = `0:${String(reste).padStart(2, '0')}`; if (reste <= 0) { clearInterval(minuterie); $('renvoi-attente').classList.add('hidden'); $('renvoyer').classList.remove('hidden'); } }, 1000);
+      }
+      $('renvoyer').addEventListener('click', () => { const b = $('renvoyer'); b.textContent = 'Code renvoyé'; b.disabled = true; setTimeout(() => { b.textContent = 'Renvoyer le code'; b.disabled = false; lancerCompte(); viderCases(); cases[0].focus(); }, 900); });
+
+      // ---------- Panneau gauche : le CV en direct ----------
+      function ap(id) { return $(id); }
+      function remplace(el, texte, vide, classeVide) {
+        const nouveau = texte || vide;
+        if (el.textContent !== nouveau) { el.textContent = nouveau; if (texte) { el.classList.remove('apparait'); void el.offsetWidth; el.classList.add('apparait'); } }
+        classeVide.forEach(([c, actif]) => el.classList.toggle(c, actif ? !texte : !!texte));
+      }
+      function majApercu() {
+        const p = prenom.value.trim(), n = nom.value.trim(), complet = [p, n].filter(Boolean).join(' ');
+        remplace(ap('ap-nom'), complet, 'Votre prénom et nom', [['text-white/40', true], ['text-white', false]]);
+        ap('ap-initiales').textContent = ((p[0] || '') + (n[0] || '')).toUpperCase() || '?';
+        remplace(ap('ap-poste'), $('poste_vise').value.trim(), 'Le poste que vous visez', [['text-white/45', true], ['text-white/80', false]]);
+        remplace(ap('ap-email'), email.value.trim(), 'vous@exemple.cm', [['vide', true]]);
+        remplace(ap('ap-tel'), tel.value ? `${indicatif.value} ${tel.value}` : '', '+237 6 00 00 00 00', [['vide', true]]);
+        const lieu = [$('ville').value.trim(), courante === 'vous' && !$('pays').dataset.touche ? '' : $('pays').value].filter(Boolean).join(', ');
+        remplace(ap('ap-lieu'), lieu, 'Ville, pays', [['vide', true]]);
+        ap('ap-slug').textContent = complet ? complet.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : 'vous';
+        const s = document.querySelector('input[name="situation"]:checked')?.value;
+        ap('ap-depart').classList.toggle('hidden', !s);
+        if (s) { ap('ap-depart-texte').textContent = departs[s][0]; ap('ap-titre-1').textContent = departs[s][2][0]; ap('ap-titre-2').textContent = departs[s][2][1]; }
+        else { ap('ap-titre-1').textContent = 'Expérience'; ap('ap-titre-2').textContent = 'Formation'; }
+        // Avancement du profil
+        const points = [nomValide(p), nomValide(n), emailValide(email.value.trim()), !!tel.value, !!s, !!$('ville').value.trim(), !!$('poste_vise').value.trim()];
+        const pct = Math.round(points.filter(Boolean).length / points.length * 100);
+        ap('ap-progression').style.width = pct + '%'; ap('ap-pourcent').textContent = `Profil à ${pct} %`;
+      }
+      majApercu();
+    })();
+  </script>
+  <script>
+    // Adresse transmise par la page de connexion (?email=…) : pré-remplie pour gagner du temps
+    (function () {
+      const v = new URLSearchParams(location.search).get('email'), champ = document.getElementById('email');
+      if (v && champ && !champ.value) { champ.value = v; champ.dispatchEvent(new Event('input', { bubbles: true })); }
+    })();
+  </script>
+</body>
+</html>
