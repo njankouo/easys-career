@@ -1,0 +1,205 @@
+{% extends 'admin.html' %}
+{% block titre %}Code libre · {{ modele.nom }}{% endblock %}
+{% block titre_page %}Studio des modèles de CV{% endblock %}
+
+{% block rubrique %}modeles{% endblock %}
+{% block fil_groupe %}Documents{% endblock %}
+
+{% block styles %}
+<style>
+  .ed { --h: calc(100vh - 150px); }
+  .ed-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .ed-barre h1 { font-size: 22px; font-weight: 600; margin-right: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ed-btn { display: inline-flex; align-items: center; gap: 7px; border: 0; cursor: pointer; border-radius: 999px; padding: 9px 16px; font: 500 14px inherit; font-family: inherit; color: #fff; background: var(--a); text-decoration: none; white-space: nowrap; }
+  .ed-btn:hover { background: var(--a2); }
+  .ed-btn:disabled { opacity: .55; cursor: default; }
+  .ed-btn.sec { background: #FFFDF9; color: #17262A; box-shadow: inset 0 0 0 1.5px #E6DFD3; }
+  .ed-btn.pt { padding: 5px 11px; font-size: 12.5px; }
+  .ed-badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #EFE8DC; color: #5B676A; font-weight: 500; }
+  .ed-badge.publie { background: #E5F1EA; color: #2F7A55; }
+  .ed-badge.modif { background: #FBF1E1; color: #8A6A3E; }
+  .ed-grille { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 12px; height: var(--h); min-height: 560px; }
+  @media (max-width: 1100px) { .ed-grille { grid-template-columns: 1fr; height: auto; } .ed-code-zone, .ed-cadre { height: 70vh; } }
+  .ed-panneau { background: #FFFDF9; border-radius: 18px; box-shadow: 0 1px 2px rgba(23,38,42,.05), 0 10px 30px -22px rgba(23,38,42,.25); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .ed-onglets { display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid #EFE8DC; overflow-x: auto; flex-shrink: 0; }
+  .ed-onglet { all: unset; cursor: pointer; padding: 7px 12px; border-radius: 10px; font-size: 13.5px; color: #4A5658; white-space: nowrap; }
+  .ed-onglet[aria-selected="true"] { background: #17262A; color: #fff; }
+  .ed-onglet:focus-visible { outline: 2px solid var(--a); }
+  .ed-vue { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ed-vue[hidden] { display: none; }
+  .ed-code-zone { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 46px 1fr; background: #14212A; }
+  .ed-lignes { overflow: hidden; padding: 12px 8px 12px 0; text-align: right; color: #5D7381; font: 12.5px/1.6 "JetBrains Mono", ui-monospace, Menlo, monospace; user-select: none; white-space: pre; }
+  .ed-lignes .err { color: #FF8A7A; font-weight: 700; }
+  .ed-code { border: 0; outline: none; resize: none; padding: 12px; background: transparent; color: #E3ECEF; font: 12.5px/1.6 "JetBrains Mono", ui-monospace, Menlo, monospace; tab-size: 2; white-space: pre; overflow: auto; caret-color: #FFC857; }
+  .ed-code::selection { background: #2E5566; }
+  .ed-erreur { flex-shrink: 0; background: #3A1D1A; color: #FFC7BF; font-size: 13px; padding: 8px 12px; }
+  .ed-erreur[hidden] { display: none; }
+  .ed-defile { flex: 1; overflow-y: auto; padding: 16px; }
+  .ed-champ { display: grid; gap: 5px; margin-top: 12px; }
+  .ed-champ > label, .ed-label { font-size: 13.5px; font-weight: 500; }
+  .ed-champ input:not([type=checkbox]):not([type=color]):not([type=range]), .ed-champ select, .ed-champ textarea { border: 1.5px solid #E6DFD3; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; background: #fff; }
+  .ed-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .ed-aide { font-size: 12.5px; color: #6B7476; }
+  .ed-sep { border: 0; border-top: 1px solid #EFE8DC; margin: 18px 0 6px; }
+  .ed-h { font-size: 15px; font-weight: 600; margin-top: 8px; }
+  .ed-palettes { display: grid; gap: 8px; margin-top: 8px; }
+  .ed-palette { display: flex; align-items: center; gap: 8px; }
+  .ed-palette input[type=color], .ed-jeton input[type=color] { width: 40px; height: 32px; padding: 2px; border: 1.5px solid #E6DFD3; border-radius: 8px; background: #fff; cursor: pointer; }
+  .ed-palette .contr { font-size: 12px; color: #6B7476; min-width: 110px; }
+  .ed-jetons { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
+  .ed-jeton { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .ed-icones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ed-icones label { display: grid; gap: 6px; justify-items: center; padding: 10px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #E6DFD3; cursor: pointer; font-size: 12.5px; }
+  .ed-icones label:has(input:checked) { box-shadow: inset 0 0 0 2px var(--a); }
+  .ed-icones input { position: absolute; opacity: 0; }
+  .ed-icones .rangee { display: flex; gap: 6px; color: #17262A; }
+  .ed-libelles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 8px; }
+  .ed-libelles input { width: 100%; }
+  .ed-ordre { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+  .ed-ordre li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: #FBF8F3; font-size: 13.5px; cursor: grab; }
+  .ed-ordre li.glisse { opacity: .4; }
+  .ed-ordre input { accent-color: var(--a); }
+  .ed-doc dt { font: 12.5px "JetBrains Mono", monospace; color: #1F4E79; margin-top: 8px; }
+  .ed-doc dd { margin: 0; font-size: 13px; color: #4A5658; }
+  .ed-extraits { display: grid; gap: 6px; margin-top: 8px; }
+  .ed-extrait { all: unset; cursor: pointer; padding: 8px 10px; border-radius: 10px; background: #FBF8F3; font-size: 13.5px; }
+  .ed-extrait:hover { background: #F2ECE2; }
+  .ed-icones-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 8px; }
+  .ed-icones-liste button { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; font-size: 11.5px; color: #4A5658; }
+  .ed-icones-liste button:hover { background: #F2ECE2; }
+  .ed-apercu-barre { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid #EFE8DC; flex-shrink: 0; }
+  .ed-apercu-barre select { border: 1.5px solid #E6DFD3; border-radius: 10px; padding: 5px 8px; font-size: 13px; background: #fff; }
+  .ed-mini { all: unset; cursor: pointer; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: #4A5658; }
+  .ed-mini:hover { background: #F2ECE2; }
+  .ed-mini[aria-pressed="true"] { background: #17262A; color: #fff; }
+  .ed-cadre { flex: 1; min-height: 0; background: #E9E3D8; display: flex; justify-content: center; overflow: auto; }
+  .ed-cadre iframe { width: 100%; height: 100%; border: 0; background: #fff; transition: width .25s; }
+  .ed-cadre[data-largeur="820"] iframe { width: 820px; }
+  .ed-cadre[data-largeur="390"] iframe { width: 390px; }
+  .ed-audit { position: fixed; right: 18px; bottom: 18px; width: min(460px, 100% - 36px); max-height: 60vh; overflow: auto; z-index: 60; background: #FFFDF9; border-radius: 18px; box-shadow: 0 24px 60px -20px rgba(23,38,42,.45); padding: 16px; }
+  .ed-audit[hidden] { display: none; }
+  .ed-point { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid #F0EAE0; font-size: 13.5px; }
+  .ed-point:first-of-type { border-top: 0; }
+  .ed-point i { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; color: #fff; margin-top: 1px; }
+  .ed-point.erreur i { background: #B3261E; } .ed-point.avertissement i { background: #C58B1A; } .ed-point.ok i { background: #2F7A55; }
+  .ed-point small { display: block; color: #6B7476; }
+  .ed-versions { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+  .ed-versions li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: #FBF8F3; font-size: 13.5px; }
+.ed-a4 { flex: 1; min-height: 0; overflow: auto; background: #E9E3D8; display: flex; justify-content: center; padding: 18px 0; }
+  .ed-a4-cadre { width: calc(794px * var(--z, .62)); height: calc(1123px * var(--z, .62)); flex-shrink: 0; box-shadow: 0 16px 40px -18px rgba(0,0,0,.4); }
+  .ed-a4 iframe { width: 794px; height: 1123px; border: 0; background: #fff; transform: scale(var(--z, .62)); transform-origin: 0 0; }
+  .ed-bascule { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; padding: 6px 12px; border-radius: 999px; background: #FFFDF9; box-shadow: inset 0 0 0 1.5px #E6DFD3; cursor: pointer; }
+  .ed-bascule input { width: 16px; height: 16px; accent-color: var(--a); }
+</style>
+{% endblock %}
+
+{% block main %}
+<div class="ed mx-auto max-w-[1700px] px-3 pb-6 sm:px-5">
+  {% csrf_token %}
+  {{ donnees|json_script:"ed-donnees" }}
+  <div class="ed-barre">
+    <a class="ed-btn sec pt" href="{% url 'studio-modele' modele.pk %}">← Éditeur visuel</a>
+    <h1>{{ modele.nom }} <span class="ed-badge {% if actif %}publie{% endif %}" id="ed-statut">{% if actif %}Code libre actif{% else %}Éditeur visuel actif{% endif %}</span><span class="ed-aide" id="ed-etat"></span></h1>
+    <label class="ed-bascule" title="Les CV qui utilisent ce modèle seront dessinés par ce code"><input type="checkbox" id="ed-actif" {% if actif %}checked{% endif %}> Utiliser ce code pour le modèle</label>
+    <button type="button" class="ed-btn" id="ed-enregistrer" title="Ctrl + S">Enregistrer</button>
+  </div>
+
+  <div class="ed-grille">
+    <section class="ed-panneau" aria-label="Code du modèle">
+      <div class="ed-onglets" role="tablist">
+        <button class="ed-onglet" role="tab" aria-selected="true" data-vue="html">HTML</button>
+        <button class="ed-onglet" role="tab" aria-selected="false" data-vue="css">CSS</button>
+        <button class="ed-onglet" role="tab" aria-selected="false" data-vue="aide">Aide</button>
+      </div>
+      <div class="ed-vue" data-vue="html"><div class="ed-erreur" id="ed-erreur-html" hidden></div><div class="ed-code-zone"><div class="ed-lignes" aria-hidden="true"></div><textarea class="ed-code" data-code="html" spellcheck="false" aria-label="Gabarit HTML du CV"></textarea></div></div>
+      <div class="ed-vue" data-vue="css" hidden><div class="ed-code-zone"><div class="ed-lignes" aria-hidden="true"></div><textarea class="ed-code" data-code="css" spellcheck="false" aria-label="Feuille de style complémentaire"></textarea></div></div>
+      <div class="ed-vue" data-vue="aide" hidden><div class="ed-defile ed-doc">
+        <p class="ed-h">Code libre : aucune limite</p>
+        <p class="ed-aide" style="margin-top:4px">Le HTML est la page complète du CV (de &lt;!DOCTYPE html&gt; à &lt;/html&gt;). Mise en page, colonnes, couleurs, marges, plusieurs pages, frises, jauges en SVG : tout est permis. Le CSS de l'onglet voisin est ajouté dans &lt;head&gt;. Le même code sert à l'aperçu, au PDF, au lien public et aux vignettes. Le point de départ est le modèle classique : modifiez-le ou remplacez-le entièrement.</p>
+        <p class="ed-aide" style="margin-top:8px">Pour un CV lisible par les logiciels de tri : gardez du vrai texte (pas d'image de texte), un ordre de lecture logique et des titres de section explicites.</p>
+        <p class="ed-h" style="margin-top:16px">Variables</p>
+        <dl>{% for v, desc in variables %}<dt>{{ v }}</dt><dd>{{ desc }}</dd>{% endfor %}</dl>
+      </div></div>
+    </section>
+
+    <section class="ed-panneau" aria-label="Aperçu A4">
+      <div class="ed-apercu-barre">
+        <select id="ap-niveau" aria-label="CV d'exemple">{% for v, l in niveaux %}<option value="{{ v }}" {% if v == "confirme" %}selected{% endif %}>Profil {{ l|lower }}</option>{% endfor %}</select>
+        <label class="ed-aide" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="ap-direct" checked> en direct</label>
+        <span style="flex:1"></span>
+        <button type="button" class="ed-mini" data-zoom=".5" aria-pressed="false">50</button>
+        <button type="button" class="ed-mini" data-zoom=".62" aria-pressed="true">62</button>
+        <button type="button" class="ed-mini" data-zoom="1" aria-pressed="false">100</button>
+        <button type="button" class="ed-mini" id="ap-recharger" title="Actualiser">↻</button>
+      </div>
+      <div class="ed-a4" id="ap-cadre"><div class="ed-a4-cadre"><iframe id="ap-iframe" title="Aperçu du CV"></iframe></div></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var jeton = document.querySelector("[name=csrfmiddlewaretoken]").value;
+  var D = JSON.parse(document.getElementById("ed-donnees").textContent);
+  var URL_ENR = "{% url 'studio-modele-code' modele.pk %}", URL_AP = "{% url 'studio-modele-code-apercu' modele.pk %}";
+  function dire(m, ko) { if (window.ecToast) window.ecToast(m, ko ? "erreur" : undefined); else if (ko) alert(m); }
+  var modifie = false, etat = document.getElementById("ed-etat"), ligneErreur = null;
+  document.querySelectorAll(".ed-onglet").forEach(function (o) {
+    o.addEventListener("click", function () {
+      document.querySelectorAll(".ed-onglet").forEach(function (x) { x.setAttribute("aria-selected", x === o); });
+      document.querySelectorAll(".ed-vue").forEach(function (v) { v.hidden = v.dataset.vue !== o.dataset.vue; });
+    });
+  });
+  function majLignes(t) {
+    var g = t.parentNode.querySelector(".ed-lignes"), n = t.value.split("\n").length, s = "";
+    for (var i = 1; i <= n; i++) s += (t.dataset.code === "html" && i === ligneErreur ? '<span class="err">' + i + "</span>" : i) + "\n";
+    g.innerHTML = s; g.scrollTop = t.scrollTop;
+  }
+  var minuterie = null;
+  document.querySelectorAll(".ed-code").forEach(function (t) {
+    t.value = D[t.dataset.code] || ""; majLignes(t);
+    t.addEventListener("input", function () { majLignes(t); modifie = true; etat.textContent = " · non enregistré"; if (document.getElementById("ap-direct").checked) { clearTimeout(minuterie); minuterie = setTimeout(apercu, 700); } });
+    t.addEventListener("scroll", function () { t.parentNode.querySelector(".ed-lignes").scrollTop = t.scrollTop; });
+    t.addEventListener("keydown", function (e) {
+      if (e.key === "Tab" && !e.ctrlKey) { e.preventDefault(); t.setRangeText("  ", t.selectionStart, t.selectionEnd, "end"); t.dispatchEvent(new Event("input")); }
+    });
+  });
+  var iframe = document.getElementById("ap-iframe"), cadre = document.getElementById("ap-cadre");
+  function code() { return { html: document.querySelector('[data-code="html"]').value, css: document.querySelector('[data-code="css"]').value }; }
+  function apercu() {
+    fetch(URL_AP + "?niveau=" + document.getElementById("ap-niveau").value, { method: "POST", credentials: "same-origin",
+      headers: { "X-CSRFToken": jeton, "Content-Type": "application/json" }, body: JSON.stringify(code()) })
+      .then(function (r) { return r.text(); }).then(function (h) { iframe.srcdoc = h.replace("<head>", '<head><base href="' + location.origin + '/">'); });
+  }
+  document.getElementById("ap-niveau").addEventListener("change", apercu);
+  document.getElementById("ap-recharger").addEventListener("click", apercu);
+  document.querySelectorAll("[data-zoom]").forEach(function (b) {
+    b.addEventListener("click", function () { document.querySelectorAll("[data-zoom]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); cadre.style.setProperty("--z", b.dataset.zoom); });
+  });
+  apercu();
+  function enregistrer() {
+    var b = document.getElementById("ed-enregistrer"), corps = code(); corps.actif = document.getElementById("ed-actif").checked;
+    b.disabled = true;
+    return fetch(URL_ENR, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": jeton, "Content-Type": "application/json" }, body: JSON.stringify(corps) })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        var z = document.getElementById("ed-erreur-html");
+        ligneErreur = j.erreur && j.erreur.ligne ? j.erreur.ligne : null;
+        z.hidden = !j.erreur; z.textContent = j.erreur ? j.erreur.message + (j.erreur.ligne ? " — ligne " + j.erreur.ligne : "") : "";
+        majLignes(document.querySelector('[data-code="html"]'));
+        dire(j.message, !j.ok);
+        if (j.ok) {
+          modifie = false; etat.textContent = " · enregistré";
+          var st = document.getElementById("ed-statut"); st.textContent = j.actif ? "Code libre actif" : "Éditeur visuel actif"; st.className = "ed-badge" + (j.actif ? " publie" : "");
+        }
+      }).catch(function () { dire("Pas de connexion.", true); }).finally(function () { b.disabled = false; });
+  }
+  document.getElementById("ed-enregistrer").addEventListener("click", enregistrer);
+  document.getElementById("ed-actif").addEventListener("change", enregistrer);
+  document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); enregistrer(); } });
+  window.addEventListener("beforeunload", function (e) { if (modifie) { e.preventDefault(); e.returnValue = ""; } });
+})();
+</script>
+{% endblock %}

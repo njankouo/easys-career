@@ -1,0 +1,24 @@
+{# Bloc Identité : nom, titre, photo et coordonnées. Réglages : st.identite. Coordonnées cliquables dans le PDF. #}
+{% with i=st.identite %}
+<header class="identite al-{{ i.alignement }} ph-{{ i.photo }} co-{{ i.coordonnees }} forme-{{ i.photo_forme }}{% if i.nom_majuscules %} nom-maj{% endif %}" data-bloc="identite">
+  {% if i.photo != "aucune" %}
+    {% if cv.afficher_photo and p.photo %}<img class="photo" src="{{ p.photo.url }}" alt="Photo de {{ u.get_full_name }}">
+    {% elif cv.afficher_photo or i.initiales %}<div class="photo initiales" aria-hidden="true">{{ u.first_name|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}</div>{% endif %}
+  {% endif %}
+  <div class="texte-id">
+    <div>
+      <h1>{{ u.get_full_name|default:u.username }}</h1>
+      {% if cv.titre_final %}<p class="titre-pro">{{ cv.titre_final }}</p>{% endif %}
+    </div>
+    {% if cv.afficher_coordonnees %}
+    <ul class="coordonnees">
+      {% if p.telephone %}<li>{% if i.icones %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>{% endif %}<a href="tel:{{ p.telephone|cut:' ' }}" style="color:inherit;text-decoration:none">{{ p.telephone }}</a></li>{% endif %}
+      <li>{% if i.icones %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>{% endif %}<a href="mailto:{{ p.email_public|default:u.email }}" style="color:inherit;text-decoration:none">{{ p.email_public|default:u.email }}</a></li>
+      {% if p.ville %}<li>{% if i.icones %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>{% endif %}{% firstof p.ville.name p.ville %}{% if p.pays %}, {% firstof p.pays.name p.pays %}{% endif %}</li>{% endif %}
+      {% if p.linkedin %}<li>{% if i.icones %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7M8 7v.01M12 17v-4a2 2 0 0 1 4 0v4M12 10v7"/></svg>{% endif %}<a href="{{ p.linkedin }}" style="color:inherit;text-decoration:none">{{ p.linkedin|cut:"https://"|cut:"www." }}</a></li>{% endif %}
+      {% if p.site_web %}<li>{% if i.icones %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>{% endif %}<a href="{{ p.site_web }}" style="color:inherit;text-decoration:none">{{ p.site_web|cut:"https://"|cut:"http://"|cut:"www." }}</a></li>{% endif %}
+    </ul>
+    {% endif %}
+  </div>
+</header>
+{% endwith %}

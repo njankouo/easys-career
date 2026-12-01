@@ -1,0 +1,42 @@
+{% extends 'legal/_base.html' %}
+{% block titre %}Conditions d'utilisation{% endblock %}
+{% block contenu %}
+<h1>Conditions d'utilisation</h1>
+<p class="maj">Version {{ versions.cgu }}</p>
+<p class="note">Projet de texte à faire relire par un juriste avant la mise en ligne. Les passages entre crochets sont à compléter.</p>
+
+<h2>1. Qui sommes-nous</h2>
+<p>EasyCareer est édité par {{ societe.nom|default:"[raison sociale]" }}, {{ societe.adresse|default:"[adresse du siège, ville, pays]" }}, joignable à {{ societe.contact|default:"[adresse e-mail de contact]" }}{% if societe.niu %} (NIU {{ societe.niu }}){% endif %}.</p>
+
+<h2>2. Le service</h2>
+<p>EasyCareer vous permet de créer des CV et des lettres de motivation, de les adapter à des offres d'emploi, de faire relire vos documents et de les télécharger. Certaines fonctions utilisent un assistant d'intelligence artificielle : il propose, vous décidez. Rien n'est remplacé dans vos documents sans votre accord.</p>
+
+<h2>3. Votre compte</h2>
+<p>Vous vous connectez avec votre adresse e-mail et un code à usage unique. Vous êtes responsable de l'accès à cette adresse. Vous devez avoir au moins [16] ans. Vous pouvez supprimer votre compte à tout moment depuis Paramètres.</p>
+
+<h2>4. Vos contenus</h2>
+<p>Vos CV, lettres et informations restent les vôtres. Vous nous autorisez seulement à les stocker et à les traiter pour vous rendre le service. Vous vous engagez à n'y mettre que des informations exactes : un CV qui invente un diplôme ou une expérience engage votre seule responsabilité. L'assistant ne doit pas être utilisé pour produire de faux documents.</p>
+
+<h2>5. L'assistant IA</h2>
+<p>Les propositions de l'assistant peuvent contenir des erreurs. Relisez toujours vos documents avant de les envoyer. L'utilisation de l'assistant demande votre accord explicite, que vous pouvez retirer dans Paramètres. La formule gratuite comprend {{ quota_gratuit }} propositions par mois.</p>
+
+<h2>6. Premium et paiements</h2>
+<ul>
+  <li>Premium est une durée payée d'avance (7 jours, 1 mois, 3 mois…), sans renouvellement automatique.</li>
+  <li>Le paiement se fait par Mobile Money ou carte, sur la page de notre prestataire de paiement. Nous ne voyons ni ne conservons vos codes Mobile Money ni vos numéros de carte.</li>
+  <li>Une nouvelle formule achetée pendant une période en cours s'ajoute à sa suite.</li>
+  <li>Remboursement : [à définir, par exemple sur demande dans les 48 heures si l'assistant n'a pas été utilisé pendant la période]. Un reçu est disponible dans Paramètres.</li>
+</ul>
+
+<h2>7. Disponibilité</h2>
+<p>Nous faisons notre possible pour que le service soit disponible et vos documents sauvegardés, sans pouvoir le garantir en toutes circonstances. Gardez une copie PDF ou Word de vos documents importants.</p>
+
+<h2>8. Fin du service</h2>
+<p>Nous pouvons suspendre un compte qui enfreint ces conditions (fraude, faux documents, abus de l'assistant), après vous avoir prévenu sauf urgence.</p>
+
+<h2>9. Données personnelles</h2>
+<p>Voir la <a href="{% url 'confidentialite' %}">politique de confidentialité</a>.</p>
+
+<h2>10. Droit applicable</h2>
+<p>Ces conditions sont soumises au droit [camerounais]. En cas de litige, une solution amiable sera recherchée avant tout recours devant les juridictions de [Douala].</p>
+{% endblock %}

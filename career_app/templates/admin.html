@@ -1,10 +1,11 @@
 <!DOCTYPE html>
+{% load static %}
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Administration — EasyCareer</title>
+  <title>{% block titre %}Administration{% endblock %} — EasyCareer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -179,13 +180,20 @@
     #laterale :focus-visible { outline-color: var(--hl); }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
+  {# Styles propres aux pages enfants (studio des modèles…) #}
+  <link rel="stylesheet" href="{% static 'css/mobile-a11y.css' %}">
+  {% block styles %}{% endblock %}
 </head>
-<body class="min-h-screen bg-creme pb-20 font-sans text-[14px] text-encre antialiased lg:pb-0">
+{# data-rubrique : rubrique du menu à surligner sur une page enfant (ex. « modeles » pour le studio) #}
+<body class="min-h-screen bg-creme pb-20 font-sans text-[14px] text-encre antialiased lg:pb-0"
+      data-url-admin="{% url 'espace-administrateur' %}" data-rubrique="{% block rubrique %}{% endblock %}">
+  <a href="#contenu-principal" class="lien-evitement">Aller au contenu</a>
+  {% if tableau %}{{ tableau|json_script:"tableau-admin" }}{% endif %}
 
   <!-- ================= BARRE LATÉRALE ================= -->
   <aside id="laterale" class="fixed inset-y-0 left-0 z-30 hidden flex-col overflow-hidden text-white lg:flex" aria-label="Navigation de l'administration">
     <div class="flex h-[60px] shrink-0 items-center justify-between gap-2 border-b border-white/[.07] px-4">
-      <a href="accueil.html" class="flex min-w-0 items-center gap-2.5" aria-label="EasyCareer, retour au site">
+      <a href="/studio/modeles/" class="flex min-w-0 items-center gap-2.5" aria-label="EasyCareer, retour au site">
         <svg class="h-8 w-8 shrink-0" viewBox="0 0 28 28" fill="none" aria-hidden="true"><rect x="4" y="2" width="20" height="24" rx="5" fill="#fff"/><path d="M9 9h10M9 13.5h10M9 18h6" stroke="#121831" stroke-width="1.8" stroke-linecap="round"/></svg>
         <span class="si-deplie min-w-0 leading-tight"><span class="block font-titre text-[15px] font-semibold">EasyCareer</span><span class="block text-[11.5px] text-white/50">Administration</span></span>
       </a>
@@ -199,12 +207,15 @@
     </div>
     <div class="si-deplie shrink-0 border-t border-white/[.07] p-3">
       <div class="rounded-[10px] bg-white/[.05] p-3 text-[12px]">
-        <p class="flex items-center justify-between font-medium text-white/85"><span>État des services</span><span class="flex items-center gap-1.5 text-[11.5px] font-normal text-[#7FD8AE]"><span class="h-1.5 w-1.5 rounded-full bg-[#5FD3A0]"></span>Normal</span></p>
+        {% if tableau %}<p class="flex items-center justify-between font-medium text-white/85"><span>Aujourd'hui</span><span class="text-[11.5px] font-normal text-white/50">{{ tableau.mesure|slice:"-5:" }}</span></p>
+        <ul class="mt-2 space-y-1.5 text-white/55">
+          {% for nom, valeur, alerte in tableau.services %}<li class="flex items-center justify-between"><span>{{ nom }}</span><span class="{% if alerte %}text-[#E9C27A]{% else %}text-white/75{% endif %}">{{ valeur }}</span></li>{% endfor %}
+        </ul>{% else %}<p class="flex items-center justify-between font-medium text-white/85"><span>État des services</span><span class="flex items-center gap-1.5 text-[11.5px] font-normal text-[#7FD8AE]"><span class="h-1.5 w-1.5 rounded-full bg-[#5FD3A0]"></span>Normal</span></p>
         <ul class="mt-2 space-y-1.5 text-white/55">
           <li class="flex items-center justify-between"><span>Envoi des codes</span><span class="text-white/75">99,9 %</span></li>
           <li class="flex items-center justify-between"><span>Paiements</span><span class="text-[#E9C27A]">Ralenti</span></li>
           <li class="flex items-center justify-between"><span>Assistant</span><span class="text-white/75">1,8 s</span></li>
-        </ul>
+        </ul>{% endif %}
       </div>
     </div>
     <span class="si-replie mx-auto mb-4 h-2 w-2 rounded-full bg-[#5FD3A0]" data-bulle="Services : normal, paiements ralentis" tabindex="0" aria-label="État des services : normal, paiements ralentis"></span>
@@ -220,9 +231,9 @@
         <nav class="hidden min-w-0 items-center gap-1.5 text-[13px] text-gris sm:flex" aria-label="Fil d'Ariane">
           <span>Administration</span>
           <svg class="h-3.5 w-3.5 text-gris-clair" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-          <span id="fil-groupe">Pilotage</span>
+          <span id="fil-groupe">{% block fil_groupe %}Pilotage{% endblock %}</span>
           <svg class="h-3.5 w-3.5 text-gris-clair" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-          <span id="fil-page" class="truncate font-medium text-encre">Vue d'ensemble</span>
+          <span id="fil-page" class="truncate font-medium text-encre">{% block titre_page %}Vue d'ensemble{% endblock %}</span>
         </nav>
         <span class="badge t-ok ml-1 hidden md:inline-flex">Production</span>
 
@@ -249,7 +260,7 @@
           </div>
           <div class="relative">
             <button type="button" data-ouvre="menu-compte" aria-expanded="false" class="flex items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 hover:bg-creme" aria-label="Mon compte administrateur">
-              <span class="grid h-8 w-8 place-items-center rounded-full bg-nuit text-[12px] font-semibold text-white">JE</span>
+              <span class="grid h-8 w-8 place-items-center rounded-full bg-nuit text-[12px] font-semibold text-white">{{request.user.username|slice:'2'}}</span>
               <span class="hidden text-left text-[12.5px] leading-tight xl:block"><span class="block font-medium text-encre">{{request.user.username}}</span><span class="text-gris">Super administrateur</span></span>
               <svg class="hidden h-4 w-4 text-gris-clair xl:block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
             </button>
@@ -258,6 +269,7 @@
               <div class="my-1 h-px bg-gris-trait"></div>
               <a href="#" data-aller="parametres" role="menuitem" class="block rounded-lg px-2.5 py-2 hover:bg-creme">Paramètres</a>
               <a href="#" data-aller="journal" role="menuitem" class="block rounded-lg px-2.5 py-2 hover:bg-creme">Journal de sécurité</a>
+              <a href="{% url 'studio-modeles' %}" role="menuitem" class="block rounded-lg px-2.5 py-2 hover:bg-creme">Studio des modèles de CV</a>
               <a href="{%url 'espace-utilisateur'%}" role="menuitem" class="block rounded-lg px-2.5 py-2 hover:bg-creme">Voir l'espace utilisateur</a>
               <div class="my-1 h-px bg-gris-trait"></div>
               <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit" role="menuitem" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] text-manque hover:bg-[#FBEAE5]"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>Se déconnecter</button></form>
@@ -266,8 +278,9 @@
         </div>
       </div>
     </header>
-
     <main class="mx-auto max-w-[1400px] px-4 pb-10 pt-5 sm:px-6 lg:pt-6">
+    <span id="contenu-principal" tabindex="-1"></span>
+    {% block main %}
       <!-- En-tête commun -->
       <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
         <div class="min-w-0">
@@ -293,7 +306,7 @@
         <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr),360px]">
           <div class="panneau min-w-0">
             <div class="panneau-tete">
-              <div><p class="panneau-titre">Inscriptions et passages à Premium</p><p class="sous">Par jour, du 29 octobre au 27 novembre</p></div>
+              <div><p class="panneau-titre">Inscriptions et passages à Premium</p><p class="sous">{{ tableau.periode|default:"Par jour, du 29 octobre au 27 novembre" }}</p></div>
               <div class="flex items-center gap-4 text-[12.5px] text-gris"><span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-[3px]" style="background:#C9D0E6"></span>Inscriptions</span><span class="flex items-center gap-1.5"><span class="h-[3px] w-3.5 rounded-full" style="background:var(--hl)"></span>Passages à Premium</span></div>
             </div>
             <div id="zone-graph" class="relative px-4 pb-3 pt-4">
@@ -302,7 +315,16 @@
             </div>
           </div>
 
-          <div class="panneau flex flex-col">
+          {% if tableau %}<div class="panneau flex flex-col">
+            <div class="panneau-tete"><p class="panneau-titre">À traiter maintenant</p><span class="badge {% if tableau.a_traiter %}t-alerte{% else %}t-ok{% endif %} sans-point">{{ tableau.a_traiter|length }} sujet{{ tableau.a_traiter|length|pluralize }}</span></div>
+            <ul class="flex-1 divide-y divide-[#EEF0F3] text-[13.5px]">
+              {% for genre, titre, detail, rubrique in tableau.a_traiter %}
+              <li class="flex items-center gap-3 px-[18px] py-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg {% if genre == 'alerte' %}bg-[#FBEDEA] text-manque{% elif genre == 'paiement' %}bg-[#FBF2E1] text-[#8E5E0E]{% else %}bg-[#E9ECF6] text-[#2B3A67]{% endif %}"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="min-w-0 flex-1"><span class="block font-medium">{{ titre }}</span><span class="block text-[12.5px] text-gris">{{ detail }}</span></span><a href="#{{ rubrique }}" class="btn btn-sm">Ouvrir</a></li>
+              {% empty %}
+              <li class="px-[18px] py-8 text-center text-[13px] text-gris">Rien d'urgent. Chiffres du {{ tableau.mesure }}.</li>
+              {% endfor %}
+            </ul>
+          {% else %}<div class="panneau flex flex-col">
             <div class="panneau-tete"><p class="panneau-titre">À traiter maintenant</p><span class="badge t-alerte sans-point">5 sujets</span></div>
             <ul class="flex-1 divide-y divide-[#EEF0F3] text-[13.5px]">
               <li class="flex items-center gap-3 px-[18px] py-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#FBEDEA] text-manque"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="min-w-0 flex-1"><span class="block font-medium">3 améliorations hors délai</span><span class="block text-[12.5px] text-gris">Attente maximale : 27 h</span></span><a href="#ameliorations" class="btn btn-sm">Ouvrir</a></li>
@@ -310,34 +332,34 @@
               <li class="flex items-center gap-3 px-[18px] py-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#E9ECF6] text-[#2B3A67]"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-3.6A8 8 0 1 1 8 19.2Z"/></svg></span><span class="min-w-0 flex-1"><span class="block font-medium">3 messages non lus</span><span class="block text-[12.5px] text-gris">Dont un compte suspendu</span></span><a href="#support" class="btn btn-sm">Ouvrir</a></li>
               <li class="flex items-center gap-3 px-[18px] py-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#FBEDEA] text-manque"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg></span><span class="min-w-0 flex-1"><span class="block font-medium">2 portfolios signalés</span><span class="block text-[12.5px] text-gris">Publicité, usurpation de photo</span></span><a href="#moderation" class="btn btn-sm">Ouvrir</a></li>
               <li class="flex items-center gap-3 px-[18px] py-3"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#EFF1F5] text-gris"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10M7 20h10M8 4c0 5 8 5 8 8s-8 3-8 8M16 4c0 5-8 5-8 8"/></svg></span><span class="min-w-0 flex-1"><span class="block font-medium">5 témoignages en attente</span><span class="block text-[12.5px] text-gris">Accord de publication donné</span></span><a href="#moderation" class="btn btn-sm">Ouvrir</a></li>
-            </ul>
+            </ul>{% endif %}
           </div>
         </div>
 
         <div class="mt-4 grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
           <div class="panneau">
-            <div class="panneau-tete"><div><p class="panneau-titre">Du visiteur à l'abonné</p><p class="sous">30 derniers jours</p></div></div>
+            <div class="panneau-tete"><div><p class="panneau-titre">{% if tableau %}De l'inscription à l'abonnement{% else %}Du visiteur à l'abonné{% endif %}</p><p class="sous">30 derniers jours</p></div></div>
             <ol id="entonnoir" class="px-[18px] py-4"></ol>
           </div>
           <div class="panneau">
-            <div class="panneau-tete"><div><p class="panneau-titre">Revenus par moyen de paiement</p><p class="sous">Novembre 2026</p></div></div>
+            <div class="panneau-tete"><div><p class="panneau-titre">Revenus par moyen de paiement</p><p class="sous">{{ tableau.mois_nom|default:"Novembre 2026" }}</p></div></div>
             <div class="flex items-center gap-6 px-[18px] py-5">
               <div class="relative shrink-0">
                 <svg id="anneau-paiement" class="h-[132px] w-[132px] -rotate-90" viewBox="0 0 42 42" role="img" aria-label="Orange Money 52 %, MTN MoMo 36 %, carte 12 %"></svg>
-                <div class="absolute inset-0 grid place-content-center text-center"><span class="font-titre text-[17px] font-semibold leading-none">2,8 M</span><span class="mt-1 text-[11.5px] text-gris">FCFA</span></div>
+                <div class="absolute inset-0 grid place-content-center text-center"><span class="font-titre text-[17px] font-semibold leading-none">{{ tableau.total_mois|default:"2,8 M" }}</span><span class="mt-1 text-[11.5px] text-gris">FCFA</span></div>
               </div>
               <ul id="legende-paiement" class="min-w-0 flex-1 space-y-3 text-[13px]"></ul>
             </div>
           </div>
           <div class="panneau lg:col-span-2 xl:col-span-1">
-            <div class="panneau-tete"><div><p class="panneau-titre">Utilisateurs par pays</p><p class="sous">18 420 comptes</p></div></div>
+            <div class="panneau-tete"><div><p class="panneau-titre">Utilisateurs par pays</p><p class="sous">{{ tableau.total_utilisateurs|default:"18 420" }} comptes</p></div></div>
             <ul id="pays" class="space-y-3 px-[18px] py-4"></ul>
           </div>
         </div>
 
         <div class="mt-4 grid gap-4 lg:grid-cols-2">
           <div class="panneau">
-            <div class="panneau-tete"><div><p class="panneau-titre">Modèles les plus utilisés</p><p class="sous">Part des documents créés ce mois-ci</p></div><a href="#modeles" class="btn btn-sm btn-fantome">Gérer les modèles</a></div>
+            <div class="panneau-tete"><div><p class="panneau-titre">Modèles les plus utilisés</p><p class="sous">Part des documents créés ce mois-ci</p></div><a href="{% url 'studio-modeles' %}" class="btn btn-sm btn-fantome">Gérer les modèles</a></div>
             <ul id="top-modeles" class="space-y-3 px-[18px] py-4"></ul>
           </div>
           <div class="panneau">
@@ -356,10 +378,10 @@
         <div class="panneau overflow-hidden">
           <div class="flex flex-wrap items-center gap-2.5 border-b border-gris-trait px-[18px] py-3">
             <div class="segment max-w-full overflow-x-auto" role="group" aria-label="Formule">
-              <button type="button" class="filtre filtre-util" data-formule="toutes" aria-pressed="true">Toutes<span class="nb">18 420</span></button>
-              <button type="button" class="filtre filtre-util" data-formule="Gratuit" aria-pressed="false">Gratuit<span class="nb">17 253</span></button>
-              <button type="button" class="filtre filtre-util" data-formule="Premium" aria-pressed="false">Premium<span class="nb">1 126</span></button>
-              <button type="button" class="filtre filtre-util" data-formule="Suspendu" aria-pressed="false">Suspendus<span class="nb">41</span></button>
+              <button type="button" class="filtre filtre-util" data-formule="toutes" aria-pressed="true">Toutes<span class="nb">{{ tableau.total_utilisateurs|default:"18 420" }}</span></button>
+              <button type="button" class="filtre filtre-util" data-formule="Gratuit" aria-pressed="false">Gratuit<span class="nb">{{ tableau.nb_gratuit|default:"17 253" }}</span></button>
+              <button type="button" class="filtre filtre-util" data-formule="Premium" aria-pressed="false">Premium<span class="nb">{{ tableau.nb_premium|default:"1 126" }}</span></button>
+              <button type="button" class="filtre filtre-util" data-formule="Suspendu" aria-pressed="false">Suspendus<span class="nb">{{ tableau.nb_suspendus|default:"41" }}</span></button>
             </div>
             <label class="relative ml-auto w-full sm:w-[280px]"><span class="sr-only">Rechercher un utilisateur</span>
               <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gris-clair" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -389,7 +411,7 @@
               <button type="button" class="btn btn-sm btn-fantome !min-w-[28px] !px-2">2</button>
               <button type="button" class="btn btn-sm btn-fantome !min-w-[28px] !px-2">3</button>
               <span class="px-1">…</span>
-              <button type="button" class="btn btn-sm btn-fantome !px-2">1 842</button>
+              <button type="button" class="btn btn-sm btn-fantome !px-2">{% if tableau %}1{% else %}1 842{% endif %}</button>
               <button type="button" class="btn btn-sm btn-icone" aria-label="Page suivante"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
             </div>
           </div>
@@ -402,10 +424,10 @@
           <button type="button" data-toast="Documents non attribués répartis entre Rose M. et Alain T." class="btn btn-primaire">Répartir automatiquement</button>
         </template>
         <div class="kpi grid-cols-2 xl:grid-cols-4">
-          <div><p class="kpi-nom">À traiter</p><p class="kpi-val">12</p><p class="mt-1 text-[12px] text-gris">dont 4 non attribués</p></div>
-          <div><p class="kpi-nom">En cours</p><p class="kpi-val">5</p><p class="mt-1 text-[12px] text-gris">2 correcteurs actifs</p></div>
-          <div><p class="kpi-nom">Hors délai (plus de 24 h)</p><p class="kpi-val" style="color:#B5462F">3</p><p class="mt-1 text-[12px] text-manque">À traiter en priorité</p></div>
-          <div><p class="kpi-nom">Délai moyen de traitement</p><p class="kpi-val">6 h 40</p><p class="mt-1"><span class="ecart haut">−1 h 10 sur 7 jours</span></p></div>
+          <div><p class="kpi-nom">À traiter</p><p class="kpi-val">{{ tableau.amelio_a_traiter|default:"12" }}</p><p class="mt-1 text-[12px] text-gris">{% if tableau %}documents importés non appliqués{% else %}dont 4 non attribués{% endif %}</p></div>
+          <div><p class="kpi-nom">En cours</p><p class="kpi-val">{{ tableau.amelio_en_cours|default:"5" }}</p><p class="mt-1 text-[12px] text-gris">{% if tableau %}analysés, en attente de l'utilisateur{% else %}2 correcteurs actifs{% endif %}</p></div>
+          <div><p class="kpi-nom">Hors délai (plus de 24 h)</p><p class="kpi-val" style="color:#B5462F">{{ tableau.amelio_hors_delai|default:"3" }}</p><p class="mt-1 text-[12px] text-manque">À traiter en priorité</p></div>
+          <div><p class="kpi-nom">Délai moyen de traitement</p>{% if tableau %}<p class="kpi-val">—</p><p class="mt-1 text-[12px] text-gris">Pas encore mesuré</p>{% else %}<p class="kpi-val">6 h 40</p><p class="mt-1"><span class="ecart haut">−1 h 10 sur 7 jours</span></p>{% endif %}</div>
         </div>
         <div class="panneau mt-4 overflow-hidden">
           <div class="panneau-tete">
@@ -426,9 +448,87 @@
       <!-- ========== 4. MODÈLES ========== -->
       <section data-page="modeles" class="page">
         <template data-actions>
-          <button type="button" data-toast="Nouveau modèle créé en brouillon" class="btn btn-primaire"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouveau modèle</button>
+          <a href="{% url 'studio-modeles' %}" class="btn">Ouvrir le studio</a>
+          <a href="{% url 'studio-modele-nouveau' %}" class="btn btn-primaire"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nouveau modèle de CV</a>
         </template>
-        <ul id="grille-modeles" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></ul>
+
+        {# Liens vers la création des modèles. La lettre utilise {% url … as %} : pas d'erreur tant que la page n'existe pas. #}
+        {% url 'studio-lettre-nouveau' as url_nouvelle_lettre %}
+        <div class="mb-4 grid gap-3 md:grid-cols-2">
+          <a href="{% url 'studio-modele-nouveau' %}" class="panneau group flex items-center gap-4 px-[18px] py-4 transition-colors hover:border-[#C9CFE0]">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-[10px]" style="background:var(--as);color:var(--a)">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M5 9h14M10 9v12"/></svg>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-[14.5px] font-semibold text-encre">Créer un modèle de CV</span>
+              <span class="block text-[12.5px] text-gris">Colonnes, couleurs, polices. Score ATS calculé en direct.</span>
+            </span>
+            <svg class="h-4 w-4 shrink-0 text-gris-clair transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </a>
+          {% if url_nouvelle_lettre %}
+          <a href="{{ url_nouvelle_lettre }}" class="panneau group flex items-center gap-4 px-[18px] py-4 transition-colors hover:border-[#C9CFE0]">
+          {% else %}
+          <div class="panneau flex items-center gap-4 px-[18px] py-4" aria-disabled="true">
+          {% endif %}
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-[10px]" style="background:#F6EEDA;color:#7D5D1C">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-[14.5px] font-semibold text-encre">Créer un modèle de lettre de motivation</span>
+              <span class="block text-[12.5px] text-gris">{% if url_nouvelle_lettre %}Même en-tête que le CV assorti, mise en page d'une lettre.{% else %}Le studio des lettres n'est pas encore branché.{% endif %}</span>
+            </span>
+            {% if url_nouvelle_lettre %}
+            <svg class="h-4 w-4 shrink-0 text-gris-clair transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </a>
+            {% else %}
+            <span class="badge t-neutre sans-point">Bientôt</span>
+          </div>
+            {% endif %}
+        </div>
+
+        {% comment %}Ajout : studios des lettres et des thèmes de portfolio. {% url … as %} n'échoue jamais : une route absente masque simplement la carte.{% endcomment %}
+        {% url 'studio-lettres' as url_studio_lettres %}{% url 'studio-themes' as url_studio_themes %}{% url 'studio-theme-nouveau' as url_nouveau_theme %}
+        <div class="mb-4 grid gap-3 md:grid-cols-3" id="cartes-studios">
+          {% if url_studio_lettres %}
+          <a href="{{ url_studio_lettres }}" class="panneau group flex items-center gap-4 px-[18px] py-4 transition-colors hover:border-[#C9CFE0]">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-[10px]" style="background:#F6EEDA;color:#7D5D1C">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-[14.5px] font-semibold text-encre">Mises en page de lettres</span>
+              <span class="block text-[12.5px] text-gris">Concevoir, contrôler, publier.{% if compteurs.lettres_publiees is not None %} {{ compteurs.lettres_publiees }} publiée{{ compteurs.lettres_publiees|pluralize }}.{% endif %}</span>
+            </span>
+            <svg class="h-4 w-4 shrink-0 text-gris-clair transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </a>
+          {% endif %}
+          {% if url_studio_themes %}
+          <a href="{{ url_studio_themes }}" class="panneau group flex items-center gap-4 px-[18px] py-4 transition-colors hover:border-[#C9CFE0]">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-[10px]" style="background:#E4F1EC;color:#256B55">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-[14.5px] font-semibold text-encre">Thèmes de portfolio</span>
+              <span class="block text-[12.5px] text-gris">Sites complets en HTML, CSS et JS.{% if compteurs.themes_publies is not None %} {{ compteurs.themes_publies }} publié{{ compteurs.themes_publies|pluralize }}.{% endif %}</span>
+            </span>
+            <svg class="h-4 w-4 shrink-0 text-gris-clair transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </a>
+          {% endif %}
+          {% if url_nouveau_theme %}
+          <a href="{{ url_nouveau_theme }}" class="panneau group flex items-center gap-4 px-[18px] py-4 transition-colors hover:border-[#C9CFE0]">
+            <span class="grid h-11 w-11 shrink-0 place-items-center rounded-[10px]" style="background:#EEEAF8;color:#5B4B9A">
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block text-[14.5px] font-semibold text-encre">Nouveau thème de portfolio</span>
+              <span class="block text-[12.5px] text-gris">Partir de zéro ou d'un thème existant.</span>
+            </span>
+            <svg class="h-4 w-4 shrink-0 text-gris-clair transition-transform group-hover:translate-x-0.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </a>
+          {% endif %}
+        </div>
+        <p class="mb-4 text-[12.5px] text-gris">Design de CV sans limite : dans le studio, ouvrez un modèle puis « Code libre » pour écrire son HTML et son CSS.</p>
+
+        <ul id="grille-modeles" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" data-studio="{% url 'studio-modeles' %}" data-nouveau="{% url 'studio-modele-nouveau' %}"></ul>
       </section>
 
       <!-- ========== 5. ABONNEMENTS ET PAIEMENTS ========== -->
@@ -437,18 +537,18 @@
           <button type="button" data-toast="Relevé de novembre exporté" class="btn"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Exporter le relevé</button>
         </template>
         <div class="kpi grid-cols-2 xl:grid-cols-4">
-          <div><p class="kpi-nom">Revenu mensuel récurrent</p><p class="kpi-val">2 815 000 <small>FCFA</small></p><p class="mt-1"><span class="ecart haut">+14 % sur un mois</span></p></div>
-          <div><p class="kpi-nom">Abonnés Premium</p><p class="kpi-val">1 126</p><p class="mt-1"><span class="ecart haut">+138 ce mois-ci</span></p></div>
-          <div><p class="kpi-nom">Désabonnements</p><p class="kpi-val">3,1 %</p><p class="mt-1 text-[12px] text-gris">par mois, stable</p></div>
-          <div><p class="kpi-nom">Paiements échoués</p><p class="kpi-val" style="color:#B5462F">4,2 %</p><p class="mt-1 text-[12px] text-manque">6 % chez Orange Money</p></div>
+          <div><p class="kpi-nom">{% if tableau %}Revenus des 30 derniers jours{% else %}Revenu mensuel récurrent{% endif %}</p><p class="kpi-val">{{ tableau.revenu_30j|default:"2 815 000" }} <small>FCFA</small></p><p class="mt-1"><span class="ecart haut">{{ tableau.ecart_revenu|default:"+14 %" }} sur un mois</span></p></div>
+          <div><p class="kpi-nom">Abonnés Premium</p><p class="kpi-val">{{ tableau.nb_premium|default:"1 126" }}</p><p class="mt-1"><span class="ecart haut">+{{ tableau.nouveaux_abonnes|default:"138" }} ce mois-ci</span></p></div>
+          <div><p class="kpi-nom">Désabonnements</p><p class="kpi-val">{{ tableau.desabonnements|default:"3,1 %" }}</p><p class="mt-1 text-[12px] text-gris">{% if tableau %}abonnements non renouvelés, 30 jours{% else %}par mois, stable{% endif %}</p></div>
+          <div><p class="kpi-nom">Paiements échoués</p><p class="kpi-val" style="color:#B5462F">{{ tableau.echecs|default:"4,2 %" }}</p><p class="mt-1 text-[12px] text-manque">{{ tableau.echecs_detail|default:"6 % chez Orange Money" }}</p></div>
         </div>
         <div class="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.4fr),minmax(0,1fr)]">
           <div class="panneau">
-            <div class="panneau-tete"><div><p class="panneau-titre">Revenus des 6 derniers mois</p><p class="sous">En millions de FCFA</p></div><span class="ecart haut">+99 % depuis juin</span></div>
+            <div class="panneau-tete"><div><p class="panneau-titre">Revenus des 6 derniers mois</p><p class="sous">{{ tableau.unite_revenus|default:"En millions de FCFA" }}</p></div>{% if tableau %}{% if tableau.evolution_revenus %}<span class="ecart haut">{{ tableau.evolution_revenus }} depuis {{ tableau.debut_serie }}</span>{% endif %}{% else %}<span class="ecart haut">+99 % depuis juin</span>{% endif %}</div>
             <div class="px-4 pb-2 pt-4"><svg id="graph-revenus" class="block h-[210px] w-full" role="img" aria-label="Revenus mensuels en hausse de 1,4 million en juin à 2,8 millions en novembre"></svg></div>
           </div>
           <div class="panneau flex flex-col">
-            <div class="panneau-tete"><div><p class="panneau-titre">Réussite par opérateur</p><p class="sous">7 derniers jours</p></div></div>
+            <div class="panneau-tete"><div><p class="panneau-titre">Réussite par opérateur</p><p class="sous">{% if tableau %}{{ tableau.mois_nom }}{% else %}7 derniers jours{% endif %}</p></div></div>
             <ul id="operateurs" class="flex-1 space-y-4 px-[18px] py-4 text-[13px]"></ul>
             <div class="border-t border-gris-trait px-[18px] py-3 text-[12.5px] text-gris">Seuil d'alerte : plus de 3 % d'échecs sur une journée.</div>
           </div>
@@ -466,7 +566,7 @@
               <thead><tr><th>Référence</th><th>Utilisateur</th><th class="text-right">Montant</th><th>Moyen</th><th>Date</th><th>Statut</th><th class="w-12"></th></tr></thead>
               <tbody id="table-paie"></tbody>
             </table></div>
-            <div class="flex items-center justify-between border-t border-gris-trait px-[18px] py-3 text-[13px] text-gris"><span>7 transactions sur 1 384 ce mois-ci</span><button type="button" data-toast="Chargement de toutes les transactions" class="btn btn-sm">Tout afficher</button></div>
+            <div class="flex items-center justify-between border-t border-gris-trait px-[18px] py-3 text-[13px] text-gris"><span>{% if tableau %}{{ tableau.nb_affichees }} dernières transactions · {{ tableau.nb_transactions_mois }} ce mois-ci{% else %}7 transactions sur 1 384 ce mois-ci{% endif %}</span><button type="button" data-toast="Chargement de toutes les transactions" class="btn btn-sm">Tout afficher</button></div>
           </div>
         </div>
       </section>
@@ -474,17 +574,17 @@
       <!-- ========== 6. ASSISTANT ========== -->
       <section data-page="assistant" class="page">
         <div class="kpi grid-cols-2 xl:grid-cols-4">
-          <div><p class="kpi-nom">Propositions ce mois-ci</p><p class="kpi-val">41 200</p><p class="mt-1"><span class="ecart haut">+22 % sur un mois</span></p></div>
-          <div><p class="kpi-nom">Taux d'acceptation</p><p class="kpi-val">63 %</p><p class="mt-1 text-[12px] text-gris">propositions gardées par l'utilisateur</p></div>
-          <div><p class="kpi-nom">Coût du mois</p><p class="kpi-val">184 000 <small>FCFA</small></p><p class="mt-1 text-[12px] text-gris">4,5 FCFA par proposition</p></div>
-          <div><p class="kpi-nom">Temps de réponse moyen</p><p class="kpi-val">1,8 s</p><p class="mt-1"><span class="ecart haut">−0,3 s sur 7 jours</span></p></div>
+          <div><p class="kpi-nom">Propositions ce mois-ci</p><p class="kpi-val">{{ tableau.ia_mois|default:"41 200" }}</p><p class="mt-1"><span class="ecart haut">{{ tableau.ia_ecart|default:"+22 %" }} sur un mois</span></p></div>
+          <div><p class="kpi-nom">Taux d'acceptation</p>{% if tableau %}<p class="kpi-val">—</p><p class="mt-1 text-[12px] text-gris">Pas encore mesuré</p>{% else %}<p class="kpi-val">63 %</p><p class="mt-1 text-[12px] text-gris">propositions gardées par l'utilisateur</p>{% endif %}</div>
+          <div><p class="kpi-nom">Coût du mois</p>{% if tableau %}<p class="kpi-val">—</p><p class="mt-1 text-[12px] text-gris">Pas encore mesuré</p>{% else %}<p class="kpi-val">184 000 <small>FCFA</small></p><p class="mt-1 text-[12px] text-gris">4,5 FCFA par proposition</p>{% endif %}</div>
+          <div><p class="kpi-nom">Temps de réponse moyen</p>{% if tableau %}<p class="kpi-val">—</p><p class="mt-1 text-[12px] text-gris">Pas encore mesuré</p>{% else %}<p class="kpi-val">1,8 s</p><p class="mt-1"><span class="ecart haut">−0,3 s sur 7 jours</span></p>{% endif %}</div>
         </div>
         <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr),420px]">
           <div class="panneau">
             <div class="panneau-tete"><div><p class="panneau-titre">Utilisation par fonction</p><p class="sous">Nombre de propositions, novembre</p></div></div>
             <ul id="usage-ia" class="space-y-3.5 px-[18px] py-4"></ul>
             <div class="border-t border-gris-trait px-[18px] py-4">
-              <div class="flex items-baseline justify-between"><p class="text-[12.5px] font-medium text-[#3D4459]">Consommation du quota mensuel</p><p class="text-[12.5px] text-gris">184 000 sur 300 000 FCFA</p></div>
+              <div class="flex items-baseline justify-between"><p class="text-[12.5px] font-medium text-[#3D4459]">Consommation du quota mensuel</p><p class="text-[12.5px] text-gris">{% if tableau %}Pas encore mesuré{% else %}184 000 sur 300 000 FCFA{% endif %}</p></div>
               <div class="jauge mt-2 h-2"><span style="width:61%;background:var(--a)"></span></div>
               <p class="mt-2 text-[12.5px] text-gris">Au rythme actuel, le budget sera atteint le 28 décembre.</p>
             </div>
@@ -504,17 +604,17 @@
       <section data-page="moderation" class="page">
         <div class="grid gap-4 xl:grid-cols-2">
           <div class="panneau">
-            <div class="panneau-tete"><p class="panneau-titre">Témoignages à valider</p><span class="badge t-neutre sans-point">5 en attente</span></div>
+            <div class="panneau-tete"><p class="panneau-titre">Témoignages à valider</p><span class="badge t-neutre sans-point">{{ tableau.nb_temoignages|default:"5" }} en attente</span></div>
             <ul id="temoignages" class="divide-y divide-[#EEF0F3]"></ul>
           </div>
           <div class="panneau self-start">
-            <div class="panneau-tete"><p class="panneau-titre">Portfolios signalés</p><span class="badge t-alerte sans-point">2 signalements</span></div>
-            <ul class="divide-y divide-[#EEF0F3] text-[13.5px]">
+            <div class="panneau-tete"><p class="panneau-titre">Portfolios signalés</p><span class="badge {% if tableau %}t-neutre{% else %}t-alerte{% endif %} sans-point">{% if tableau %}Bientôt{% else %}2 signalements{% endif %}</span></div>
+            {% if tableau %}<p class="px-[18px] py-8 text-center text-[13px] text-gris">Le signalement des portfolios par les visiteurs n'est pas encore en place.</p>{% else %}<ul class="divide-y divide-[#EEF0F3] text-[13.5px]">
               <li class="px-[18px] py-4"><div class="flex flex-wrap items-center justify-between gap-2"><p class="font-medium">easycareer.cm/promo-emploi-rapide</p><span class="badge t-alerte">Grave</span></div><p class="mt-1.5 text-[13px] text-gris">Publicité et fausses offres d'emploi. Signalé par 3 visiteurs, il y a 2 h.</p>
                 <div class="mt-3 flex flex-wrap gap-2"><button type="button" data-toast="Portfolio masqué et compte suspendu" data-annuler="oui" class="btn btn-sm btn-plein-danger">Masquer et suspendre</button><button type="button" data-toast="Signalement classé sans suite" class="btn btn-sm">Classer sans suite</button><a href="#" class="btn btn-sm btn-fantome">Voir la page</a></div></li>
               <li class="px-[18px] py-4"><div class="flex flex-wrap items-center justify-between gap-2"><p class="font-medium">easycareer.cm/m-tchoua</p><span class="badge t-attention">À vérifier</span></div><p class="mt-1.5 text-[13px] text-gris">Utilise la photo d'une autre personne. Signalé par la personne concernée, hier.</p>
                 <div class="mt-3 flex flex-wrap gap-2"><button type="button" data-toast="Photo retirée, l'utilisateur est prévenu" class="btn btn-sm btn-primaire">Retirer la photo</button><button type="button" data-toast="Demande de précisions envoyée" class="btn btn-sm">Contacter l'utilisateur</button></div></li>
-            </ul>
+            </ul>{% endif %}
             <div class="border-t border-gris-trait px-[18px] py-3 text-[12.5px] text-gris">Règle : tout portfolio signalé 3 fois est masqué automatiquement en attendant la décision.</div>
           </div>
         </div>
@@ -616,6 +716,84 @@
           </table></div>
         </div>
       </section>
+
+      <!-- ========== AJOUT : CENTRE DES OUTILS (tous les liens d'administration) ========== -->
+      <section data-page="outils" class="page" id="page-outils">
+        <template data-actions>
+          {% url 'admin:index' as url_admin_django %}
+          {% if url_admin_django %}<a href="{{ url_admin_django }}" class="btn btn-primaire">Ouvrir l'admin Django</a>{% endif %}
+        </template>
+
+        {% if compteurs %}
+        <div class="kpi mb-4 grid-cols-2 xl:grid-cols-4">
+          <div><p class="text-[12.5px] text-gris">Utilisateurs</p><p class="kpi-val text-[24px] font-semibold text-encre">{{ compteurs.utilisateurs }}</p></div>
+          <div><p class="text-[12.5px] text-gris">Modèles de CV</p><p class="kpi-val text-[24px] font-semibold text-encre">{{ compteurs.modeles_cv|default:"0" }}</p></div>
+          <div><p class="text-[12.5px] text-gris">Lettres publiées</p><p class="kpi-val text-[24px] font-semibold text-encre">{{ compteurs.lettres_publiees|default:"0" }}<span class="ml-1 text-[12.5px] font-normal text-gris">{% if compteurs.lettres_brouillons %}+ {{ compteurs.lettres_brouillons }} brouillon{{ compteurs.lettres_brouillons|pluralize }}{% endif %}</span></p></div>
+          <div><p class="text-[12.5px] text-gris">Thèmes de portfolio publiés</p><p class="kpi-val text-[24px] font-semibold text-encre">{{ compteurs.themes_publies|default:"0" }}<span class="ml-1 text-[12.5px] font-normal text-gris">{% if compteurs.themes_brouillons %}+ {{ compteurs.themes_brouillons }} brouillon{{ compteurs.themes_brouillons|pluralize }}{% endif %}</span></p></div>
+        </div>
+        {% endif %}
+
+        <h2 class="mb-2 text-[15px] font-semibold text-encre">Studios de conception</h2>
+        <div class="mb-6 grid gap-3 md:grid-cols-3">
+          {% for s in liens_studios %}
+          <div class="panneau flex flex-col gap-2 px-[18px] py-4">
+            <a href="{{ s.url }}" class="text-[14.5px] font-semibold text-encre hover:underline">{{ s.titre }}</a>
+            <p class="flex-1 text-[12.5px] text-gris">{{ s.description }}</p>
+            <div class="flex flex-wrap gap-2">
+              <a href="{{ s.url }}" class="btn">Ouvrir</a>
+              {% if s.url_nouveau %}<a href="{{ s.url_nouveau }}" class="btn">{{ s.libelle_nouveau }}</a>{% endif %}
+            </div>
+          </div>
+          {% empty %}
+          <p class="panneau px-[18px] py-4 text-[13px] text-gris">Les studios apparaîtront ici quand la vue EspaceAdminView sera branchée.</p>
+          {% endfor %}
+        </div>
+
+        {% if liens_autres %}
+        <h2 class="mb-2 text-[15px] font-semibold text-encre">Raccourcis</h2>
+        <div class="mb-6 flex flex-wrap gap-2">
+          {% for l in liens_autres %}<a href="{{ l.url }}" class="btn">{{ l.titre }}</a>{% endfor %}
+        </div>
+        {% endif %}
+
+        <h2 class="mb-2 text-[15px] font-semibold text-encre">Toutes les données</h2>
+        <label class="mb-3 block max-w-sm"><span class="sr-only">Filtrer</span>
+          <input type="search" id="outils-filtre" placeholder="Filtrer : paiement, lettre, portfolio…" class="w-full rounded-[10px] border border-[var(--ligne)] bg-white px-3 py-2 text-[13.5px]">
+        </label>
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3" id="outils-groupes">
+          {% for g in liens_admin %}
+          <div class="panneau overflow-hidden" data-groupe>
+            <div class="panneau-tete"><p class="text-[13.5px] font-semibold text-encre">{{ g.app }}</p><p class="sous">{{ g.modeles|length }} table{{ g.modeles|length|pluralize }}</p></div>
+            <ul class="divide-y divide-[var(--ligne)]">
+              {% for m in g.modeles %}
+              <li class="flex items-center gap-2 px-4 py-2" data-nom="{{ m.nom|lower }}">
+                <a href="{{ m.url }}" class="min-w-0 flex-1 truncate text-[13.5px] text-encre hover:underline">{{ m.nom }}</a>
+                {% if m.nombre is not None %}<span class="text-[12px] tabular-nums text-gris">{{ m.nombre }}</span>{% endif %}
+                {% if m.ajout %}<a href="{{ m.ajout }}" class="rounded-md px-1.5 text-[16px] leading-none text-gris hover:text-encre" title="Ajouter" aria-label="Ajouter : {{ m.nom }}">+</a>{% endif %}
+              </li>
+              {% endfor %}
+            </ul>
+          </div>
+          {% empty %}
+          <p class="panneau px-[18px] py-4 text-[13px] text-gris">Aucun modèle n'est déclaré dans l'admin Django. Collez le bloc A_AJOUTER_admin.py à la fin de admin.py.</p>
+          {% endfor %}
+        </div>
+        <script>
+          (function () {
+            var f = document.getElementById('outils-filtre');
+            if (!f) return;
+            f.addEventListener('input', function () {
+              var q = f.value.trim().toLowerCase();
+              document.querySelectorAll('#outils-groupes [data-groupe]').forEach(function (g) {
+                var vus = 0;
+                g.querySelectorAll('[data-nom]').forEach(function (li) { var ok = !q || li.dataset.nom.indexOf(q) > -1; li.hidden = !ok; if (ok) vus++; });
+                g.hidden = vus === 0;
+              });
+            });
+          })();
+        </script>
+      </section>
+    {% endblock %}
     </main>
   </div>
 
@@ -639,11 +817,17 @@
     (function () {
       const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
       const memo = { lire: (c) => { try { return localStorage.getItem(c); } catch (e) { return null; } }, ecrire: (c, v) => { try { localStorage.setItem(c, v); } catch (e) {} } };
+      // Ajout : chiffres réels fournis par la vue (career_app/tableau_admin.py). Sans eux, la maquette s'affiche.
+      const R = (() => { try { const el = document.getElementById('tableau-admin'); return el ? JSON.parse(el.textContent) : null; } catch (e) { return null; } })();
       const fcfa = (n) => n.toLocaleString('fr-FR') + ' FCFA';
+      // Page enfant (studio…) : pas de rubriques [data-page], les liens du menu renvoient vers l'administration
+      const surTableau = !!document.querySelector('[data-page]');
+      const ADMIN = surTableau ? '' : (document.body.dataset.urlAdmin || '/');
       const svg = (d, cl = 'h-[18px] w-[18px]') => `<svg class="${cl} shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 
       // ================= Navigation =================
       const I = {
+        outils: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
         ensemble: '<rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/>',
         utilisateurs: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a5 5 0 0 1 3 6"/>',
         ameliorations: '<path d="M14 3H7a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V9Z"/><path d="M14 3v4a2 2 0 0 0 2 2h4M9 14l2 2 4-4"/>',
@@ -660,35 +844,36 @@
       const rubriques = [
         { groupe: 'Pilotage' },
         { id: 'ensemble', nom: "Vue d'ensemble", mobile: 'Aperçu', desc: 'Activité de la plateforme et sujets qui demandent une action.' },
-        { id: 'utilisateurs', nom: 'Utilisateurs', badge: '18 420', desc: 'Rechercher un compte, voir sa fiche, offrir Premium ou suspendre.' },
+        { id: 'utilisateurs', nom: 'Utilisateurs', badge: R ? R.total_utilisateurs : '18 420', desc: 'Rechercher un compte, voir sa fiche, offrir Premium ou suspendre.' },
         { groupe: 'Documents' },
-        { id: 'ameliorations', nom: 'Améliorations à traiter', court: 'Améliorations', mobile: 'Corrections', badge: '12', alerte: true, desc: 'Documents déposés pour correction. Objectif : réponse en moins de 24 h.' },
+        { id: 'ameliorations', nom: 'Améliorations à traiter', court: 'Améliorations', mobile: 'Corrections', badge: R ? (R.amelio_a_traiter && R.amelio_a_traiter !== '0' ? R.amelio_a_traiter : '') : '12', alerte: R ? !!(R.amelio_hors_delai && R.amelio_hors_delai !== '0') : true, desc: 'Documents déposés pour correction. Objectif : réponse en moins de 24 h.' },
         { id: 'modeles', nom: 'Modèles', desc: 'Les modèles actifs sont proposés aux utilisateurs ; les modèles Premium sont réservés aux abonnés.' },
         { groupe: 'Revenus et outils' },
         { id: 'paiements', nom: 'Abonnements et paiements', desc: 'Revenus, abonnés et transactions Mobile Money et carte.' },
         { id: 'assistant', nom: 'Assistant', desc: "Utilisation, coût et réglages de l'aide à la rédaction." },
         { groupe: 'Communauté' },
-        { id: 'moderation', nom: 'Modération', badge: '7', alerte: true, desc: 'Témoignages à publier et portfolios signalés par les visiteurs.' },
-        { id: 'support', nom: 'Support', badge: '8', desc: 'Messages reçus par WhatsApp, e-mail et formulaire de contact.' },
+        { id: 'moderation', nom: 'Modération', badge: R ? (R.nb_temoignages !== '0' ? R.nb_temoignages : '') : '7', alerte: R ? false : true, desc: 'Témoignages à publier et portfolios signalés par les visiteurs.' },
+        { id: 'support', nom: 'Support', badge: R ? (R.nb_messages_nouveaux !== '0' ? R.nb_messages_nouveaux : '') : '8', desc: 'Messages reçus par WhatsApp, e-mail et formulaire de contact.' },
         { id: 'contenu', nom: 'Contenu du site', desc: "Textes modifiables de la page d'accueil." },
         { groupe: 'Système' },
         { id: 'parametres', nom: 'Paramètres', desc: 'Tarifs, connexion par code et équipe.' },
         { id: 'journal', nom: 'Journal de sécurité', desc: 'Connexions, blocages et modifications sensibles.' },
+        { id: 'outils', nom: "Centre des outils", court: 'Outils', desc: "Tous les liens d'administration : studios, tables de données, raccourcis." },
       ];
       const groupeDe = (id) => { let g = ''; for (const r of rubriques) { if (r.groupe) g = r.groupe; else if (r.id === id) return g; } return g; };
       const nav = $('#nav-admin');
       nav.innerHTML = rubriques.map((r, k) => r.groupe
         ? `<p class="si-deplie px-2.5 pb-1.5 ${k ? 'pt-5' : 'pt-1'} text-[11.5px] font-medium text-white/40">${r.groupe}</p>${k ? '<div class="si-replie mx-2 my-3 h-px bg-white/10"></div>' : ''}`
-        : `<a href="#${r.id}" data-page-lien="${r.id}" data-bulle="${r.nom}${r.badge ? ' · ' + r.badge : ''}" aria-label="${r.nom}" class="lien-lat mb-0.5">${svg(I[r.id])}<span class="si-deplie flex-1 truncate">${r.court || r.nom}</span>${r.badge ? `<span class="si-deplie rounded-md px-1.5 py-px text-[11px] font-medium ${r.alerte ? 'bg-[#C4523A] text-white' : 'bg-white/10 text-white/70'}">${r.badge}</span>` : ''}${r.alerte ? '<span class="si-replie absolute right-3 top-2 h-1.5 w-1.5 rounded-full bg-[#E66B54]"></span>' : ''}</a>`).join('');
+        : `<a href="${ADMIN}#${r.id}" data-page-lien="${r.id}" data-bulle="${r.nom}${r.badge ? ' · ' + r.badge : ''}" aria-label="${r.nom}" class="lien-lat mb-0.5">${svg(I[r.id])}<span class="si-deplie flex-1 truncate">${r.court || r.nom}</span>${r.badge ? `<span class="si-deplie rounded-md px-1.5 py-px text-[11px] font-medium ${r.alerte ? 'bg-[#C4523A] text-white' : 'bg-white/10 text-white/70'}">${r.badge}</span>` : ''}${r.alerte ? '<span class="si-replie absolute right-3 top-2 h-1.5 w-1.5 rounded-full bg-[#E66B54]"></span>' : ''}</a>`).join('');
 
       $('#nav-mobile').innerHTML = ['ensemble', 'utilisateurs', 'ameliorations', 'support'].map((id) => {
         const r = rubriques.find((x) => x.id === id);
-        return `<li><a href="#${id}" data-page-lien="${id}" class="relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-gris">${svg(I[id], 'h-[22px] w-[22px]')}<span class="max-w-full truncate px-1">${r.mobile || r.nom.split(' ')[0]}</span>${r.alerte ? '<span class="absolute right-[30%] top-1 h-1.5 w-1.5 rounded-full bg-manque"></span>' : ''}</a></li>`;
+        return `<li><a href="${ADMIN}#${id}" data-page-lien="${id}" class="relative flex flex-col items-center gap-0.5 rounded-xl py-1.5 text-gris">${svg(I[id], 'h-[22px] w-[22px]')}<span class="max-w-full truncate px-1">${r.mobile || r.nom.split(' ')[0]}</span>${r.alerte ? '<span class="absolute right-[30%] top-1 h-1.5 w-1.5 rounded-full bg-manque"></span>' : ''}</a></li>`;
       }).join('') + `<li><button type="button" id="ouvrir-plus" class="flex w-full flex-col items-center gap-0.5 rounded-xl py-1.5 text-gris" aria-haspopup="dialog">${svg(I.plus, 'h-[22px] w-[22px]')}<span>Plus</span></button></li>`;
       // Feuille mobile : toutes les rubriques
       let blocs = [], bloc = null;
       rubriques.forEach((r) => { if (r.groupe) { bloc = { g: r.groupe, items: [] }; blocs.push(bloc); } else bloc.items.push(r); });
-      $('#liste-mobile').innerHTML = blocs.map((b) => `<div><p class="mb-1 px-2 text-[12px] font-medium text-gris">${b.g}</p><div class="grid grid-cols-2 gap-1">${b.items.map((r) => `<a href="#${r.id}" data-page-lien="${r.id}" class="flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[13.5px] text-encre">${svg(I[r.id], 'h-[18px] w-[18px] text-gris')}<span class="truncate">${r.court || r.nom}</span></a>`).join('')}</div></div>`).join('');
+      $('#liste-mobile').innerHTML = blocs.map((b) => `<div><p class="mb-1 px-2 text-[12px] font-medium text-gris">${b.g}</p><div class="grid grid-cols-2 gap-1">${b.items.map((r) => `<a href="${ADMIN}#${r.id}" data-page-lien="${r.id}" class="flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-[13.5px] text-encre">${svg(I[r.id], 'h-[18px] w-[18px] text-gris')}<span class="truncate">${r.court || r.nom}</span></a>`).join('')}</div></div>`).join('');
       const feuille = $('#feuille-mobile'), voileM = $('#voile-mobile');
       const fermerFeuille = () => { feuille.classList.remove('ouvert'); voileM.classList.remove('ouvert'); };
       $('#ouvrir-plus').addEventListener('click', () => { feuille.classList.add('ouvert'); voileM.classList.add('ouvert'); });
@@ -714,7 +899,7 @@
         if (r.id === 'ensemble') requestAnimationFrame(dessinerInscriptions);
         if (r.id === 'paiements') requestAnimationFrame(dessinerRevenus);
       }
-      addEventListener('hashchange', () => allerPage(location.hash.slice(1)));
+      if (surTableau) addEventListener('hashchange', () => allerPage(location.hash.slice(1)));
 
       // Défilement du menu par flèches
       const defH = $('#defile-haut'), defB = $('#defile-bas');
@@ -732,7 +917,7 @@
 
       // Barre latérale : dépliée par défaut, repliable avec info-bulles
       document.body.classList.toggle('replie', memo.lire('ec-admin-replie') === '1');
-      const redessiner = () => setTimeout(() => { dessinerInscriptions(); dessinerRevenus(); majDefile(); }, 380);
+      const redessiner = () => setTimeout(() => { if (surTableau) { dessinerInscriptions(); dessinerRevenus(); } majDefile(); }, 380);
       $('#replier').addEventListener('click', () => { document.body.classList.add('replie'); memo.ecrire('ec-admin-replie', '1'); redessiner(); });
       $('#deplier').addEventListener('click', () => { document.body.classList.remove('replie'); memo.ecrire('ec-admin-replie', '0'); bulle.classList.remove('visible'); redessiner(); });
       const bulle = $('#bulle'); let cache;
@@ -760,10 +945,12 @@
         t.querySelector('button')?.addEventListener('click', () => { fermer(); toast('Action annulée'); });
         setTimeout(fermer, 3800);
       }
+      // Ajout : les pages enfants (studios) affichent leurs messages avec le même toast
+      if (!window.ecToast) window.ecToast = (t) => toast(String(t).replace(/</g, '&lt;'));
       function toutFermer(sauf) { $$('[data-ouvre]').forEach((d) => { if (d === sauf) return; d.setAttribute('aria-expanded', 'false'); document.getElementById(d.dataset.ouvre)?.classList.remove('ouvert'); }); }
       document.addEventListener('click', (e) => {
         const al = e.target.closest('[data-aller]');
-        if (al) { e.preventDefault(); toutFermer(); location.hash = al.dataset.aller; return; }
+        if (al) { e.preventDefault(); toutFermer(); if (surTableau) location.hash = al.dataset.aller; else location.href = `${ADMIN}#${al.dataset.aller}`; return; }
         const d = e.target.closest('[data-ouvre]');
         if (d) { e.stopPropagation(); const m = document.getElementById(d.dataset.ouvre); const o = !m.classList.contains('ouvert'); toutFermer(d); m.classList.toggle('ouvert', o); d.setAttribute('aria-expanded', String(o)); return; }
         const p = e.target.closest('[data-periode]');
@@ -775,11 +962,24 @@
         if (!e.target.closest('.menu')) toutFermer();
       });
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { toutFermer(); fermerTiroir(); fermerFeuille(); }
+        if (e.key === 'Escape') { toutFermer(); if (surTableau) fermerTiroir(); fermerFeuille(); }
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#recherche-globale')?.focus(); }
       });
       // Segments génériques (sans logique propre)
       $$('.segment').forEach((s) => s.addEventListener('click', (e) => { const b = e.target.closest('.filtre'); if (!b || b.hasAttribute('data-periode')) return; $$('.filtre', s).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }));
+
+      // ---- Page enfant : surligner sa rubrique, corriger les liens « #… » de l'en-tête, puis s'arrêter là
+      if (!surTableau) {
+        const rubrique = document.body.dataset.rubrique;
+        $$('[data-page-lien]').forEach((l) => {
+          if (l.dataset.pageLien !== rubrique) return;
+          l.setAttribute('aria-current', 'page');
+          if (l.closest('#nav-mobile, #liste-mobile')) { l.style.color = 'var(--a)'; l.style.background = 'var(--as)'; }
+        });
+        $$('header a[href^="#"]').forEach((a) => { if (a.getAttribute('href').length > 1) a.href = ADMIN + a.getAttribute('href'); });
+        montrerActif(); majDefile();
+        return;   // le reste du script dessine les rubriques du tableau de bord
+      }
 
       // ================= 1. Vue d'ensemble =================
       const etincelle = (serie, couleur) => {
@@ -787,7 +987,7 @@
         const pts = serie.map((v, i) => `${(i / (serie.length - 1) * w).toFixed(1)},${(h - 2 - (v - min) / (max - min || 1) * (h - 4)).toFixed(1)}`).join(' ');
         return `<svg class="h-6 w-[72px] shrink-0" viewBox="0 0 ${w} ${h}" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${couleur}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       };
-      const indicateurs = [
+      const indicateurs = (R && R.indicateurs) || [
         ['Utilisateurs', '18 420', '', '+12 %', 'haut', [12, 13, 13, 14, 15, 15, 16, 17, 18]],
         ['Inscriptions', '2 340', '', '+18 %', 'haut', [5, 6, 5, 7, 8, 7, 9, 10, 11]],
         ['Abonnés Premium', '1 126', '', '+14 %', 'haut', [8, 8, 9, 9, 10, 10, 10, 11, 11]],
@@ -803,20 +1003,20 @@
         </div>`).join('');
 
       // Graphique des inscriptions (dessiné à la taille réelle, sans déformation)
-      const inscr = [52, 61, 58, 70, 66, 74, 69, 80, 77, 85, 79, 90, 88, 95, 92, 101, 97, 108, 104, 99, 112, 118, 109, 121, 126, 119, 131, 128, 137, 142];
-      const prem = inscr.map((v, i) => Math.round(v * (0.05 + i * 0.0014)));
-      const jours = inscr.map((_, i) => { const d = new Date(2026, 9, 29 + i); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); });
+      const inscr = R ? R.inscr : [52, 61, 58, 70, 66, 74, 69, 80, 77, 85, 79, 90, 88, 95, 92, 101, 97, 108, 104, 99, 112, 118, 109, 121, 126, 119, 131, 128, 137, 142];
+      const prem = R ? R.prem : inscr.map((v, i) => Math.round(v * (0.05 + i * 0.0014)));
+      const jours = R ? R.jours : inscr.map((_, i) => { const d = new Date(2026, 9, 29 + i); return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); });
       function dessinerInscriptions() {
         const el = $('#graph-inscriptions'); const W = el.clientWidth, H = el.clientHeight; if (!W) return;
-        const g0 = 34, d0 = 30, haut = 10, bas = 26, max = 160, maxP = 16;
+        const g0 = 34, d0 = 30, haut = 10, bas = 26, arrondi = (v) => { const b = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1)))); return Math.ceil(v / b) * b; }, max = R ? Math.max(4, arrondi(Math.max(...inscr) * 1.1)) : 160, maxP = R ? Math.max(4, arrondi(Math.max(...prem) * 1.1)) : 16;
         const lg = (W - g0 - d0) / inscr.length, x = (i) => g0 + i * lg + lg / 2;
         const y = (v) => H - bas - (v / max) * (H - bas - haut), yP = (v) => H - bas - (v / maxP) * (H - bas - haut);
         let g = '';
-        [0, 40, 80, 120, 160].forEach((v, k) => { g += `<line x1="${g0}" x2="${W - d0}" y1="${y(v)}" y2="${y(v)}" stroke="${k ? '#EEF0F3' : '#DCDFE6'}"/><text x="${g0 - 8}" y="${y(v) + 3.5}" font-size="11" fill="#8C92A3" text-anchor="end">${v}</text><text x="${W - d0 + 8}" y="${y(v) + 3.5}" font-size="11" fill="#B08A3E">${v / 10}</text>`; });
+        [0, .25, .5, .75, 1].map((f) => Math.round(max * f)).forEach((v, k) => { g += `<line x1="${g0}" x2="${W - d0}" y1="${y(v)}" y2="${y(v)}" stroke="${k ? '#EEF0F3' : '#DCDFE6'}"/><text x="${g0 - 8}" y="${y(v) + 3.5}" font-size="11" fill="#8C92A3" text-anchor="end">${v}</text><text x="${W - d0 + 8}" y="${y(v) + 3.5}" font-size="11" fill="#B08A3E">${Math.round(v * maxP / max * 10) / 10}</text>`; });
         const bw = Math.max(3, Math.min(14, lg * .62));
         g += inscr.map((v, i) => `<rect class="barre-j" data-i="${i}" x="${(x(i) - bw / 2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(H - bas - y(v)).toFixed(1)}" rx="2.5" fill="${i === inscr.length - 1 ? '#2B3A67' : '#C9D0E6'}"/>`).join('');
         g += `<path d="${prem.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${yP(v).toFixed(1)}`).join(' ')}" fill="none" stroke="#C9A04E" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
-        g += `<circle cx="${x(29)}" cy="${yP(prem[29])}" r="3.5" fill="#C9A04E" stroke="#fff" stroke-width="2"/>`;
+        g += `<circle cx="${x(inscr.length - 1)}" cy="${yP(prem[inscr.length - 1])}" r="3.5" fill="#C9A04E" stroke="#fff" stroke-width="2"/>`;
         [0, 7, 14, 21, 29].forEach((i) => { g += `<text x="${x(i)}" y="${H - 8}" font-size="11" fill="#8C92A3" text-anchor="middle">${jours[i]}</text>`; });
         g += `<line id="guide-graph" x1="0" x2="0" y1="${haut}" y2="${H - bas}" stroke="#2B3A67" stroke-dasharray="3 3" opacity="0"/>`;
         g += inscr.map((_, i) => `<rect class="zone-j" data-i="${i}" x="${g0 + i * lg}" y="0" width="${lg}" height="${H - bas}" fill="transparent"/>`).join('');
@@ -837,10 +1037,10 @@
       }
 
       // Entonnoir
-      const etapes = [['Visiteurs', 48200], ['Inscrits', 2340], ['Premier CV terminé', 1610], ['Passés à Premium', 138]];
+      const etapes = R ? R.etapes : [['Visiteurs', 48200], ['Inscrits', 2340], ['Premier CV terminé', 1610], ['Passés à Premium', 138]];
       $('#entonnoir').innerHTML = etapes.map(([n, v], i) => {
-        const larg = [100, 64, 46, 24][i];
-        const taux = i ? Math.round(v / etapes[i - 1][1] * 100) : null;
+        const larg = R ? Math.max(2, Math.round(v / (etapes[0][1] || 1) * 100)) : [100, 64, 46, 24][i];
+        const taux = i ? (etapes[i - 1][1] ? Math.round(v / etapes[i - 1][1] * 100) : 0) : null;
         return `${i ? `<li class="flex items-center gap-2 py-1.5 pl-3 text-[12px] text-gris" aria-hidden="true"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 5v14m0 0-4-4m4 4 4-4"/></svg>${taux} % passent à l'étape suivante</li>` : ''}
           <li><div class="flex items-baseline justify-between text-[13px]"><span class="font-medium">${n}</span><span class="font-medium tabular-nums">${v.toLocaleString('fr-FR')}</span></div>
           <div class="jauge mt-1.5 h-2"><span style="width:${larg}%;background:${i === 3 ? 'var(--hl)' : 'var(--a)'};opacity:${i === 3 ? 1 : 1 - i * .22}"></span></div></li>`;
@@ -848,7 +1048,7 @@
 
       // Anneau des paiements
       (function () {
-        const parts = [['Orange Money', 52, '#E07B2E', '1 464 000'], ['MTN MoMo', 36, '#E3B23C', '1 013 000'], ['Carte bancaire', 12, '#2B3A67', '338 000']];
+        const parts = R ? (R.parts || []) : [['Orange Money', 52, '#E07B2E', '1 464 000'], ['MTN MoMo', 36, '#E3B23C', '1 013 000'], ['Carte bancaire', 12, '#2B3A67', '338 000']];
         let cumul = 0, g = '<circle cx="21" cy="21" r="15.9" fill="none" stroke="#EEF0F4" stroke-width="5"/>';
         parts.forEach(([, p, c]) => { g += `<circle cx="21" cy="21" r="15.9" fill="none" stroke="${c}" stroke-width="5" stroke-dasharray="${p - 1.2} ${101.2 - p}" stroke-dashoffset="${-cumul}" pathLength="100"/>`; cumul += p; });
         $('#anneau-paiement').innerHTML = g;
@@ -856,18 +1056,18 @@
       })();
 
       const barres = (cible, data, couleur) => { $(cible).innerHTML = data.map(([n, v, p]) => `<li><div class="flex justify-between gap-3 text-[13px]"><span class="truncate">${n}</span><span class="font-medium tabular-nums">${v}</span></div><div class="jauge mt-1.5"><span style="width:${p}%;background:${couleur}"></span></div></li>`).join(''); };
-      barres('#pays', [['Cameroun', '8 290', 100], ['Côte d\'Ivoire', '3 680', 44], ['Sénégal', '2 950', 36], ['RD Congo', '1 840', 22], ['Gabon', '920', 11], ['Autres pays', '740', 9]], 'var(--a)');
-      barres('#top-modeles', [['Pétrole', '34 %', 100], ['Indigo, sobre', '22 %', 65], ['Corail', '16 %', 47], ['Sauge', '13 %', 38], ['Nuit (Premium)', '9 %', 26], ['Prune (Premium)', '6 %', 18]], 'var(--hl)');
+      barres('#pays', R ? R.pays : [['Cameroun', '8 290', 100], ['Côte d\'Ivoire', '3 680', 44], ['Sénégal', '2 950', 36], ['RD Congo', '1 840', 22], ['Gabon', '920', 11], ['Autres pays', '740', 9]], 'var(--a)');
+      barres('#top-modeles', R ? R.top_modeles : [['Pétrole', '34 %', 100], ['Indigo, sobre', '22 %', 65], ['Corail', '16 %', 47], ['Sauge', '13 %', 38], ['Nuit (Premium)', '9 %', 26], ['Prune (Premium)', '6 %', 18]], 'var(--hl)');
 
-      $('#activite-equipe').innerHTML = [
+      $('#activite-equipe').innerHTML = (R ? (R.activite_equipe || []) : [
         ['NE', 'Nadège Eyenga', 'a suspendu le compte de Mireille Tchoua', 'il y a 2 h', 't-attention', 'Suspension'],
         ['JE', 'Jean Essomba', 'a modifié le tarif Premium annuel', 'hier, 17 h 22', 't-attention', 'Tarif'],
         ['RM', 'Rose Mballa', 'a corrigé 6 documents', 'hier', 't-ok', 'Correction'],
         ['JE', 'Jean Essomba', 'a exporté les données d\'un utilisateur', 'hier, 11 h 03', 't-neutre', 'Export'],
-      ].map(([i, n, a, q, t, l]) => `<li class="flex items-center gap-3 border-b border-[#EEF0F3] py-3 last:border-0"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11.5px] font-semibold" style="background:var(--as);color:var(--a)">${i}</span><p class="min-w-0 flex-1 text-[13px]"><span class="font-medium">${n}</span> <span class="text-gris">${a}</span><span class="block text-[12px] text-gris-clair">${q}</span></p><span class="badge ${t} sans-point">${l}</span></li>`).join('');
+      ]).map(([i, n, a, q, t, l]) => `<li class="flex items-center gap-3 border-b border-[#EEF0F3] py-3 last:border-0"><span class="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[11.5px] font-semibold" style="background:var(--as);color:var(--a)">${i}</span><p class="min-w-0 flex-1 text-[13px]"><span class="font-medium">${n}</span> <span class="text-gris">${a}</span><span class="block text-[12px] text-gris-clair">${q}</span></p><span class="badge ${t} sans-point">${l}</span></li>`).join('') || '<li class="py-6 text-center text-[13px] text-gris">Aucune action de l\'équipe enregistrée pour l\'instant.</li>';
 
       // ================= 2. Utilisateurs =================
-      const utilisateurs = [
+      const utilisateurs = R ? R.utilisateurs : [
         ['Aïcha Ngo Bassa', 'aicha.ngo@exemple.cm', 'Cameroun', 'Premium', 4, '12 mars 2026', 'Il y a 10 min'],
         ['Joël Mbarga', 'joel.mbarga@exemple.cm', 'Cameroun', 'Gratuit', 2, '2 oct. 2026', 'Il y a 1 h'],
         ['Fatou Kane', 'fatou.kane@exemple.sn', 'Sénégal', 'Premium', 6, '18 janv. 2026', 'Hier'],
@@ -893,7 +1093,7 @@
             <td class="text-gris">${u[2]}</td><td>${pastilleFormule(u[3])}</td><td class="text-right tabular-nums">${u[4]}</td><td class="whitespace-nowrap text-gris">${u[5]}</td><td class="whitespace-nowrap text-gris">${u[6]}</td>
             <td class="text-right"><button type="button" class="ouvrir-fiche btn btn-sm">Voir la fiche</button></td>
           </tr>`).join('') || '<tr><td colspan="8" class="!py-12 text-center text-gris">Aucun utilisateur ne correspond à ces critères.<br><button type="button" id="effacer-filtres" class="btn btn-sm mt-3">Effacer les filtres</button></td></tr>';
-        $('#resume-util').textContent = `${liste.length} affichés sur cette page · 18 420 au total`;
+        $('#resume-util').textContent = `${liste.length} affichés sur cette page · ${R ? R.total_utilisateurs : '18 420'} au total`;
         $('#effacer-filtres')?.addEventListener('click', (e) => { e.stopPropagation(); texteUtil = ''; filtrePays = ''; filtreFormule = 'toutes'; $('#cherche-util').value = ''; $('#filtre-pays').value = ''; $$('.filtre-util').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.formule === 'toutes'))); afficherUtil(); });
         majSelection();
       }
@@ -927,8 +1127,8 @@
                 <div class="ml-auto">${pastilleFormule(u[3])}</div></div>
               <div class="kpi mt-5 grid-cols-3 text-center">
                 <div class="!py-3"><p class="font-titre text-[18px] font-semibold">${u[4]}</p><p class="text-[12px] text-gris">documents</p></div>
-                <div class="!py-3"><p class="font-titre text-[18px] font-semibold">${prem ? 'Illimité' : '8 / 10'}</p><p class="text-[12px] text-gris">assistant</p></div>
-                <div class="!py-3"><p class="font-titre text-[18px] font-semibold">47</p><p class="text-[12px] text-gris">vues du portfolio</p></div>
+                <div class="!py-3"><p class="font-titre text-[18px] font-semibold">${prem ? 'Illimité' : (u[7] ? 'Limité' : '8 / 10')}</p><p class="text-[12px] text-gris">assistant</p></div>
+                <div class="!py-3"><p class="font-titre text-[18px] font-semibold">${u[7] ? u[7].vues : 47}</p><p class="text-[12px] text-gris">vues du portfolio</p></div>
               </div>
             </div>
             <div class="border-t border-gris-trait px-5 py-4">
@@ -937,36 +1137,50 @@
                 <dt class="text-gris">Pays</dt><dd>${u[2]}</dd>
                 <dt class="text-gris">Inscription</dt><dd>${u[5]}</dd>
                 <dt class="text-gris">Dernière activité</dt><dd>${u[6]}</dd>
-                <dt class="text-gris">Connexion</dt><dd>Code par e-mail</dd>
-                <dt class="text-gris">Paiements</dt><dd>${prem ? '8 réussis · prochain le 12 déc.' : 'Aucun'}</dd>
-                <dt class="text-gris">Portfolio</dt><dd><a href="#" class="underline decoration-gris-trait underline-offset-4 hover:decoration-current" style="color:var(--a)">easycareer.cm/${u[0].split(' ')[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}</a></dd>
+                <dt class="text-gris">Connexion</dt><dd>${u[7] && u[7].admin ? `<a href="${u[7].admin}" class="underline underline-offset-4" style="color:var(--a)">Ouvrir dans l'admin Django</a>` : 'Code par e-mail'}</dd>
+                <dt class="text-gris">Paiements</dt><dd>${u[7] ? u[7].paiements : (prem ? '8 réussis · prochain le 12 déc.' : 'Aucun')}</dd>
+                <dt class="text-gris">Portfolio</dt><dd>${u[7] ? (u[7].portfolio ? `<a href="${u[7].portfolio}" target="_blank" rel="noopener" class="underline underline-offset-4" style="color:var(--a)">${location.host}${u[7].portfolio}</a>` : 'Pas de portfolio publié') : `<a href="#" class="underline decoration-gris-trait underline-offset-4 hover:decoration-current" style="color:var(--a)">easycareer.cm/${u[0].split(' ')[0].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')}</a>`}</dd>
               </dl>
             </div>
             <div class="border-t border-gris-trait px-5 py-4">
               <p class="text-[12.5px] font-medium text-[#3D4459]">Activité récente</p>
-              <ol class="relative mt-3 space-y-3 border-l border-gris-trait pl-4 text-[13px]">
+              ${u[7] ? `<ol class="relative mt-3 space-y-3 border-l border-gris-trait pl-4 text-[13px]">${(u[7].activite || []).map(([t, q], k) => `<li class="relative"><span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full ring-2 ring-white ${k ? 'bg-[#C3C8D3]' : ''}" style="${k ? '' : 'background:var(--a)'}"></span>${t}<span class="block text-[12px] text-gris">${q}</span></li>`).join('') || '<li class="text-gris">Aucune activité enregistrée.</li>'}</ol>` : `<ol class="relative mt-3 space-y-3 border-l border-gris-trait pl-4 text-[13px]">
                 <li class="relative"><span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full ring-2 ring-white" style="background:var(--a)"></span>CV principal téléchargé en PDF<span class="block text-[12px] text-gris">Hier, 19 h 40</span></li>
                 <li class="relative"><span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-[#C3C8D3] ring-2 ring-white"></span>Version adaptée à une offre créée<span class="block text-[12px] text-gris">Il y a 3 jours</span></li>
                 <li class="relative"><span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-[#C3C8D3] ring-2 ring-white"></span>Lettre de motivation modifiée<span class="block text-[12px] text-gris">Il y a 5 jours</span></li>
-              </ol>
+              </ol>`}
             </div>
             <div class="border-t border-gris-trait px-5 py-4"><label><span class="etiquette">Note interne</span><textarea rows="2" class="champ" placeholder="Visible uniquement par l'équipe"></textarea></label></div>
           </div>
           <div class="grid grid-cols-2 gap-2 border-t border-gris-trait bg-[#FAFBFC] p-4">
-            <button type="button" data-toast="Code de connexion envoyé à ${u[1]}" class="btn">Envoyer un code</button>
+            ${u[7] ? `<a href="${u[7].admin}" class="btn">Ouvrir dans l'admin</a>
+            <button type="button" data-action-util="offrir_premium" data-id="${u[7].id}" class="btn btn-primaire">Offrir 1 mois de Premium</button>
+            <a href="${u[7].cvs}" class="btn">Voir ses CV</a>
+            <button type="button" data-action-util="${u[3] === 'Suspendu' ? 'reactiver' : 'suspendre'}" data-id="${u[7].id}" class="btn btn-danger">${u[3] === 'Suspendu' ? 'Réactiver le compte' : 'Suspendre le compte'}</button>` : `<button type="button" data-toast="Code de connexion envoyé à ${u[1]}" class="btn">Envoyer un code</button>
             <button type="button" data-toast="1 mois de Premium offert à ${u[0]}" data-annuler="oui" class="btn btn-primaire">Offrir Premium</button>
             <button type="button" data-toast="Export des données de ${u[0]} lancé" class="btn">Exporter ses données</button>
-            <button type="button" data-toast="Compte de ${u[0]} ${u[3] === 'Suspendu' ? 'réactivé' : 'suspendu'}" data-annuler="oui" class="btn btn-danger">${u[3] === 'Suspendu' ? 'Réactiver le compte' : 'Suspendre le compte'}</button>
+            <button type="button" data-toast="Compte de ${u[0]} ${u[3] === 'Suspendu' ? 'réactivé' : 'suspendu'}" data-annuler="oui" class="btn btn-danger">${u[3] === 'Suspendu' ? 'Réactiver le compte' : 'Suspendre le compte'}</button>`}
           </div>`;
         tiroir.classList.add('ouvert'); voile.classList.add('ouvert');
         $('#fermer-tiroir').addEventListener('click', fermerTiroir); $('#fermer-tiroir').focus();
       }
+      // Ajout : actions réelles sur un compte (vue EspaceAdminActionView)
+      tiroir.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-action-util]'); if (!b || !R) return;
+        const libelles = { offrir_premium: 'offrir 1 mois de Premium à ce compte', suspendre: 'suspendre ce compte', reactiver: 'réactiver ce compte' };
+        if (!confirm(`Confirmez-vous : ${libelles[b.dataset.actionUtil]} ?`)) return;
+        b.disabled = true;
+        fetch(R.url_action, { method: 'POST', credentials: 'same-origin', headers: { 'X-CSRFToken': (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: b.dataset.actionUtil, id: +b.dataset.id }) })
+          .then((r) => r.json()).then((j) => { toast(j.message || j.erreur || 'Terminé'); if (j.ok) setTimeout(() => location.reload(), 900); else b.disabled = false; })
+          .catch(() => { toast('Pas de connexion'); b.disabled = false; });
+      });
       function fermerTiroir() { if (!tiroir.classList.contains('ouvert')) return; tiroir.classList.remove('ouvert'); voile.classList.remove('ouvert'); dernierFocus?.focus?.(); }
       voile.addEventListener('click', fermerTiroir);
 
       // ================= 3. Améliorations =================
       const statuts = { 'Reçu': 't-neutre', 'En cours': 't-info', 'Hors délai': 't-alerte', 'Corrigé': 't-ok' };
-      const amelio = [
+      const amelio = R ? (R.amelio || []) : [
         ['CV_Jean_Paul.pdf', 'Joël Mbarga', 27, 'Orthographe, structure', 'Hors délai', 'Non attribué'],
         ['Lettre_motivation.docx', 'Christelle Fotso', 25, 'Mots-clés de l\'offre', 'Hors délai', 'Non attribué'],
         ['CV 2024 final.pdf', 'Patrick Ilunga', 24, 'Mise en forme', 'Hors délai', 'Rose M.'],
@@ -994,7 +1208,7 @@
       afficherAmelio('toutes');
 
       // ================= 4. Modèles =================
-      const modeles = [['Pétrole', 'Deux colonnes', '#123F47', '#F0D9B5', false, true, '6 260', 34], ['Corail', 'Bandeau coloré', '#8E3A2A', '#FFD0B8', false, true, '2 950', 16], ['Sauge', 'Frise du parcours', '#284F38', '#EDE3AE', false, true, '2 400', 13], ['Nuit', 'Colonne à droite', '#222B45', '#E2BF74', true, true, '1 660', 9], ['Prune', 'Centré, élégant', '#46284B', '#F6C9A0', true, true, '1 100', 6], ['Indigo', 'Sobre, lisible par les logiciels de tri', '#1F2E5C', '#B9D3F2', false, true, '4 050', 22]];
+      const modeles = R ? R.modeles : [['Pétrole', 'Deux colonnes', '#123F47', '#F0D9B5', false, true, '6 260', 34], ['Corail', 'Bandeau coloré', '#8E3A2A', '#FFD0B8', false, true, '2 950', 16], ['Sauge', 'Frise du parcours', '#284F38', '#EDE3AE', false, true, '2 400', 13], ['Nuit', 'Colonne à droite', '#222B45', '#E2BF74', true, true, '1 660', 9], ['Prune', 'Centré, élégant', '#46284B', '#F6C9A0', true, true, '1 100', 6], ['Indigo', 'Sobre, lisible par les logiciels de tri', '#1F2E5C', '#B9D3F2', false, true, '4 050', 22]];
       const miniature = (st, a, hl) => {
         const l = (w, c = '#E6E8EE', h = 2) => `<div style="height:${h}px;width:${w}%;background:${c};border-radius:2px"></div>`;
         const corps = `<div class="space-y-1">${l(55, a, 3)}${l(90)}${l(80)}${l(85)}</div><div class="mt-2 space-y-1">${l(40, a, 3)}${l(90)}${l(70)}</div>`;
@@ -1014,32 +1228,32 @@
             <div class="flex items-center justify-between gap-2"><p class="font-titre text-[16px] font-semibold">${n}</p>${prem ? '<span class="badge t-premium sans-point">Premium</span>' : '<span class="badge t-neutre sans-point">Gratuit</span>'}</div>
             <p class="text-[12.5px] text-gris">${st}</p>
             <div class="mt-3 flex items-baseline justify-between text-[12.5px]"><span class="text-gris">${usage} documents créés</span><span class="font-medium">${part} %</span></div>
-            <div class="jauge mt-1.5"><span style="width:${part / 34 * 100}%;background:${a}"></span></div>
+            <div class="jauge mt-1.5"><span style="width:${part / (Math.max(...modeles.map((x) => x[7])) || 1) * 100}%;background:${a}"></span></div>
             <div class="mt-4 space-y-2.5 text-[13px]">
               <div class="flex items-center justify-between"><span>Proposé aux utilisateurs</span><button type="button" class="interrupteur" role="switch" aria-checked="${actif}" aria-label="Modèle ${n} actif"></button></div>
               <div class="flex items-center justify-between"><span>Réservé à Premium</span><button type="button" class="interrupteur" role="switch" aria-checked="${prem}" aria-label="Modèle ${n} réservé à Premium"></button></div>
             </div>
           </div>
-          <div class="flex gap-2 border-t border-gris-trait px-[18px] py-3"><button type="button" data-toast="Ouverture de l'éditeur du modèle ${n}" class="btn btn-sm">Modifier</button><button type="button" data-toast="Aperçu du modèle ${n} en CV et en lettre" class="btn btn-sm btn-fantome">Aperçu</button></div>
+          <div class="flex gap-2 border-t border-gris-trait px-[18px] py-3"><a href="${$('#grille-modeles').dataset.studio}" class="btn btn-sm">Modifier dans le studio</a><button type="button" data-toast="Aperçu du modèle ${n} en CV et en lettre" class="btn btn-sm btn-fantome">Aperçu</button></div>
         </li>`).join('');
 
       // ================= 5. Paiements =================
-      const mois = [['juin', 1.42], ['juil.', 1.68], ['août', 1.85], ['sept.', 2.11], ['oct.', 2.47], ['nov.', 2.82]];
+      const mois = R ? (R.mois || []) : [['juin', 1.42], ['juil.', 1.68], ['août', 1.85], ['sept.', 2.11], ['oct.', 2.47], ['nov.', 2.82]];
       function dessinerRevenus() {
         const el = $('#graph-revenus'); const W = el.clientWidth, H = el.clientHeight; if (!W) return;
-        const bas = 24, haut = 22, max = 3, lg = W / mois.length, bw = Math.min(40, lg * .56);
+        const bas = 24, haut = 22, max = R ? Math.max(1, ...mois.map((m) => m[1])) * 1.15 : 3, lg = W / (mois.length || 1), bw = Math.min(40, lg * .56);
         let g = '';
-        [0, 1, 2, 3].forEach((v) => { const y = H - bas - (v / max) * (H - bas - haut); g += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="${v ? '#EEF0F3' : '#DCDFE6'}"/>`; });
+        [0, max / 3, max * 2 / 3, max].forEach((v) => { const y = H - bas - (v / max) * (H - bas - haut); g += `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="${v ? '#EEF0F3' : '#DCDFE6'}"/>`; });
         mois.forEach(([m, v], i) => {
           const h = (v / max) * (H - bas - haut), x = i * lg + (lg - bw) / 2, der = i === mois.length - 1;
           g += `<rect x="${x}" y="${H - bas - h}" width="${bw}" height="${h}" rx="4" fill="${der ? '#2B3A67' : '#C9D0E6'}"/><text x="${x + bw / 2}" y="${H - bas - h - 7}" font-size="11.5" text-anchor="middle" fill="${der ? '#141A2E' : '#5B6275'}" font-weight="${der ? 600 : 400}">${v.toFixed(1).replace('.', ',')}</text><text x="${x + bw / 2}" y="${H - 7}" font-size="11" text-anchor="middle" fill="#8C92A3">${m}</text>`;
         });
         el.setAttribute('viewBox', `0 0 ${W} ${H}`); el.innerHTML = g;
       }
-      $('#operateurs').innerHTML = [['Orange Money', 94, '6 % d\'échecs', true, 712], ['MTN MoMo', 98, '2 % d\'échecs', false, 493], ['Carte bancaire', 99, '1 % d\'échecs', false, 179]].map(([n, p, e, alerte, nb]) => `<li><div class="flex items-center justify-between gap-3"><span><span class="font-medium">${n}</span> <span class="text-[12.5px] text-gris">· ${nb} paiements</span></span><span class="${alerte ? 'font-medium text-manque' : 'text-gris'} text-[12.5px]">${e}</span></div><div class="jauge mt-1.5"><span style="width:${p}%;background:${alerte ? '#C88A1C' : '#1F7A4D'}"></span></div></li>`).join('');
-      const paiements = [['EC-48213', 'Koffi Yao', 2500, 'MTN MoMo', 'Aujourd\'hui, 10 h 12', 'Réussi'], ['EC-48212', 'Grâce Ondo', 24000, 'Carte bancaire', 'Aujourd\'hui, 9 h 47', 'Réussi'], ['EC-48211', 'Joël Mbarga', 2500, 'Orange Money', 'Aujourd\'hui, 9 h 30', 'Échoué'], ['EC-48210', 'Aïcha Ngo Bassa', 2500, 'Orange Money', 'Aujourd\'hui, 8 h 05', 'Réussi'], ['EC-48209', 'Fatou Kane', 2500, 'Orange Money', 'Hier, 21 h 14', 'Réussi'], ['EC-48208', 'Patrick Ilunga', 2500, 'MTN MoMo', 'Hier, 18 h 02', 'Remboursé'], ['EC-48207', 'Christelle Fotso', 2500, 'Orange Money', 'Hier, 16 h 40', 'Échoué']];
-      const tonsPaie = { 'Réussi': 't-ok', 'Échoué': 't-alerte', 'Remboursé': 't-neutre' };
-      const pastilleMoyen = { 'Orange Money': '#E07B2E', 'MTN MoMo': '#E3B23C', 'Carte bancaire': '#2B3A67' };
+      $('#operateurs').innerHTML = (R ? (R.operateurs || []) : [['Orange Money', 94, '6 % d\'échecs', true, 712], ['MTN MoMo', 98, '2 % d\'échecs', false, 493], ['Carte bancaire', 99, '1 % d\'échecs', false, 179]]).map(([n, p, e, alerte, nb]) => `<li><div class="flex items-center justify-between gap-3"><span><span class="font-medium">${n}</span> <span class="text-[12.5px] text-gris">· ${nb} paiements</span></span><span class="${alerte ? 'font-medium text-manque' : 'text-gris'} text-[12.5px]">${e}</span></div><div class="jauge mt-1.5"><span style="width:${p}%;background:${alerte ? '#C88A1C' : '#1F7A4D'}"></span></div></li>`).join('');
+      const paiements = R ? (R.paiements || []) : [['EC-48213', 'Koffi Yao', 2500, 'MTN MoMo', 'Aujourd\'hui, 10 h 12', 'Réussi'], ['EC-48212', 'Grâce Ondo', 24000, 'Carte bancaire', 'Aujourd\'hui, 9 h 47', 'Réussi'], ['EC-48211', 'Joël Mbarga', 2500, 'Orange Money', 'Aujourd\'hui, 9 h 30', 'Échoué'], ['EC-48210', 'Aïcha Ngo Bassa', 2500, 'Orange Money', 'Aujourd\'hui, 8 h 05', 'Réussi'], ['EC-48209', 'Fatou Kane', 2500, 'Orange Money', 'Hier, 21 h 14', 'Réussi'], ['EC-48208', 'Patrick Ilunga', 2500, 'MTN MoMo', 'Hier, 18 h 02', 'Remboursé'], ['EC-48207', 'Christelle Fotso', 2500, 'Orange Money', 'Hier, 16 h 40', 'Échoué']];
+      const tonsPaie = { 'Réussi': 't-ok', 'Échoué': 't-alerte', 'Remboursé': 't-neutre', 'En attente': 't-attention', 'Annulé': 't-neutre' };
+      const pastilleMoyen = { 'Orange Money': '#E07B2E', 'MTN MoMo': '#E3B23C', 'Carte bancaire': '#2B3A67', 'Autre': '#8C92A3' };
       function afficherPaie(statut) {
         $('#table-paie').innerHTML = paiements.filter((p) => statut === 'tous' || p[5] === statut).map((p) => `<tr><td class="whitespace-nowrap text-[13px] font-medium text-gris">${p[0]}</td><td class="whitespace-nowrap font-medium">${p[1]}</td><td class="whitespace-nowrap text-right tabular-nums">${fcfa(p[2])}</td><td><span class="flex items-center gap-2 whitespace-nowrap text-gris"><span class="h-2 w-2 rounded-[2px]" style="background:${pastilleMoyen[p[3]]}"></span>${p[3]}</span></td><td class="whitespace-nowrap text-gris">${p[4]}</td><td><span class="badge ${tonsPaie[p[5]]}">${p[5]}</span></td><td class="text-right">${p[5] === 'Échoué' ? `<button type="button" data-toast="Relance du paiement ${p[0]} envoyée à ${p[1]}" class="btn btn-sm">Relancer</button>` : `<button type="button" data-toast="Reçu ${p[0]} téléchargé" class="btn btn-sm btn-fantome" aria-label="Télécharger le reçu ${p[0]}">Reçu</button>`}</td></tr>`).join('') || '<tr><td colspan="7" class="!py-10 text-center text-gris">Aucune transaction avec ce statut.</td></tr>';
       }
@@ -1047,17 +1261,17 @@
       afficherPaie('tous');
 
       // ================= 6. Assistant =================
-      barres('#usage-ia', [['Réécrire une phrase du CV', '17 300', 100], ['Adapter à une offre', '9 900', 57], ['Paragraphes de lettre', '7 400', 43], ['Traduction', '4 100', 24], ['Repérer les répétitions', '2 500', 14]], 'var(--a)');
+      barres('#usage-ia', R ? (R.usage_ia || []) : [['Réécrire une phrase du CV', '17 300', 100], ['Adapter à une offre', '9 900', 57], ['Paragraphes de lettre', '7 400', 43], ['Traduction', '4 100', 24], ['Repérer les répétitions', '2 500', 14]], 'var(--a)');
 
       // ================= 7. Modération =================
-      const temoignages = [['Joël M.', 'Douala', 'J\'ai adapté mon CV à trois offres en une soirée. Deux semaines plus tard, j\'avais deux entretiens.', 1], ['Fatou K.', 'Dakar', 'Mon ancien CV faisait trois pages. Il tient maintenant sur une seule.', 2], ['Koffi Y.', 'Abidjan', 'La lettre assortie au CV fait vraiment pro. Merci EasyCareer !', 9]];
+      const temoignages = R ? (R.temoignages || []) : [['Joël M.', 'Douala', 'J\'ai adapté mon CV à trois offres en une soirée. Deux semaines plus tard, j\'avais deux entretiens.', 1], ['Fatou K.', 'Dakar', 'Mon ancien CV faisait trois pages. Il tient maintenant sur une seule.', 2], ['Koffi Y.', 'Abidjan', 'La lettre assortie au CV fait vraiment pro. Merci EasyCareer !', 9]];
       $('#temoignages').innerHTML = temoignages.map(([n, v, t, i]) => `
         <li class="px-[18px] py-4"><div class="flex items-center gap-2.5">${avatar(n, i, 'h-7 w-7 text-[11px]')}<p class="text-[13px]"><span class="font-medium">${n}</span> <span class="text-gris">· ${v}</span></p><span class="badge t-ok sans-point ml-auto">Accord donné</span></div>
           <p class="mt-2.5 border-l-2 pl-3 text-[13.5px] leading-relaxed text-[#2C3347]" style="border-color:var(--as)">${t}</p>
-          <div class="mt-3 flex gap-2"><button type="button" data-toast="Témoignage de ${n} publié sur la page d'accueil" class="btn btn-sm btn-primaire">Publier</button><button type="button" data-toast="Témoignage refusé" data-annuler="oui" class="btn btn-sm">Refuser</button></div></li>`).join('');
+          <div class="mt-3 flex gap-2"><button type="button" data-toast="Témoignage de ${n} publié sur la page d'accueil" class="btn btn-sm btn-primaire">Publier</button><button type="button" data-toast="Témoignage refusé" data-annuler="oui" class="btn btn-sm">Refuser</button></div></li>`).join('') || '<li class="px-[18px] py-8 text-center text-[13px] text-gris">Aucun témoignage en attente.</li>';
 
       // ================= 8. Support =================
-      const messages = [
+      const messages = R ? [] : [
         ['Mireille Tchoua', 'Pourquoi mon compte est suspendu ?', 'Bonjour, je ne peux plus accéder à mon espace depuis hier. Je n\'ai rien fait de mal…', 'Il y a 12 min', true, 'WhatsApp', 4],
         ['Ibrahima Diallo', 'Je ne reçois pas le code', 'J\'ai demandé le code trois fois, rien dans ma boîte ni dans les indésirables.', 'Il y a 40 min', true, 'E-mail', 7],
         ['Christelle Fotso', 'Paiement Orange Money débité', 'Mon compte Orange Money a été débité mais je suis toujours en formule gratuite.', 'Il y a 1 h', true, 'WhatsApp', 8],
@@ -1098,7 +1312,7 @@
       }
       $('#liste-messages').innerHTML = messages.map((m, i) => `<li data-message="${i}" class="cursor-pointer px-4 py-3 transition-colors hover:bg-[#FAFBFC]"><div class="flex items-center gap-2.5">${avatar(m[0], m[6], 'h-8 w-8 text-[11px]')}<div class="min-w-0 flex-1"><div class="flex items-center justify-between gap-2"><p class="truncate text-[13.5px] ${m[4] ? 'font-semibold' : 'font-medium text-gris'}">${m[0]}</p><span class="shrink-0 text-[11.5px] text-gris">${m[3]}</span></div><p class="truncate text-[12.5px] ${m[4] ? 'text-encre' : 'text-gris'}">${m[1]}</p></div></div><div class="mt-1.5 flex items-center gap-2 pl-[42px]"><span class="badge ${canal[m[5]]} sans-point !h-5 !text-[11px]">${m[5]}</span>${m[4] ? '<span class="ml-auto h-2 w-2 rounded-full" style="background:var(--a)" aria-label="Non lu"></span>' : ''}</div></li>`).join('');
       $('#liste-messages').addEventListener('click', (e) => { const li = e.target.closest('[data-message]'); if (li) ouvrirMessage(+li.dataset.message); });
-      ouvrirMessage(0);
+      if (messages.length) ouvrirMessage(0); else { $('#liste-messages').innerHTML = '<li class="px-4 py-8 text-center text-[13px] text-gris">La messagerie du support n\'est pas encore branchée. Les messages reçus sur les portfolios sont dans l\'admin Django.</li>'; $('#conversation').innerHTML = ''; $('#contexte-support').innerHTML = ''; }
 
       // ================= 9. Contenu =================
       const majBandeau = () => { $('#apercu-bandeau').textContent = $('#texte-bandeau').value; $('#apercu-lien').textContent = $('#lien-bandeau').value; };
@@ -1106,11 +1320,11 @@
       $('#faq-admin').innerHTML = [['Est-ce vraiment gratuit ?', 'Publiée'], ['Suis-je obligé d\'utiliser l\'assistant ?', 'Publiée'], ['Mes documents sont-ils visibles par d\'autres ?', 'Publiée'], ['Puis-je importer mon ancien CV ?', 'Publiée'], ['Comment payer Premium ?', 'Brouillon']].map(([q, s], i) => `<li class="flex items-center gap-3 px-[18px] py-3"><span class="cursor-grab text-gris-clair" aria-hidden="true">${svg('<circle cx="9" cy="6" r="1"/><circle cx="15" cy="6" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="9" cy="18" r="1"/><circle cx="15" cy="18" r="1"/>', 'h-4 w-4')}</span><span class="flex-1">${q}</span><span class="badge ${s === 'Publiée' ? 't-ok' : 't-neutre'} sans-point">${s}</span><button type="button" data-toast="Modification de la question ${i + 1}" class="btn btn-sm btn-fantome">Modifier</button></li>`).join('');
 
       // ================= 10. Équipe =================
-      $('#equipe').innerHTML = [['Jean Essomba', 'jean@easycareer.cm', 'Super administrateur', 'Tout', 'Maintenant', 0], ['Rose Mballa', 'rose@easycareer.cm', 'Correctrice', 'Améliorations', 'Il y a 1 h', 1], ['Alain Tamba', 'alain@easycareer.cm', 'Correcteur', 'Améliorations', 'Hier', 2], ['Nadège Eyenga', 'nadege@easycareer.cm', 'Support', 'Support, utilisateurs, modération', 'Il y a 2 h', 3]].map(([n, e, r, acc, d, i]) => `<tr><td><div class="flex items-center gap-3">${avatar(n, i)}<span class="min-w-0"><span class="block font-medium">${n}</span><span class="block text-[12.5px] text-gris">${e}</span></span></div></td><td><span class="badge ${i ? 't-neutre' : 't-info'} sans-point">${r}</span></td><td class="text-gris">${acc}</td><td class="whitespace-nowrap text-gris">${d}</td><td class="text-right">${i ? `<button type="button" data-toast="Rôle de ${n} modifiable" class="btn btn-sm btn-fantome">Modifier</button>` : '<span class="text-[12.5px] text-gris">Vous</span>'}</td></tr>`).join('');
+      $('#equipe').innerHTML = (R ? (R.equipe || []) : [['Jean Essomba', 'jean@easycareer.cm', 'Super administrateur', 'Tout', 'Maintenant', 0], ['Rose Mballa', 'rose@easycareer.cm', 'Correctrice', 'Améliorations', 'Il y a 1 h', 1], ['Alain Tamba', 'alain@easycareer.cm', 'Correcteur', 'Améliorations', 'Hier', 2], ['Nadège Eyenga', 'nadege@easycareer.cm', 'Support', 'Support, utilisateurs, modération', 'Il y a 2 h', 3]]).map(([n, e, r, acc, d, i]) => `<tr><td><div class="flex items-center gap-3">${avatar(n, i)}<span class="min-w-0"><span class="block font-medium">${n}</span><span class="block text-[12.5px] text-gris">${e}</span></span></div></td><td><span class="badge ${i ? 't-neutre' : 't-info'} sans-point">${r}</span></td><td class="text-gris">${acc}</td><td class="whitespace-nowrap text-gris">${d}</td><td class="text-right">${i ? `<button type="button" data-toast="Rôle de ${n} modifiable" class="btn btn-sm btn-fantome">Modifier</button>` : '<span class="text-[12.5px] text-gris">Vous</span>'}</td></tr>`).join('');
 
       // ================= 11. Journal =================
       const niveaux = { Info: 't-neutre', Attention: 't-attention', Critique: 't-alerte' };
-      const journal = [
+      const journal = R ? (R.journal || []) : [
         ['27 nov., 10 h 14', 'Connexion à l\'administration', 'Jean Essomba', '41.202.xxx.xxx', 'Info'],
         ['27 nov., 9 h 58', '12 codes demandés en 10 minutes pour la même adresse', 'Système', '102.244.xxx.xxx', 'Attention'],
         ['27 nov., 8 h 40', 'Compte de Mireille Tchoua suspendu', 'Nadège Eyenga', '41.202.xxx.xxx', 'Info'],
@@ -1137,5 +1351,7 @@
       montrerActif(); majDefile();
     })();
   </script>
+  {# Scripts propres aux pages enfants #}
+  {% block scripts %}{% endblock %}
 </body>
 </html>

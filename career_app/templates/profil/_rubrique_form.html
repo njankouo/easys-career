@@ -1,0 +1,51 @@
+{% comment %}
+  Formulaire d'une rubrique du parcours (fragment chargé dans le tiroir).
+  Contexte : form, r (rubrique), type, objet, champs = [(champ, demi), …]
+{% endcomment %}
+<form class="rb-form" method="post" novalidate
+      action="{% if objet %}{% url 'rubrique-modifier' type objet.pk %}{% else %}{% url 'rubrique-nouveau' type %}{% endif %}"
+      data-type="{{ type }}" {% if objet %}data-id="{{ objet.pk }}"{% endif %}>
+  {% csrf_token %}
+  <header class="rb-tete">
+    <div class="min-w-0 flex-1">
+      <p class="text-[13px] text-gris">{% if objet %}Modifier, {{ r.libelle }}{% else %}{{ r.pluriel }}{% endif %}</p>
+      <h2 id="rb-titre" class="font-titre text-[22px] font-semibold leading-tight">{% if objet %}{{ titre_objet }}{% else %}Ajouter {{ r.accord }} {{ r.libelle }}{% endif %}</h2>
+    </div>
+    <button type="button" class="rb-fermer" data-rb-fermer aria-label="Fermer">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+
+  <div class="rb-corps">
+    {% if form.non_field_errors %}<div class="rb-erreur-generale" role="alert">{% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}</div>{% endif %}
+    <div class="rb-grille">
+      {% for champ, demi in champs %}
+      <div class="rb-champ rb-{{ champ.widget_type }}{% if demi %} rb-demi{% endif %}{% if champ.errors %} rb-invalide{% endif %}" data-champ="{{ champ.name }}">
+        {% if champ.widget_type == "checkbox" %}
+          <label class="rb-bascule-ligne">
+            <span><span class="rb-label">{{ champ.label|capfirst }}</span>{% if champ.help_text %}<span class="rb-aide">{{ champ.help_text }}</span>{% endif %}</span>
+            {{ champ }}
+          </label>
+        {% else %}
+          <label class="rb-label" for="{{ champ.id_for_label }}">{{ champ.label|capfirst }}{% if not champ.field.required %} <span class="rb-facultatif">facultatif</span>{% endif %}</label>
+          {% if champ.widget_type == "checkboxselectmultiple" and not champ.field.queryset.exists %}
+            <p class="rb-aide">Ajoutez d'abord des compétences à votre profil pour les relier ici.</p>
+          {% else %}
+            {{ champ }}
+          {% endif %}
+          {% if champ.help_text %}<p class="rb-aide">{{ champ.help_text }}</p>{% endif %}
+        {% endif %}
+        {% for e in champ.errors %}<p class="rb-erreur" role="alert">{{ e }}</p>{% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <footer class="rb-pied">
+    {% if objet %}
+    <button type="button" class="rb-supprimer" data-rb-supprimer="{% url 'rubrique-supprimer' type objet.pk %}">Supprimer</button>
+    {% endif %}
+    <button type="button" class="rb-annuler" data-rb-fermer>Annuler</button>
+    <button type="submit" class="rb-enregistrer">{% if objet %}Enregistrer{% else %}Ajouter{% endif %}</button>
+  </footer>
+</form>

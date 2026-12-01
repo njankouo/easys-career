@@ -1,0 +1,419 @@
+{% extends 'admin.html' %}
+{% load portfolio_icones %}
+{% block titre %}{{ theme.nom }} · Studio des thèmes{% endblock %}
+{% block titre_page %}Studio des thèmes{% endblock %}
+
+{% block rubrique %}modeles{% endblock %}
+{% block fil_groupe %}Documents{% endblock %}
+
+{% block styles %}
+<style>
+  .ed { --h: calc(100vh - 150px); }
+  .ed-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .ed-barre h1 { font-size: 22px; font-weight: 600; margin-right: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ed-btn { display: inline-flex; align-items: center; gap: 7px; border: 0; cursor: pointer; border-radius: 999px; padding: 9px 16px; font: 500 14px inherit; font-family: inherit; color: #fff; background: var(--a); text-decoration: none; white-space: nowrap; }
+  .ed-btn:hover { background: var(--a2); }
+  .ed-btn:disabled { opacity: .55; cursor: default; }
+  .ed-btn.sec { background: #FFFDF9; color: #17262A; box-shadow: inset 0 0 0 1.5px #E6DFD3; }
+  .ed-btn.pt { padding: 5px 11px; font-size: 12.5px; }
+  .ed-badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #EFE8DC; color: #5B676A; font-weight: 500; }
+  .ed-badge.publie { background: #E5F1EA; color: #2F7A55; }
+  .ed-badge.modif { background: #FBF1E1; color: #8A6A3E; }
+  .ed-grille { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 12px; height: var(--h); min-height: 560px; }
+  @media (max-width: 1100px) { .ed-grille { grid-template-columns: 1fr; height: auto; } .ed-code-zone, .ed-cadre { height: 70vh; } }
+  .ed-panneau { background: #FFFDF9; border-radius: 18px; box-shadow: 0 1px 2px rgba(23,38,42,.05), 0 10px 30px -22px rgba(23,38,42,.25); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .ed-onglets { display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid #EFE8DC; overflow-x: auto; flex-shrink: 0; }
+  .ed-onglet { all: unset; cursor: pointer; padding: 7px 12px; border-radius: 10px; font-size: 13.5px; color: #4A5658; white-space: nowrap; }
+  .ed-onglet[aria-selected="true"] { background: #17262A; color: #fff; }
+  .ed-onglet:focus-visible { outline: 2px solid var(--a); }
+  .ed-vue { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ed-vue[hidden] { display: none; }
+  .ed-code-zone { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 46px 1fr; background: #14212A; }
+  .ed-lignes { overflow: hidden; padding: 12px 8px 12px 0; text-align: right; color: #5D7381; font: 12.5px/1.6 "JetBrains Mono", ui-monospace, Menlo, monospace; user-select: none; white-space: pre; }
+  .ed-lignes .err { color: #FF8A7A; font-weight: 700; }
+  .ed-code { border: 0; outline: none; resize: none; padding: 12px; background: transparent; color: #E3ECEF; font: 12.5px/1.6 "JetBrains Mono", ui-monospace, Menlo, monospace; tab-size: 2; white-space: pre; overflow: auto; caret-color: #FFC857; }
+  .ed-code::selection { background: #2E5566; }
+  .ed-erreur { flex-shrink: 0; background: #3A1D1A; color: #FFC7BF; font-size: 13px; padding: 8px 12px; }
+  .ed-erreur[hidden] { display: none; }
+  .ed-defile { flex: 1; overflow-y: auto; padding: 16px; }
+  .ed-champ { display: grid; gap: 5px; margin-top: 12px; }
+  .ed-champ > label, .ed-label { font-size: 13.5px; font-weight: 500; }
+  .ed-champ input:not([type=checkbox]):not([type=color]):not([type=range]), .ed-champ select, .ed-champ textarea { border: 1.5px solid #E6DFD3; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; background: #fff; }
+  .ed-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .ed-aide { font-size: 12.5px; color: #6B7476; }
+  .ed-sep { border: 0; border-top: 1px solid #EFE8DC; margin: 18px 0 6px; }
+  .ed-h { font-size: 15px; font-weight: 600; margin-top: 8px; }
+  .ed-palettes { display: grid; gap: 8px; margin-top: 8px; }
+  .ed-palette { display: flex; align-items: center; gap: 8px; }
+  .ed-palette input[type=color], .ed-jeton input[type=color] { width: 40px; height: 32px; padding: 2px; border: 1.5px solid #E6DFD3; border-radius: 8px; background: #fff; cursor: pointer; }
+  .ed-palette .contr { font-size: 12px; color: #6B7476; min-width: 110px; }
+  .ed-jetons { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
+  .ed-jeton { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .ed-icones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ed-icones label { display: grid; gap: 6px; justify-items: center; padding: 10px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #E6DFD3; cursor: pointer; font-size: 12.5px; }
+  .ed-icones label:has(input:checked) { box-shadow: inset 0 0 0 2px var(--a); }
+  .ed-icones input { position: absolute; opacity: 0; }
+  .ed-icones .rangee { display: flex; gap: 6px; color: #17262A; }
+  .ed-libelles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 8px; }
+  .ed-libelles input { width: 100%; }
+  .ed-ordre { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+  .ed-ordre li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: #FBF8F3; font-size: 13.5px; cursor: grab; }
+  .ed-ordre li.glisse { opacity: .4; }
+  .ed-ordre input { accent-color: var(--a); }
+  .ed-doc dt { font: 12.5px "JetBrains Mono", monospace; color: #1F4E79; margin-top: 8px; }
+  .ed-doc dd { margin: 0; font-size: 13px; color: #4A5658; }
+  .ed-extraits { display: grid; gap: 6px; margin-top: 8px; }
+  .ed-extrait { all: unset; cursor: pointer; padding: 8px 10px; border-radius: 10px; background: #FBF8F3; font-size: 13.5px; }
+  .ed-extrait:hover { background: #F2ECE2; }
+  .ed-icones-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 8px; }
+  .ed-icones-liste button { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; font-size: 11.5px; color: #4A5658; }
+  .ed-icones-liste button:hover { background: #F2ECE2; }
+  .ed-apercu-barre { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid #EFE8DC; flex-shrink: 0; }
+  .ed-apercu-barre select { border: 1.5px solid #E6DFD3; border-radius: 10px; padding: 5px 8px; font-size: 13px; background: #fff; }
+  .ed-mini { all: unset; cursor: pointer; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: #4A5658; }
+  .ed-mini:hover { background: #F2ECE2; }
+  .ed-mini[aria-pressed="true"] { background: #17262A; color: #fff; }
+  .ed-cadre { flex: 1; min-height: 0; background: #E9E3D8; display: flex; justify-content: center; overflow: auto; }
+  .ed-cadre iframe { width: 100%; height: 100%; border: 0; background: #fff; transition: width .25s; }
+  .ed-cadre[data-largeur="820"] iframe { width: 820px; }
+  .ed-cadre[data-largeur="390"] iframe { width: 390px; }
+  .ed-audit { position: fixed; right: 18px; bottom: 18px; width: min(460px, 100% - 36px); max-height: 60vh; overflow: auto; z-index: 60; background: #FFFDF9; border-radius: 18px; box-shadow: 0 24px 60px -20px rgba(23,38,42,.45); padding: 16px; }
+  .ed-audit[hidden] { display: none; }
+  .ed-point { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid #F0EAE0; font-size: 13.5px; }
+  .ed-point:first-of-type { border-top: 0; }
+  .ed-point i { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; color: #fff; margin-top: 1px; }
+  .ed-point.erreur i { background: #B3261E; } .ed-point.avertissement i { background: #C58B1A; } .ed-point.ok i { background: #2F7A55; }
+  .ed-point small { display: block; color: #6B7476; }
+  .ed-versions { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+  .ed-versions li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: #FBF8F3; font-size: 13.5px; }
+</style>
+{% endblock %}
+
+{% block main %}
+<div class="ed mx-auto max-w-[1700px] px-3 pb-6 sm:px-5">
+  {% csrf_token %}
+  {{ donnees|json_script:"ed-donnees" }}
+  <div class="ed-barre">
+    <a class="ed-btn sec pt" href="{% url 'studio-themes' %}">← Thèmes</a>
+    <h1><span id="ed-titre">{{ theme.nom }}</span>
+      <span class="ed-badge {{ theme.statut }}">{{ theme.get_statut_display }}{% if theme.version %} · v{{ theme.version }}{% endif %}</span>
+      <span class="ed-badge modif" id="ed-modif" {% if not theme.a_des_modifications or not theme.version %}hidden{% endif %}>Brouillon différent de la version en ligne</span>
+      <span class="ed-aide" id="ed-etat"></span>
+      {% if nb_utilisateurs %}<span class="ed-aide">· {{ nb_utilisateurs }} portfolio{{ nb_utilisateurs|pluralize }} l'utilise{{ nb_utilisateurs|pluralize:"nt" }}</span>{% endif %}
+    </h1>
+    <button type="button" class="ed-btn sec" id="ed-controler">Contrôler la qualité</button>
+    <button type="button" class="ed-btn sec" id="ed-enregistrer" title="Ctrl + S">Enregistrer</button>
+    <button type="button" class="ed-btn" id="ed-publier">Publier{% if theme.version %} la v{{ theme.version|add:1 }}{% endif %}</button>
+  </div>
+
+  <div class="ed-grille">
+    <section class="ed-panneau" aria-label="Code du thème">
+      <div class="ed-onglets" role="tablist">
+        <button class="ed-onglet" role="tab" aria-selected="true" data-vue="html">HTML</button>
+        <button class="ed-onglet" role="tab" aria-selected="false" data-vue="css">CSS</button>
+        <button class="ed-onglet" role="tab" aria-selected="false" data-vue="js">JS</button>
+        <button class="ed-onglet" role="tab" aria-selected="false" data-vue="reglages">Réglages</button>
+        <button class="ed-onglet" role="tab" aria-selected="false" data-vue="aide">Aide</button>
+        <button class="ed-onglet" role="tab" aria-selected="false" data-vue="versions">Versions</button>
+      </div>
+      <div class="ed-vue" data-vue="html"><div class="ed-erreur" id="ed-erreur-html" hidden></div><div class="ed-code-zone"><div class="ed-lignes" aria-hidden="true"></div><textarea class="ed-code" data-code="html" spellcheck="false" aria-label="Gabarit HTML du thème"></textarea></div></div>
+      <div class="ed-vue" data-vue="css" hidden><div class="ed-code-zone"><div class="ed-lignes" aria-hidden="true"></div><textarea class="ed-code" data-code="css" spellcheck="false" aria-label="Feuille de style du thème"></textarea></div></div>
+      <div class="ed-vue" data-vue="js" hidden><div class="ed-code-zone"><div class="ed-lignes" aria-hidden="true"></div><textarea class="ed-code" data-code="js" spellcheck="false" aria-label="Script du thème"></textarea></div></div>
+
+      <div class="ed-vue" data-vue="reglages" hidden><div class="ed-defile" id="ed-reglages">
+        <p class="ed-h">Présentation dans la galerie</p>
+        <div class="ed-deux">
+          <div class="ed-champ"><label for="r-nom">Nom</label><input id="r-nom" data-meta="nom" maxlength="80"></div>
+          <div class="ed-champ"><label for="r-secteur">Secteur</label><input id="r-secteur" data-meta="secteur" maxlength="120"></div>
+        </div>
+        <div class="ed-champ"><label for="r-mots">Mots-clés pour la recommandation</label><input id="r-mots" data-meta="mots_cles" maxlength="300"><span class="ed-aide">Le thème est proposé en priorité aux profils dont le titre ou les postes contiennent ces mots.</span></div>
+        <div class="ed-champ"><label for="r-desc">Description</label><input id="r-desc" data-meta="description" maxlength="250"></div>
+        <div class="ed-deux">
+          <div class="ed-champ"><label for="r-famille">Famille (structure par défaut)</label><select id="r-famille" data-meta="famille">{% for cle, f in familles.items %}<option value="{{ cle }}">{{ f.nom }}</option>{% endfor %}</select></div>
+          <div class="ed-champ"><label for="r-ordre-g">Rang dans la galerie</label><input id="r-ordre-g" type="number" min="0" data-meta="ordre"></div>
+        </div>
+        <label class="ed-champ" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-meta="est_premium"> Réservé aux comptes Premium</label>
+
+        <hr class="ed-sep">
+        <p class="ed-h">Palettes proposées à l'utilisateur</p>
+        <p class="ed-aide">Couleur principale (boutons, liens) et accent. Le contraste est vérifié en direct.</p>
+        <div class="ed-palettes" id="r-palettes"></div>
+        <button type="button" class="ed-btn sec pt" id="r-palette-ajout" style="margin-top:8px">+ Palette</button>
+
+        <hr class="ed-sep">
+        <p class="ed-h">Typographie</p>
+        <div class="ed-deux">
+          <div class="ed-champ"><label for="r-titres">Titres</label><input id="r-titres" data-reglage="titres" list="r-polices"></div>
+          <div class="ed-champ"><label for="r-texte">Texte</label><input id="r-texte" data-reglage="texte" list="r-polices"></div>
+        </div>
+        <div class="ed-champ"><label for="r-mono">Chasse fixe (facultatif)</label><input id="r-mono" data-reglage="mono" list="r-polices"></div>
+        <datalist id="r-polices">{% for f in polices %}<option value="{{ f }}">{% endfor %}</datalist>
+        <span class="ed-aide">Nom exact d'une police Google Fonts, chargée automatiquement.</span>
+
+        <hr class="ed-sep">
+        <p class="ed-h">Couleurs de fond et de texte</p>
+        <p class="ed-aide">Ambiance claire</p>
+        <div class="ed-jetons" data-jetons="jetons"></div>
+        <label class="ed-champ" style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-reglage="sombre_possible"> Proposer aussi une ambiance sombre</label>
+        <div class="ed-jetons" data-jetons="jetons_sombre"></div>
+        <div class="ed-deux">
+          <div class="ed-champ"><label for="r-mode">Ambiance par défaut</label><select id="r-mode" data-reglage="mode"><option value="clair">Claire</option><option value="sombre">Sombre</option></select></div>
+          <div class="ed-champ"><label for="r-rayon">Arrondi des angles : <b id="r-rayon-v"></b> px</label><input id="r-rayon" type="range" min="0" max="32" data-reglage="rayon"></div>
+        </div>
+
+        <hr class="ed-sep">
+        <p class="ed-h">Style des icônes</p>
+        <div class="ed-icones">
+          {% for v, l in icones_styles %}<label><input type="radio" name="r-icones" value="{{ v }}" data-reglage="icones"><span class="rangee">{% icone "email" 22 v %}{% icone "telephone" 22 v %}{% icone "lieu" 22 v %}{% icone "telecharger" 22 v %}</span>{{ l }}</label>{% endfor %}
+        </div>
+
+        <hr class="ed-sep">
+        <p class="ed-h">Vocabulaire du métier</p>
+        <p class="ed-aide">Titre des sections pour ce thème (vide = titre standard). L'utilisateur peut encore le changer.</p>
+        <div class="ed-libelles" id="r-libelles">{% for cle, en in types_sections %}<label class="ed-champ" style="margin:0"><span class="ed-aide">{% for k, v in libelles_fr.items %}{% if k == cle %}{{ v }}{% endif %}{% endfor %}</span><input data-libelle="{{ cle }}" maxlength="60"></label>{% endfor %}</div>
+
+        <hr class="ed-sep">
+        <p class="ed-h">Ordre des sections</p>
+        <p class="ed-aide">Glissez pour réordonner ; décochez pour masquer par défaut. Appliqué quand un utilisateur choisit le thème.</p>
+        <ul class="ed-ordre" id="r-ordre">{% for cle, en in types_sections %}<li draggable="true" data-type="{{ cle }}"><input type="checkbox" aria-label="Afficher"> {% for k, v in libelles_fr.items %}{% if k == cle %}{{ v }}{% endif %}{% endfor %}</li>{% endfor %}</ul>
+        <p class="ed-aide" style="margin-top:14px">Les réglages sont enregistrés avec le bouton « Enregistrer ».</p>
+      </div></div>
+
+      <div class="ed-vue" data-vue="aide" hidden><div class="ed-defile ed-doc">
+        <p class="ed-h">Comment fonctionne un thème</p>
+        <p class="ed-aide" style="margin-top:4px">Le HTML est un gabarit Django qui remplit le &lt;body&gt;. La plateforme fournit le &lt;head&gt; (référencement, partage), le bouton Partager, la mesure d'audience, la traduction FR/EN et la version imprimable. Les sections vides disparaissent toutes seules : le thème s'adapte à chaque profil.</p>
+        <p class="ed-h" style="margin-top:16px">Insérer un extrait</p>
+        <div class="ed-extraits">{% for nom, code in extraits %}<button type="button" class="ed-extrait" data-extrait="{{ code }}">{{ nom }}</button>{% endfor %}</div>
+        <p class="ed-h" style="margin-top:16px">Composants prêts à l'emploi</p>
+        <dl>{% for chemin, desc in composants %}<dt>{% templatetag openblock %} include "{{ chemin }}" {% templatetag closeblock %}</dt><dd>{{ desc }}</dd>{% endfor %}</dl>
+        <p class="ed-h" style="margin-top:16px">Variables</p>
+        <dl>{% for v, desc in variables %}<dt>{{ v }}</dt><dd>{{ desc }}</dd>{% endfor %}</dl>
+        <p class="ed-h" style="margin-top:16px">Icônes (cliquez pour insérer)</p>
+        <div class="ed-icones-liste">{% for nom in icones %}<button type="button" data-extrait='{% templatetag openblock %} icone "{{ nom }}" {% templatetag closeblock %}'>{% icone nom 22 %}{{ nom }}</button>{% endfor %}</div>
+        <p class="ed-aide" style="margin-top:6px">Pensez à {% templatetag openblock %} load portfolio_icones {% templatetag closeblock %} en haut du HTML.</p>
+      </div></div>
+
+      <div class="ed-vue" data-vue="versions" hidden><div class="ed-defile">
+        <p class="ed-h">Versions publiées</p>
+        <p class="ed-aide">Recharger une version la remet dans le brouillon ; publiez ensuite pour la remettre en ligne.</p>
+        <ul class="ed-versions">{% for v in versions %}<li><span><b>v{{ v.numero }}</b> · {{ v.date|date:"d/m/Y H:i" }}{% if v.note %} · {{ v.note }}{% endif %}</span><button type="button" class="ed-btn sec pt" data-restaurer="{{ v.numero }}">Recharger</button></li>{% empty %}<li>Aucune version publiée.</li>{% endfor %}</ul>
+      </div></div>
+    </section>
+
+    <section class="ed-panneau" aria-label="Aperçu">
+      <div class="ed-apercu-barre">
+        <select id="ap-profil" aria-label="Profil de test"><option value="complet">Profil complet</option><option value="debutant">Profil débutant</option><option value="reel">Mon profil</option></select>
+        <select id="ap-palette" aria-label="Palette"></select>
+        <select id="ap-mode" aria-label="Ambiance"><option value="">Ambiance par défaut</option><option value="clair">Claire</option><option value="sombre">Sombre</option></select>
+        <span style="flex:1"></span>
+        <button type="button" class="ed-mini" data-largeur="" aria-pressed="true" title="Ordinateur">{% icone "document" 18 %}</button>
+        <button type="button" class="ed-mini" data-largeur="820" aria-pressed="false" title="Tablette">820</button>
+        <button type="button" class="ed-mini" data-largeur="390" aria-pressed="false" title="Téléphone">390</button>
+        <button type="button" class="ed-mini" id="ap-recharger" title="Actualiser">↻</button>
+        <a class="ed-mini" id="ap-ouvrir" target="_blank" rel="noopener" title="Plein écran">↗</a>
+      </div>
+      <div class="ed-cadre" id="ap-cadre" data-largeur=""><iframe id="ap-iframe" title="Aperçu du thème"></iframe></div>
+    </section>
+  </div>
+
+  <aside class="ed-audit" id="ed-audit" hidden aria-live="polite">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><p class="ed-h" style="margin:0" id="ed-audit-titre">Contrôle qualité</p><button type="button" class="ed-mini" id="ed-audit-fermer" aria-label="Fermer">×</button></div>
+    <div id="ed-audit-liste"></div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var jeton = document.querySelector("[name=csrfmiddlewaretoken]").value;
+  var D = JSON.parse(document.getElementById("ed-donnees").textContent);
+  var R = D.reglages, M = D.meta;
+  var URLS = { enregistrer: "{% url 'studio-theme-enregistrer' theme.pk %}", apercu: "{% url 'studio-theme-apercu' theme.pk %}",
+               controler: "{% url 'studio-theme-controler' theme.pk %}", publier: "{% url 'studio-theme-publier' theme.pk %}",
+               restaurer: "{% url 'studio-theme-restaurer' theme.pk 0 %}" };
+  function dire(m, ko) { if (window.ecToast) window.ecToast(m, ko ? "erreur" : undefined); else if (ko) alert(m); }
+  function post(u, corps) {
+    return fetch(u, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": jeton, "Content-Type": "application/json", "Accept": "application/json" }, body: JSON.stringify(corps || {}) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, erreur: "Erreur du serveur (" + r.status + ")." }; }); });
+  }
+  var modifie = false, etat = document.getElementById("ed-etat");
+  function marquer() { modifie = true; etat.textContent = "· non enregistré"; }
+
+  // ---------- Onglets
+  document.querySelectorAll(".ed-onglet").forEach(function (o) {
+    o.addEventListener("click", function () {
+      document.querySelectorAll(".ed-onglet").forEach(function (x) { x.setAttribute("aria-selected", x === o); });
+      document.querySelectorAll(".ed-vue").forEach(function (v) { v.hidden = v.dataset.vue !== o.dataset.vue; });
+      var t = document.querySelector('.ed-vue[data-vue="' + o.dataset.vue + '"] textarea'); if (t) { t.focus(); majLignes(t); }
+    });
+  });
+
+  // ---------- Éditeurs de code
+  var dernierCode = null, ligneErreur = null;
+  function majLignes(t) {
+    var g = t.parentNode.querySelector(".ed-lignes"), n = t.value.split("\n").length, s = "";
+    for (var i = 1; i <= n; i++) s += (t.dataset.code === "html" && i === ligneErreur ? '<span class="err">' + i + "</span>" : i) + "\n";
+    g.innerHTML = s; g.scrollTop = t.scrollTop;
+  }
+  document.querySelectorAll(".ed-code").forEach(function (t) {
+    t.value = D[t.dataset.code] || "";
+    majLignes(t);
+    t.addEventListener("input", function () { majLignes(t); marquer(); });
+    t.addEventListener("scroll", function () { t.parentNode.querySelector(".ed-lignes").scrollTop = t.scrollTop; });
+    t.addEventListener("focus", function () { dernierCode = t; });
+    t.addEventListener("keydown", function (e) {
+      if (e.key === "Tab" && !e.ctrlKey) {
+        e.preventDefault();
+        var d = t.selectionStart, f = t.selectionEnd;
+        t.setRangeText("  ", d, f, "end"); t.dispatchEvent(new Event("input"));
+      } else if (e.key === "Enter") {
+        var avant = t.value.slice(0, t.selectionStart), ligne = avant.slice(avant.lastIndexOf("\n") + 1), retrait = (ligne.match(/^\s*/) || [""])[0];
+        if (retrait) { e.preventDefault(); t.setRangeText("\n" + retrait, t.selectionStart, t.selectionEnd, "end"); t.dispatchEvent(new Event("input")); }
+      }
+    });
+  });
+  dernierCode = document.querySelector('[data-code="html"]');
+  document.addEventListener("click", function (e) {
+    var x = e.target.closest("[data-extrait]"); if (!x || !dernierCode) return;
+    dernierCode.focus(); dernierCode.setRangeText(x.dataset.extrait, dernierCode.selectionStart, dernierCode.selectionEnd, "end");
+    dernierCode.dispatchEvent(new Event("input"));
+    document.querySelector('.ed-onglet[data-vue="' + dernierCode.dataset.code + '"]').click();
+  });
+
+  // ---------- Réglages
+  document.querySelectorAll("[data-meta]").forEach(function (c) {
+    var v = M[c.dataset.meta];
+    if (c.type === "checkbox") c.checked = !!v; else c.value = v == null ? "" : v;
+    c.addEventListener("input", function () { M[c.dataset.meta] = c.type === "checkbox" ? c.checked : c.value; if (c.dataset.meta === "nom") document.getElementById("ed-titre").textContent = c.value; marquer(); });
+  });
+  document.querySelectorAll("[data-reglage]").forEach(function (c) {
+    var k = c.dataset.reglage, v = R[k];
+    if (c.type === "checkbox") c.checked = v !== false;
+    else if (c.type === "radio") c.checked = c.value === v;
+    else c.value = v == null ? "" : v;
+    c.addEventListener("input", function () {
+      R[k] = c.type === "checkbox" ? c.checked : c.type === "range" ? parseInt(c.value, 10) : c.value;
+      if (k === "rayon") document.getElementById("r-rayon-v").textContent = c.value;
+      if (k === "sombre_possible") document.querySelector('[data-jetons="jetons_sombre"]').hidden = !c.checked;
+      marquer();
+    });
+  });
+  document.getElementById("r-rayon-v").textContent = R.rayon;
+  function lum(h) { var c = [1, 3, 5].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+  function contraste(a, b) { var x = lum(a), y = lum(b); return ((Math.max(x, y) + .05) / (Math.min(x, y) + .05)).toFixed(1); }
+  var NOMS_JETONS = { fond: "Fond", surface: "Surface", encre: "Texte", doux: "Texte secondaire", trait: "Traits" };
+  document.querySelectorAll("[data-jetons]").forEach(function (zone) {
+    var cle = zone.dataset.jetons;
+    Object.keys(NOMS_JETONS).forEach(function (k) {
+      var l = document.createElement("label"); l.className = "ed-jeton";
+      l.innerHTML = '<input type="color" value="' + R[cle][k] + '"><span>' + NOMS_JETONS[k] + '<br><small class="ed-aide" data-c></small></span>';
+      var inp = l.querySelector("input"), info = l.querySelector("[data-c]");
+      function maj() { if (k === "encre" || k === "doux") { var c = contraste(R[cle][k], R[cle].fond); info.textContent = c + ":1" + (c < 4.5 ? " ⚠" : ""); } }
+      inp.addEventListener("input", function () { R[cle][k] = inp.value; maj(); zone.querySelectorAll("[data-c]").forEach(function () {}); marquer(); });
+      zone.appendChild(l); maj();
+    });
+    if (cle === "jetons_sombre") zone.hidden = R.sombre_possible === false;
+  });
+  var zonePal = document.getElementById("r-palettes"), selPal = document.getElementById("ap-palette");
+  function dessinerPalettes() {
+    zonePal.innerHTML = ""; selPal.innerHTML = "";
+    R.palettes.forEach(function (p, i) {
+      var d = document.createElement("div"); d.className = "ed-palette";
+      d.innerHTML = '<input type="color" value="' + p[0] + '" aria-label="Principale"><input type="color" value="' + p[1] + '" aria-label="Accent"><span class="contr"></span>' + (R.palettes.length > 1 ? '<button type="button" class="ed-btn sec pt" aria-label="Retirer">×</button>' : "");
+      var c = d.querySelectorAll("input"), info = d.querySelector(".contr");
+      function maj() { var b = Math.max(contraste(p[0], "#FFFFFF"), contraste(p[0], "#14161A")); info.textContent = "boutons " + b + ":1" + (b < 4.5 ? " ⚠" : ""); }
+      c[0].addEventListener("input", function () { p[0] = c[0].value; maj(); marquer(); });
+      c[1].addEventListener("input", function () { p[1] = c[1].value; marquer(); });
+      var x = d.querySelector("button"); if (x) x.addEventListener("click", function () { R.palettes.splice(i, 1); dessinerPalettes(); marquer(); });
+      zonePal.appendChild(d); maj();
+      var o = document.createElement("option"); o.value = i; o.textContent = "Palette " + (i + 1); selPal.appendChild(o);
+    });
+  }
+  dessinerPalettes();
+  document.getElementById("r-palette-ajout").addEventListener("click", function () { R.palettes.push(["#1F4E79", "#F2A541"]); dessinerPalettes(); marquer(); });
+  document.querySelectorAll("[data-libelle]").forEach(function (c) {
+    c.value = (R.libelles || {})[c.dataset.libelle] || "";
+    c.addEventListener("input", function () { R.libelles = R.libelles || {}; if (c.value) R.libelles[c.dataset.libelle] = c.value; else delete R.libelles[c.dataset.libelle]; marquer(); });
+  });
+  var ordre = document.getElementById("r-ordre");
+  (R.ordre || []).slice().reverse().forEach(function (t) { var li = ordre.querySelector('[data-type="' + t + '"]'); if (li) { ordre.prepend(li); li.querySelector("input").checked = true; } });
+  function lireOrdre() { R.ordre = Array.prototype.filter.call(ordre.children, function (li) { return li.querySelector("input").checked; }).map(function (li) { return li.dataset.type; }); marquer(); }
+  ordre.addEventListener("change", lireOrdre);
+  var glisse = null;
+  ordre.addEventListener("dragstart", function (e) { glisse = e.target.closest("li"); glisse.classList.add("glisse"); });
+  ordre.addEventListener("dragend", function () { if (glisse) glisse.classList.remove("glisse"); glisse = null; lireOrdre(); });
+  ordre.addEventListener("dragover", function (e) { e.preventDefault(); var c = e.target.closest("li"); if (!c || c === glisse) return; var r = c.getBoundingClientRect(); ordre.insertBefore(glisse, e.clientY - r.top > r.height / 2 ? c.nextSibling : c); });
+
+  // ---------- Aperçu
+  var iframe = document.getElementById("ap-iframe"), cadre = document.getElementById("ap-cadre");
+  function urlApercu() {
+    return URLS.apercu + "?profil=" + document.getElementById("ap-profil").value + "&palette=" + selPal.value + "&mode=" + document.getElementById("ap-mode").value + "&_=" + Date.now();
+  }
+  function rafraichir() {
+    var y = 0; try { y = iframe.contentWindow.scrollY; } catch (e) {}
+    iframe.onload = function () { try { iframe.contentWindow.scrollTo(0, y); } catch (e) {} };
+    iframe.src = urlApercu(); document.getElementById("ap-ouvrir").href = iframe.src;
+  }
+  ["ap-profil", "ap-palette", "ap-mode"].forEach(function (id) { document.getElementById(id).addEventListener("change", rafraichir); });
+  document.getElementById("ap-recharger").addEventListener("click", rafraichir);
+  document.querySelectorAll("[data-largeur]").forEach(function (b) {
+    if (b.tagName !== "BUTTON") return;
+    b.addEventListener("click", function () { document.querySelectorAll("button[data-largeur]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); cadre.dataset.largeur = b.dataset.largeur; });
+  });
+  rafraichir();
+
+  // ---------- Enregistrer, contrôler, publier
+  function corps() { return { html: document.querySelector('[data-code="html"]').value, css: document.querySelector('[data-code="css"]').value, js: document.querySelector('[data-code="js"]').value, reglages: R, meta: M }; }
+  function enregistrer() {
+    var b = document.getElementById("ed-enregistrer"); b.disabled = true;
+    return post(URLS.enregistrer, corps()).then(function (j) {
+      var zoneErr = document.getElementById("ed-erreur-html");
+      ligneErreur = j.erreur && j.erreur.ligne ? j.erreur.ligne : null;
+      zoneErr.hidden = !j.erreur; zoneErr.textContent = j.erreur ? j.erreur.message + (j.erreur.ligne ? " — ligne " + j.erreur.ligne : "") : "";
+      majLignes(document.querySelector('[data-code="html"]'));
+      if (!j.ok) { dire(j.erreur || "Enregistrement impossible.", true); return j; }
+      modifie = false; etat.textContent = "· enregistré à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+      document.getElementById("ed-modif").hidden = !j.modifie;
+      rafraichir(); return j;
+    }).catch(function () { dire("Pas de connexion : rien n'a été enregistré.", true); }).finally(function () { b.disabled = false; });
+  }
+  document.getElementById("ed-enregistrer").addEventListener("click", enregistrer);
+  document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); enregistrer(); } });
+  window.addEventListener("beforeunload", function (e) { if (modifie) { e.preventDefault(); e.returnValue = ""; } });
+
+  var audit = document.getElementById("ed-audit");
+  function montrer(points, titre) {
+    var symb = { erreur: "!", avertissement: "?", ok: "✓" };
+    document.getElementById("ed-audit-titre").textContent = titre;
+    document.getElementById("ed-audit-liste").innerHTML = points.map(function (p) {
+      return '<div class="ed-point ' + p.niveau + '"><i>' + symb[p.niveau] + "</i><div>" + p.titre.replace(/</g, "&lt;") + (p.detail ? "<small>" + p.detail.replace(/</g, "&lt;") + "</small>" : "") + "</div></div>";
+    }).join("");
+    audit.hidden = false;
+  }
+  document.getElementById("ed-audit-fermer").addEventListener("click", function () { audit.hidden = true; });
+  document.getElementById("ed-controler").addEventListener("click", function () {
+    var b = this; b.disabled = true; b.textContent = "Contrôle en cours…";
+    enregistrer().then(function () { return post(URLS.controler, {}); }).then(function (j) {
+      var n = j.points.filter(function (p) { return p.niveau === "erreur"; }).length, a = j.points.filter(function (p) { return p.niveau === "avertissement"; }).length;
+      montrer(j.points, n ? n + " erreur(s) à corriger" : a ? "Publiable, " + a + " point(s) à améliorer" : "Parfait : rien à signaler");
+    }).finally(function () { b.disabled = false; b.textContent = "Contrôler la qualité"; });
+  });
+  document.getElementById("ed-publier").addEventListener("click", function () {
+    var note = prompt("Note de version (ce qui change) :", "");
+    if (note === null) return;
+    var b = this; b.disabled = true; b.textContent = "Publication…";
+    enregistrer().then(function () { return post(URLS.publier, { note: note }); }).then(function (j) {
+      if (!j.ok) { montrer(j.points || [], j.erreur || "Publication refusée"); return; }
+      dire(j.message); setTimeout(function () { location.reload(); }, 900);
+    }).finally(function () { b.disabled = false; b.textContent = "Publier"; });
+  });
+  document.addEventListener("click", function (e) {
+    var r = e.target.closest("[data-restaurer]"); if (!r) return;
+    if (!confirm("Remplacer le brouillon par la version " + r.dataset.restaurer + " ?")) return;
+    post(URLS.restaurer.replace("/0/", "/" + r.dataset.restaurer + "/"), {}).then(function (j) { dire(j.message); modifie = false; setTimeout(function () { location.reload(); }, 600); });
+  });
+})();
+</script>
+{% endblock %}

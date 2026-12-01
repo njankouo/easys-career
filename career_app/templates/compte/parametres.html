@@ -1,0 +1,163 @@
+{% extends 'espace.html' %}
+{% block titre %}Paramètres{% endblock %}
+{% block titre_page %}Paramètres{% endblock %}
+
+{% block styles %}
+<style>
+  .pa-carte { border-radius: 26px; background: #FFFDF9; padding: 22px; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 10px 30px -22px rgba(23,38,42,.25); scroll-margin-top: 96px; }
+  .pa-titre { font-size: 18px; font-weight: 600; }
+  .pa-champ { width: 100%; border-radius: 14px; border: 1px solid #E2DCD1; background: #fff; padding: 10px 13px; font-size: 14.5px; }
+  .pa-champ:focus { outline: none; border-color: var(--a); box-shadow: 0 0 0 4px rgba(18,63,71,.1); }
+  .pa-etiquette { display: block; margin-bottom: 6px; font-size: 13.5px; font-weight: 500; }
+  .pa-bouton { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 10px 18px; font-size: 14px; font-weight: 500; color: #fff; background: var(--a); }
+  .pa-bouton.clair { color: var(--ink); background: transparent; border: 1px solid #E2DCD1; }
+  .pa-bouton.danger { background: #9E3D2B; }
+  .pa-bouton:disabled { opacity: .6; }
+  .pa-nav { position: sticky; top: 96px; }
+  .pa-nav a { display: block; border-radius: 12px; padding: 9px 12px; font-size: 14.5px; color: #4A5658; }
+  .pa-nav a:hover { background: #FFFDF9; color: #17262A; }
+  .pa-ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; border-top: 1px solid #EFE9DF; padding: 14px 0; }
+  .pa-ligne:first-child { border-top: 0; }
+  .pa-interrupteur { position: relative; width: 46px; height: 26px; flex-shrink: 0; border-radius: 999px; background: #D6CFC2; transition: background-color .2s; cursor: pointer; border: 0; }
+  .pa-interrupteur::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 999px; background: #fff; transition: transform .2s; }
+  .pa-interrupteur[aria-checked="true"] { background: var(--a); }
+  .pa-interrupteur[aria-checked="true"]::after { transform: translateX(20px); }
+  .pa-statut { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+  .pa-statut.reussi { background: #E5F1EA; color: #2F7A55; } .pa-statut.en_attente { background: #FBF1E1; color: #8A6A3E; } .pa-statut.echoue, .pa-statut.annule { background: #FBEAE5; color: #9E3D2B; }
+  .pa-message { border-radius: 16px; padding: 12px 14px; font-size: 14px; }
+  .pa-message[hidden] { display: none; }
+  .pa-page { max-width: 1060px; margin: 0 auto; }
+  .pa-grille { display: grid; gap: 24px; }
+  @media (min-width: 1024px) { .pa-grille { grid-template-columns: 200px minmax(0, 1fr); } }
+</style>
+{% endblock %}
+
+{% block main %}
+<main class="pa-page px-4 pb-10 sm:px-6">
+  {% csrf_token %}
+  {% if message %}<p class="pa-message mb-5" style="background:var(--as);color:var(--ink)" role="status">{{ message }}</p>{% endif %}
+  <div class="pa-grille">
+    <nav class="pa-nav hidden lg:block" aria-label="Rubriques des paramètres">
+      <a href="#compte">Mon compte</a><a href="#abonnement">Abonnement</a><a href="#confidentialite">Confidentialité</a><a href="#danger">Supprimer le compte</a>
+    </nav>
+
+    <div class="space-y-5">
+      <!-- Compte -->
+      <section class="pa-carte" id="compte">
+        <h2 class="pa-titre">Mon compte</h2>
+        <form class="mt-4 grid gap-4 sm:grid-cols-2" id="pa-noms">
+          <label><span class="pa-etiquette">Prénom</span><input class="pa-champ" name="first_name" value="{{ user.first_name }}" autocomplete="given-name"></label>
+          <label><span class="pa-etiquette">Nom</span><input class="pa-champ" name="last_name" value="{{ user.last_name }}" autocomplete="family-name"></label>
+          <div class="sm:col-span-2"><button type="submit" class="pa-bouton">Enregistrer</button></div>
+        </form>
+        <form class="mt-6 border-t pt-5" style="border-color:#EFE9DF" id="pa-email">
+          <label class="block max-w-md"><span class="pa-etiquette">Adresse e-mail <span class="font-normal text-gris">(sert à vous connecter)</span></span>
+            <input class="pa-champ" type="email" name="email" value="{{ user.email }}" autocomplete="email" required></label>
+          <p class="mt-2 text-[13px] text-gris">Un lien de confirmation part vers la nouvelle adresse. Rien ne change tant qu'il n'est pas ouvert.</p>
+          <button type="submit" class="pa-bouton clair mt-3">Changer d'adresse</button>
+        </form>
+      </section>
+
+      <!-- Abonnement -->
+      <section class="pa-carte" id="abonnement">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h2 class="pa-titre">Abonnement</h2>
+          <a href="{% url 'premium' %}" class="pa-bouton">{% if abonnement %}Prolonger{% else %}Passer à Premium{% endif %}</a>
+        </div>
+        <p class="mt-2 text-[14.5px]">{% if abonnement %}Premium jusqu'au <b>{{ abonnement.fin|date:"j F Y" }}</b>. Aucun renouvellement automatique.{% else %}Formule gratuite : {{ assistant_quota }} propositions de l'assistant par mois, {{ assistant_restant }} restante{{ assistant_restant|pluralize }} ce mois-ci.{% endif %}</p>
+        {% if paiements_liste %}
+        <h3 class="mt-5 text-[14px] font-medium text-gris">Historique des paiements</h3>
+        <div class="mt-1">
+          {% for p in paiements_liste %}
+          <div class="pa-ligne text-[14px]">
+            <span class="w-28 shrink-0 text-gris">{{ p.date_creation|date:"j M Y" }}</span>
+            <span class="min-w-0 flex-1">{{ p.libelle }} <span class="text-gris">· {{ p.montant }} {{ p.devise }}</span></span>
+            <span class="pa-statut {{ p.statut }}">{{ p.get_statut_display }}</span>
+            {% if p.statut == 'reussi' %}<a href="{% url 'paiement-recu' p.reference %}" class="text-[13.5px] underline-offset-4 hover:underline" style="color:var(--a)">Reçu</a>{% elif p.statut == 'en_attente' %}<a href="{% url 'paiement-retour' %}?ref={{ p.reference }}" class="text-[13.5px] underline-offset-4 hover:underline" style="color:var(--a)">Vérifier</a>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </section>
+
+      <!-- Confidentialité -->
+      <section class="pa-carte" id="confidentialite">
+        <h2 class="pa-titre">Confidentialité et données</h2>
+        <div class="mt-3">
+          <div class="pa-ligne">
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">Traitement de mes documents par l'assistant IA</p>
+              <p class="mt-1 text-[13.5px] text-gris">Vos CV, lettres et annonces sont envoyés à Anthropic (États-Unis) pour être analysés, puis renvoyés. Ils ne servent pas à entraîner ses modèles. Sans cet accord, tout fonctionne, sauf l'assistant.{% if not ia %} L'assistant n'est pas activé sur ce site pour le moment.{% endif %}</p>
+            </div>
+            <button type="button" class="pa-interrupteur" role="switch" aria-checked="{% if consent_ia %}true{% else %}false{% endif %}" data-consentement="ia" aria-label="Autoriser le traitement par l'assistant IA"></button>
+          </div>
+          <div class="pa-ligne">
+            <div class="min-w-0 flex-1">
+              <p class="font-medium">Exporter toutes mes données</p>
+              <p class="mt-1 text-[13.5px] text-gris">Un fichier zip avec votre profil, vos CV, lettres, candidatures, paiements et les fichiers déposés.</p>
+            </div>
+            <a href="{% url 'parametres-export' %}" class="pa-bouton clair">Télécharger</a>
+          </div>
+          <div class="pa-ligne">
+            <div class="min-w-0 flex-1"><p class="font-medium">Textes de référence</p></div>
+            <a href="{% url 'cgu' %}" class="text-[14px] underline-offset-4 hover:underline" style="color:var(--a)">Conditions d'utilisation</a>
+            <a href="{% url 'confidentialite' %}" class="text-[14px] underline-offset-4 hover:underline" style="color:var(--a)">Politique de confidentialité</a>
+          </div>
+        </div>
+        {% if historique_consentements %}
+        <details class="mt-3 text-[13px] text-gris"><summary class="cursor-pointer">Historique de vos accords</summary>
+          <ul class="mt-2 space-y-1">{% for c in historique_consentements %}<li>{{ c.date|date:"j/m/Y H:i" }} · {{ c.get_type_display }} · {% if c.accepte %}accepté{% else %}retiré{% endif %} (version {{ c.version }})</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+      </section>
+
+      <!-- Suppression -->
+      <section class="pa-carte" id="danger" style="border:1px solid #F1D5CE">
+        <h2 class="pa-titre" style="color:#9E3D2B">Supprimer mon compte</h2>
+        <p class="mt-2 text-[14px] text-gris">Votre profil, vos CV, lettres, candidatures et fichiers sont effacés définitivement. Les reçus de paiement sont conservés sans lien avec votre compte, pour la comptabilité. Pensez à exporter vos données avant.</p>
+        <form class="mt-4 flex flex-wrap items-end gap-3" id="pa-supprimer">
+          <label><span class="pa-etiquette">Écrivez SUPPRIMER pour confirmer</span><input class="pa-champ" name="confirmation" autocomplete="off" style="max-width:240px"></label>
+          <button type="submit" class="pa-bouton danger">Supprimer définitivement</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var jeton = (document.querySelector("[name=csrfmiddlewaretoken]") || {}).value || "";
+  var dire = window.ecToast || function (t) { alert(t); };
+  function poster(url, corps) {
+    return fetch(url, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRFToken": jeton }, body: JSON.stringify(corps || {}) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.erreur || "L'action n'a pas abouti."); return j; }); });
+  }
+  function formulaire(id, url, apres) {
+    var f = document.getElementById(id);
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var b = f.querySelector("button[type=submit]"); b.disabled = true;
+      poster(url, Object.fromEntries(new FormData(f))).then(function (j) { if (apres) apres(j); else dire(j.message); })
+        .catch(function (err) { dire(err.message); }).then(function () { b.disabled = false; });
+    });
+  }
+  formulaire("pa-noms", "{% url 'parametres-compte' %}");
+  formulaire("pa-email", "{% url 'parametres-email' %}");
+  formulaire("pa-supprimer", "{% url 'parametres-supprimer' %}", function (j) { location.href = j.url; });
+  document.getElementById("pa-supprimer").addEventListener("submit", function (e) {
+    if (this.confirmation.value.trim().toUpperCase() === "SUPPRIMER" && !confirm("Dernière vérification : supprimer définitivement votre compte ?")) { e.stopImmediatePropagation(); e.preventDefault(); }
+  }, true);
+  document.querySelectorAll("[data-consentement]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var oui = b.getAttribute("aria-checked") !== "true";
+      poster("{% url 'consentement' %}", { type: b.dataset.consentement, accepte: oui })
+        .then(function () { b.setAttribute("aria-checked", String(oui)); dire(oui ? "Accord enregistré" : "Accord retiré : l'assistant ne recevra plus vos documents"); })
+        .catch(function (err) { dire(err.message); });
+    });
+  });
+})();
+</script>
+{% endblock %}

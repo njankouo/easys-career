@@ -1,140 +1,96 @@
-# Django #
-*.log
-*.pot
-*.pyc
-__pycache__
+# =============================================================================
+# EasyCareer : fichiers à ne jamais versionner
+# Les migrations (career_app/migrations/) SONT versionnées : ne les ajoutez pas ici.
+# =============================================================================
+
+# ---- Secrets et configuration locale (clés API : ANTHROPIC, CINETPAY…)
+.env
+.env.*
+!.env.exemple
+*.env
+secrets.json
+credentials.json
+local_settings.py
+settings_local.py
+*.pem
+*.key
+
+# ---- Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+build/
+dist/
+pip-wheel-metadata/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.tox/
+
+# ---- Environnements virtuels
+venv/
+.venv/
+env/
+ENV/
+.python-version
+
+# ---- Django
 db.sqlite3
-media
+db.sqlite3-journal
+*.sqlite3
+/media/
+media/
+/staticfiles/
+staticfiles/
+/static_collected/
+*.log
+logs/
 
-# Backup files # 
-*.bak 
+# ---- Fichiers déposés par les utilisateurs (photos, signatures, CV importés) : jamais dans Git
+**/profils/photos/
+**/lettres/signatures/
+**/imports/
 
-# If you are using PyCharm # 
-# User-specific stuff
-.idea/**/workspace.xml
-.idea/**/tasks.xml
-.idea/**/usage.statistics.xml
-.idea/**/dictionaries
-.idea/**/shelf
-.idea/misc.xml,
-.idea/jsLibraryMappings.xml
+# ---- Sauvegardes créées par les scripts de correctifs EasyCareer
+*.avant-correctifs
+*.avant
+*.bak
+*.orig
+*.rej
 
-# AWS User-specific
-.idea/**/aws.xml
+# ---- E-mails écrits sur disque en développement (backend « filebased »)
+courriels/
+emails_dev/
 
-# Generated files
-.idea/**/contentModel.xml
+# ---- Chromium / Playwright (navigateurs téléchargés localement)
+.cache/ms-playwright/
+ms-playwright/
 
-# Sensitive or high-churn files
-.idea/**/dataSources/
-.idea/**/dataSources.ids
-.idea/**/dataSources.local.xml
-.idea/**/sqlDataSources.xml
-.idea/**/dynamic.xml
-.idea/**/uiDesigner.xml
-.idea/**/dbnavigator.xml
+# ---- Node (si Tailwind ou d'autres outils sont installés en local)
+node_modules/
+npm-debug.log*
+yarn-error.log*
 
-# Gradle
-.idea/**/gradle.xml
-.idea/**/libraries
+# ---- Docker (données locales)
+docker-data/
+*.pid
 
-# File-based project format
-*.iws
+# ---- Éditeurs et systèmes
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
 
-# IntelliJ
-out/
-
-# JIRA plugin
-atlassian-ide-plugin.xml
-
-# Python # 
-*.py[cod] 
-*$py.class 
-
-# Distribution / packaging 
-.Python build/ 
-develop-eggs/ 
-dist/ 
-downloads/ 
-eggs/ 
-.eggs/ 
-lib/ 
-lib64/ 
-parts/ 
-sdist/ 
-var/ 
-wheels/ 
-*.whl
-*.egg-info/ 
-.installed.cfg 
-*.egg 
-*.manifest 
-*.spec 
-
-# Installer logs 
-pip-log.txt 
-pip-delete-this-directory.txt 
-
-# Unit test / coverage reports 
-htmlcov/ 
-.tox/ 
-.coverage 
-.coverage.* 
-.cache 
-.pytest_cache/ 
-nosetests.xml 
-coverage.xml 
-*.cover 
-.hypothesis/ 
-
-# Jupyter Notebook 
-.ipynb_checkpoints 
-
-# pyenv 
-.python-version 
-
-# celery 
-celerybeat-schedule.* 
-
-# SageMath parsed files 
-*.sage.py 
-
-# Environments 
-.env 
-.venv 
-env/ 
-venv/ 
-ENV/ 
-env.bak/ 
-venv.bak/ 
-
-# mkdocs documentation 
-/site 
-
-# mypy 
-.mypy_cache/ 
-
-# Sublime Text # 
-*.tmlanguage.cache 
-*.tmPreferences.cache 
-*.stTheme.cache 
-*.sublime-workspace 
-*.sublime-project 
-
-# sftp configuration file 
-sftp-config.json 
-
-# Package control specific files Package 
-Control.last-run 
-Control.ca-list 
-Control.ca-bundle 
-Control.system-ca-bundle 
-GitHub.sublime-settings 
-
-# Visual Studio Code # 
-.vscode/* 
-!.vscode/settings.json 
-!.vscode/tasks.json 
-!.vscode/launch.json 
-!.vscode/extensions.json 
-.history
+# ---- Archives livrées (zip des mises à jour)
+*.zip

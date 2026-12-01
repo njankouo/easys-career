@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="{{ polices_url }}">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: {{ dim.largeur }}px; height: {{ dim.hauteur }}px; overflow: hidden; }
+  body { font-family: "{{ police_x }}", system-ui, sans-serif; background: {{ couleur_p }}; color: {{ sur_p }}; position: relative; }
+  h1, .nom { font-family: "{{ police_t }}", Georgia, serif; }
+  .photo { object-fit: cover; }
+  .accent { color: {{ couleur_s }}; }
+  .url { font-weight: 600; opacity: .95; }
+  .filet { position: absolute; background: {{ couleur_s }}; }
+
+  /* Aperçu de lien 1200 × 630 */
+  .apercu { display: grid; grid-template-columns: 1fr 380px; height: 100%; }
+  .apercu .texte { padding: 64px 56px; display: flex; flex-direction: column; gap: 22px; }
+  .apercu .nom { font-size: 30px; font-weight: 600; }
+  .apercu .titre { font-size: 22px; opacity: .8; margin-top: -14px; }
+  .apercu h1 { font-size: 46px; line-height: 1.12; font-weight: 600; margin-top: auto; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .apercu .url { font-size: 22px; }
+  .apercu .visuel { position: relative; background: {{ couleur_s }}; }
+  .apercu .visuel img { width: 100%; height: 100%; }
+
+  /* Story 1080 × 1920 */
+  .story { display: flex; flex-direction: column; height: 100%; padding: 120px 90px 110px; gap: 40px; }
+  .story .photo { width: 420px; height: 420px; border-radius: 50%; border: 12px solid {{ couleur_s }}; }
+  .story .nom { font-size: 76px; font-weight: 700; line-height: 1.02; }
+  .story .titre { font-size: 40px; opacity: .85; }
+  .story h1 { font-size: 58px; line-height: 1.18; font-weight: 600; }
+  .story .projets { display: flex; gap: 18px; margin-top: auto; }
+  .story .projets img { width: 285px; height: 285px; object-fit: cover; border-radius: 16px; }
+  .story .pied { display: flex; align-items: center; gap: 30px; }
+  .story .pied svg { width: 190px; height: 190px; border-radius: 16px; }
+  .story .url { font-size: 36px; }
+  .story .invite { font-size: 30px; opacity: .8; }
+
+  /* Carré 1080 × 1080 */
+  .carre { display: flex; flex-direction: column; height: 100%; padding: 90px; gap: 30px; }
+  .carre .haut { display: flex; align-items: center; gap: 30px; }
+  .carre .photo { width: 190px; height: 190px; border-radius: 50%; }
+  .carre .nom { font-size: 54px; font-weight: 700; line-height: 1.05; }
+  .carre .titre { font-size: 30px; opacity: .85; }
+  .carre h1 { font-size: 60px; line-height: 1.15; font-weight: 600; margin-top: auto; }
+  .carre .url { font-size: 32px; }
+
+  /* Bannière LinkedIn 1584 × 396 : le bas à gauche est masqué par la photo de profil */
+  .banniere { height: 100%; display: flex; align-items: center; justify-content: flex-end; padding: 0 90px 0 520px; }
+  .banniere h1 { font-size: 40px; line-height: 1.2; font-weight: 600; text-align: right; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .banniere .url { font-size: 24px; text-align: right; margin-top: 16px; display: block; }
+</style></head>
+<body>
+{% if format == "apercu" %}
+  <div class="apercu">
+    <div class="texte">
+      <p class="nom">{{ nom }}</p>
+      <p class="titre">{{ profil.titre }}{% if faits.lieu %} · {{ faits.lieu }}{% endif %}</p>
+      <h1>{{ portfolio.titre_accueil }}</h1>
+      <p class="url">{{ request.get_host }}/p/{{ portfolio.slug }}</p>
+    </div>
+    <div class="visuel">{% if visuel %}<img class="photo" src="{{ visuel }}" alt="">{% endif %}</div>
+  </div>
+{% elif format == "story" %}
+  <div class="story">
+    {% if visuel %}<img class="photo" src="{{ visuel }}" alt="">{% endif %}
+    <div><p class="nom">{{ nom }}</p><p class="titre">{{ profil.titre }}</p></div>
+    <h1>{{ portfolio.titre_accueil }}</h1>
+    {% if projets_cartes %}<div class="projets">{% for x in projets_cartes %}<img src="{{ x.image_couverture.image.url }}" alt="">{% endfor %}</div>{% endif %}
+    <div class="pied">{% if qr %}{{ qr|safe }}{% endif %}<div><p class="invite">Mon portfolio</p><p class="url">{{ request.get_host }}/p/{{ portfolio.slug }}</p></div></div>
+  </div>
+{% elif format == "carre" %}
+  <div class="carre">
+    <div class="haut">{% if visuel %}<img class="photo" src="{{ visuel }}" alt="">{% endif %}<div><p class="nom">{{ nom }}</p><p class="titre">{{ profil.titre }}</p></div></div>
+    <h1>{{ portfolio.titre_accueil }}</h1>
+    <p class="url accent">{{ request.get_host }}/p/{{ portfolio.slug }}</p>
+  </div>
+{% else %}
+  <div class="banniere"><div><h1>{{ portfolio.titre_accueil }}</h1><span class="url accent">{{ request.get_host }}/p/{{ portfolio.slug }}</span></div></div>
+{% endif %}
+</body></html>

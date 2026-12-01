@@ -9,7 +9,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Max, Q
-
+from cities_light.models import City, Country, Region
 import secrets
 from datetime import timedelta
 
@@ -187,9 +187,10 @@ class Profil(Horodatage, Traduisible):
 
     # Coordonnées
     telephone = models.CharField("téléphone", max_length=30, blank=True)
-    email_public = models.EmailField("e-mail public", blank=True)
-    ville = models.CharField("ville", max_length=100, blank=True)
-    pays = models.CharField("pays", max_length=100, blank=True)
+    email_public = models.EmailField("e-mail public", blank=True)  
+    pays = models.ForeignKey(Country, on_delete=models.SET_NULL, null=True, blank=True)
+   
+    ville = models.ForeignKey(City, on_delete=models.SET_NULL, null=True, blank=True)
     site_web = models.URLField("site web", blank=True)
 
     # Réseaux
@@ -833,6 +834,7 @@ class ModeleCV(Horodatage):
     police_titres_defaut = models.CharField("police des titres", max_length=60, default="Fraunces")
     police_texte_defaut = models.CharField("police du texte", max_length=60, default="Inter")
     photo_possible = models.BooleanField("prévoit une photo", default=True)
+    options = models.JSONField("options de mise en page", default=dict, blank=True)
 
     est_premium = models.BooleanField("premium", default=False)
     actif = models.BooleanField("actif", default=True)
@@ -1377,6 +1379,11 @@ class LettreMotivation(Horodatage):
         related_name="lettres_motivation", verbose_name="CV assorti",
         help_text="La lettre reprend l'en-tête, les couleurs et les polices de ce CV.",
     )
+    mise_en_page = models.ForeignKey(
+        "ThemeLettre", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="lettres", verbose_name="mise en page",
+        help_text="Vide : mise en page assortie au CV.",
+    )
 
     # Repère interne
     titre = models.CharField(
@@ -1719,6 +1726,11 @@ class Portfolio(Horodatage, Traduisible):
     est_publie = models.BooleanField("publié", default=False)
     date_publication = models.DateTimeField("publié le", null=True, blank=True)
 
+
+    options = models.JSONField("options d'affichage", default=dict, blank=True,
+                               help_text="Modèle choisi, ambiance, WhatsApp, e-mail, téléphone, code QR.")
+
+
     class Meta:
         verbose_name = "portfolio"
         verbose_name_plural = "portfolios"
@@ -2005,3 +2017,440 @@ class CodeConnexion(models.Model):
         self.essais += 1
         self.save(update_fields=["essais"])
         return False
+
+
+
+# =============================================================================
+# Contenu d'exemple versé dans un CV (pour pouvoir l'effacer en un clic)
+# =============================================================================
+class ContenuExemple(models.Model):
+    cv = models.ForeignKey("CV", on_delete=models.CASCADE, related_name="contenus_exemple", verbose_name="CV")
+    content_type = models.ForeignKey(ContentType, on_delete=models.CASCADE)
+    object_id = models.PositiveIntegerField()
+    objet = GenericForeignKey("content_type", "object_id")
+    champ = models.CharField("champ du CV", max_length=40, blank=True)   # titre_affiche, resume_affiche
+    valeur = models.TextField("texte d'exemple", blank=True)
+    date_creation = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "contenu d'exemple"
+        verbose_name_plural = "contenus d'exemple"
+        indexes = [models.Index(fields=["cv", "content_type"])]
+
+    def __str__(self):
+        return f"Exemple dans {self.cv_id} : {self.champ or self.content_type.model} {self.object_id}"
+
+
+# =============================================================================
+# Analyse d'une offre (une par candidature) : score, mots-clés, exigences, relecture, entretien.
+# =============================================================================
+class AnalyseOffre(models.Model):
+    candidature = models.OneToOneField(Candidature, on_delete=models.CASCADE, related_name="analyse",
+                                       verbose_name="candidature")
+    cv_source = models.ForeignKey(CV, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                  verbose_name="CV analysé")
+    cv_anglais = models.ForeignKey(CV, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                   verbose_name="version anglaise")
+    score = models.PositiveSmallIntegerField("score d'adéquation", default=0)
+    resultat = models.JSONField("analyse", default=dict, blank=True)
+    recruteur = models.JSONField("relecture recruteur", default=dict, blank=True)
+    entretien = models.JSONField("préparation à l'entretien", default=dict, blank=True)
+    date_creation = models.DateTimeField(auto_now_add=True)
+    date_modification = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "analyse d'offre"
+        verbose_name_plural = "analyses d'offres"
+
+    def __str__(self):
+        return f"{self.candidature} : {self.score} %"
+
+
+
+
+class ImportCV(models.Model):
+    """CV déposé (ou CV EasyCareer) passé à la relecture : audit, corrections, données extraites."""
+    profil = models.ForeignKey(Profil, on_delete=models.CASCADE, related_name="imports_cv", verbose_name="profil")
+    nom_fichier = models.CharField("fichier", max_length=200, blank=True)
+    cv_source = models.ForeignKey(CV, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                  verbose_name="CV EasyCareer relu")
+    texte = models.TextField("texte du CV", blank=True)
+    score = models.PositiveSmallIntegerField("note", default=0)
+    resultat = models.JSONField("audit", default=dict, blank=True)
+    applique = models.JSONField("ce qui a été importé ou corrigé", default=dict, blank=True)
+    cv_cree = models.ForeignKey(CV, on_delete=models.SET_NULL, null=True, blank=True, related_name="+",
+                                verbose_name="CV corrigé créé")
+    date_creation = models.DateTimeField("déposé le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "CV importé"
+        verbose_name_plural = "CV importés"
+        ordering = ["-date_creation"]
+
+    def __str__(self):
+        return f"{self.nom_fichier or self.cv_source or 'CV'} ({self.score}/100)"
+
+
+from django.conf import settings as _settings
+
+
+class Notification(models.Model):
+    """Message affiché dans la cloche du tableau de bord."""
+    utilisateur = models.ForeignKey(_settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications_ec")
+    titre = models.CharField("titre", max_length=150)
+    texte = models.CharField("texte", max_length=300, blank=True)
+    url = models.CharField("lien", max_length=300, blank=True)
+    lue = models.BooleanField("lue", default=False)
+    date_creation = models.DateTimeField("créée le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "notification"
+        ordering = ["-date_creation"]
+
+    def __str__(self):
+        return self.titre
+
+
+class UsageAssistant(models.Model):
+    """Compteur mensuel des propositions de l'assistant (durable, contrairement au cache)."""
+    utilisateur = models.ForeignKey(_settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="usages_assistant")
+    mois = models.CharField("mois", max_length=7)
+    compte = models.PositiveIntegerField("propositions utilisées", default=0)
+
+    class Meta:
+        verbose_name = "usage de l'assistant"
+        verbose_name_plural = "usages de l'assistant"
+        constraints = [models.UniqueConstraint(fields=["utilisateur", "mois"], name="usage_unique_par_mois")]
+
+    def __str__(self):
+        return f"{self.utilisateur} – {self.mois} : {self.compte}"
+
+
+class Paiement(models.Model):
+    """Paiement Mobile Money ou carte. Conservé même si le compte est supprimé (comptabilité)."""
+    class Statut(models.TextChoices):
+        EN_ATTENTE = "en_attente", "En attente"
+        REUSSI = "reussi", "Réussi"
+        ECHOUE = "echoue", "Échoué"
+        ANNULE = "annule", "Annulé"
+
+    utilisateur = models.ForeignKey(_settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="paiements_ec")
+    email = models.EmailField("e-mail du client", blank=True)
+    nom_client = models.CharField("nom du client", max_length=150, blank=True)
+    formule = models.CharField("formule", max_length=30)
+    libelle = models.CharField("libellé", max_length=120)
+    montant = models.PositiveIntegerField("montant")
+    devise = models.CharField("devise", max_length=3, default="XAF")
+    jours = models.PositiveSmallIntegerField("durée en jours", default=30)
+    fournisseur = models.CharField("prestataire", max_length=30)
+    reference = models.CharField("référence", max_length=40, unique=True)
+    statut = models.CharField("statut", max_length=12, choices=Statut.choices, default=Statut.EN_ATTENTE)
+    moyen = models.CharField("moyen de paiement", max_length=40, blank=True)
+    donnees = models.JSONField("réponses du prestataire", default=dict, blank=True)
+    date_creation = models.DateTimeField("créé le", auto_now_add=True)
+    date_validation = models.DateTimeField("validé le", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "paiement"
+        ordering = ["-date_creation"]
+
+    def __str__(self):
+        return f"{self.reference} – {self.montant} {self.devise} ({self.get_statut_display()})"
+
+
+class Abonnement(models.Model):
+    """Période Premium. Plusieurs abonnements se suivent : le plus tardif fait foi."""
+    utilisateur = models.ForeignKey(_settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="abonnements_ec")
+    formule = models.CharField("formule", max_length=30)
+    debut = models.DateTimeField("début")
+    fin = models.DateTimeField("fin")
+    paiement = models.OneToOneField(Paiement, on_delete=models.SET_NULL, null=True, blank=True, related_name="abonnement")
+    date_creation = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "abonnement Premium"
+        verbose_name_plural = "abonnements Premium"
+        ordering = ["-fin"]
+
+    def __str__(self):
+        return f"{self.utilisateur} : {self.formule} jusqu'au {self.fin:%d/%m/%Y}"
+
+
+class Consentement(models.Model):
+    """Trace des accords donnés ou retirés (CGU, traitement par l'IA). Le plus récent fait foi."""
+    class Type(models.TextChoices):
+        CGU = "cgu", "Conditions d'utilisation et confidentialité"
+        IA = "ia", "Traitement de mes documents par l'assistant IA"
+
+    utilisateur = models.ForeignKey(_settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="consentements_ec")
+    type = models.CharField("objet", max_length=10, choices=Type.choices)
+    version = models.CharField("version du texte", max_length=20)
+    accepte = models.BooleanField("accepté", default=True)
+    adresse_ip = models.GenericIPAddressField("adresse IP", null=True, blank=True)
+    date = models.DateTimeField("date", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "consentement"
+        ordering = ["-date"]
+
+    def __str__(self):
+        return f"{self.utilisateur} – {self.get_type_display()} : {'oui' if self.accepte else 'retiré'}"
+
+
+    # =============================================================================
+# 5. THÈMES DE PORTFOLIO (studio) ET MÉDIAS
+# =============================================================================
+
+class ThemePortfolio(Horodatage):
+    """Thème conçu dans le studio puis publié pour les utilisateurs."""
+
+    class Statut(models.TextChoices):
+        BROUILLON = "brouillon", "Brouillon"
+        PUBLIE = "publie", "Publié"
+        RETIRE = "retire", "Retiré"
+
+    nom = models.CharField("nom", max_length=80)
+    slug = models.SlugField("identifiant", max_length=80, unique=True)
+    secteur = models.CharField("secteur", max_length=120, blank=True)
+    mots_cles = models.CharField("mots-clés", max_length=300, blank=True)
+    description = models.CharField("description", max_length=250, blank=True)
+    famille = models.CharField("famille de départ", max_length=20, default="dossier")
+
+    # Brouillon (édité dans le studio)
+    html = models.TextField("gabarit HTML (brouillon)", blank=True)
+    css = models.TextField("feuille de style (brouillon)", blank=True)
+    js = models.TextField("script (brouillon)", blank=True)
+    reglages = models.JSONField("réglages (brouillon)", default=dict, blank=True)
+
+    # Version publiée (vue par les utilisateurs)
+    html_publie = models.TextField("gabarit HTML publié", blank=True)
+    css_publie = models.TextField("feuille de style publiée", blank=True)
+    js_publie = models.TextField("script publié", blank=True)
+    reglages_publies = models.JSONField("réglages publiés", default=dict, blank=True)
+    version = models.PositiveIntegerField("version publiée", default=0)
+    date_publication = models.DateTimeField("publié le", null=True, blank=True)
+
+    statut = models.CharField("statut", max_length=10, choices=Statut.choices, default=Statut.BROUILLON)
+    vignette = models.ImageField("vignette", upload_to="portfolios/themes/", blank=True)
+    est_premium = models.BooleanField("réservé aux comptes Premium", default=False)
+    ordre = models.PositiveIntegerField("ordre dans la galerie", default=0)
+    auteur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name="+", verbose_name="auteur")
+
+    class Meta:
+        verbose_name = "thème de portfolio"
+        verbose_name_plural = "thèmes de portfolio"
+        ordering = ["ordre", "nom"]
+
+    @property
+    def a_des_modifications(self):
+        return (self.html, self.css, self.js, self.reglages) != (
+            self.html_publie, self.css_publie, self.js_publie, self.reglages_publies)
+
+    def __str__(self):
+        return f"{self.nom} (v{self.version})"
+
+
+class VersionThemePortfolio(models.Model):
+    """Chaque publication d'un thème, pour pouvoir revenir en arrière."""
+
+    theme = models.ForeignKey(ThemePortfolio, on_delete=models.CASCADE, related_name="versions", verbose_name="thème")
+    numero = models.PositiveIntegerField("numéro")
+    html = models.TextField(blank=True)
+    css = models.TextField(blank=True)
+    js = models.TextField(blank=True)
+    reglages = models.JSONField(default=dict, blank=True)
+    note = models.CharField("note de version", max_length=200, blank=True)
+    auteur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    date = models.DateTimeField("date", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "version de thème"
+        verbose_name_plural = "versions de thème"
+        ordering = ["theme", "-numero"]
+        constraints = [models.UniqueConstraint(fields=["theme", "numero"], name="version_theme_unique")]
+
+    def __str__(self):
+        return f"{self.theme.nom} v{self.numero}"
+
+
+class MediaPortfolio(models.Model):
+    """Photo ou vidéo : vidéo de présentation, galerie, ou média d'un projet."""
+
+    class Emplacement(models.TextChoices):
+        PRESENTATION = "presentation", "Vidéo de présentation"
+        GALERIE = "galerie", "Galerie"
+        PROJET = "projet", "Projet"
+
+    class Genre(models.TextChoices):
+        PHOTO = "photo", "Photo"
+        VIDEO = "video", "Vidéo"
+
+    portfolio = models.ForeignKey(Portfolio, on_delete=models.CASCADE, related_name="medias", verbose_name="portfolio")
+    projet = models.ForeignKey(Projet, on_delete=models.CASCADE, null=True, blank=True,
+                               related_name="medias", verbose_name="projet")
+    emplacement = models.CharField("emplacement", max_length=12, choices=Emplacement.choices, default=Emplacement.GALERIE)
+    genre = models.CharField("type", max_length=6, choices=Genre.choices, default=Genre.PHOTO)
+    fichier = models.FileField("fichier", upload_to="portfolios/medias/", blank=True)
+    lien = models.URLField("lien (YouTube, Vimeo…)", blank=True)
+    miniature = models.ImageField("miniature", upload_to="portfolios/medias/miniatures/", blank=True)
+    titre = models.CharField("titre", max_length=150, blank=True)
+    legende = models.CharField("légende", max_length=300, blank=True)
+    duree = models.PositiveIntegerField("durée (secondes)", null=True, blank=True)
+    ordre = models.PositiveIntegerField("ordre", default=0)
+    date_creation = models.DateTimeField("ajouté le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "photo ou vidéo"
+        verbose_name_plural = "photos et vidéos"
+        ordering = ["emplacement", "ordre", "pk"]
+
+    def clean(self):
+        if not self.fichier and not self.lien:
+            raise ValidationError("Ajoutez un fichier ou un lien.")
+        if self.projet_id and self.portfolio_id and self.projet.profil_id != self.portfolio.profil_id:
+            raise ValidationError({"projet": "Ce projet n'appartient pas à ce portfolio."})
+
+    def __str__(self):
+        return self.titre or (self.fichier.name if self.fichier else self.lien)
+# =============================================================================
+# Studio des lettres : mises en page conçues par l'administrateur
+# =============================================================================
+class ThemeLettre(Horodatage):
+    """Mise en page de lettre de motivation conçue dans le studio, puis publiée pour les utilisateurs."""
+
+    class Statut(models.TextChoices):
+        BROUILLON = "brouillon", "Brouillon"
+        PUBLIE = "publie", "Publié"
+        RETIRE = "retire", "Retiré"
+
+    nom = models.CharField("nom", max_length=80)
+    slug = models.SlugField("identifiant", max_length=80, unique=True)
+    description = models.CharField("description", max_length=250, blank=True)
+    usage = models.CharField("conseillé pour", max_length=150, blank=True,
+                             help_text="Ex. : candidatures en ONG, banque, premier emploi…")
+
+    html = models.TextField("gabarit HTML (brouillon)", blank=True)
+    css = models.TextField("feuille de style (brouillon)", blank=True)
+    reglages = models.JSONField("réglages (brouillon)", default=dict, blank=True)
+
+    html_publie = models.TextField("gabarit HTML publié", blank=True)
+    css_publie = models.TextField("feuille de style publiée", blank=True)
+    reglages_publies = models.JSONField("réglages publiés", default=dict, blank=True)
+    version = models.PositiveIntegerField("version publiée", default=0)
+    date_publication = models.DateTimeField("publié le", null=True, blank=True)
+
+    statut = models.CharField("statut", max_length=10, choices=Statut.choices, default=Statut.BROUILLON)
+    vignette = models.ImageField("vignette", upload_to="lettres/themes/", blank=True)
+    est_premium = models.BooleanField("réservé aux comptes Premium", default=False)
+    ordre = models.PositiveIntegerField("ordre dans la galerie", default=0)
+    auteur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                               related_name="+", verbose_name="auteur")
+
+    class Meta:
+        verbose_name = "modèle de mise en page de lettre"
+        verbose_name_plural = "modèles de mise en page de lettre"
+        ordering = ["ordre", "nom"]
+
+    @property
+    def a_des_modifications(self):
+        return (self.html, self.css, self.reglages) != (self.html_publie, self.css_publie, self.reglages_publies)
+
+    def __str__(self):
+        return f"{self.nom} (v{self.version})"
+
+
+class VersionThemeLettre(models.Model):
+    theme = models.ForeignKey(ThemeLettre, on_delete=models.CASCADE, related_name="versions", verbose_name="modèle")
+    numero = models.PositiveIntegerField("numéro")
+    html = models.TextField(blank=True)
+    css = models.TextField(blank=True)
+    reglages = models.JSONField(default=dict, blank=True)
+    note = models.CharField("note de version", max_length=200, blank=True)
+    auteur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    date = models.DateTimeField("date", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "version de mise en page de lettre"
+        verbose_name_plural = "versions de mise en page de lettre"
+        ordering = ["theme", "-numero"]
+        constraints = [models.UniqueConstraint(fields=["theme", "numero"], name="version_theme_lettre_unique")]
+
+    def __str__(self):
+        return f"{self.theme.nom} v{self.numero}"
+
+
+
+# =============================================================================
+# E-mails automatiques : chacun ne part qu'une fois
+# =============================================================================
+class CourrielEnvoye(models.Model):
+    """Trace des e-mails automatiques : un seul envoi par (utilisateur, genre, clé).
+    Le genre « desinscription » retient qu'un utilisateur ne veut plus les conseils."""
+
+    utilisateur = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="courriels_envoyes")
+    genre = models.CharField("genre", max_length=40)
+    cle = models.CharField("clé", max_length=80, blank=True)
+    date = models.DateTimeField("envoyé le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "e-mail automatique envoyé"
+        verbose_name_plural = "e-mails automatiques envoyés"
+        ordering = ["-date"]
+        constraints = [models.UniqueConstraint(fields=["utilisateur", "genre", "cle"], name="courriel_unique")]
+
+    def __str__(self):
+        return f"{self.genre} → {self.utilisateur}"
+
+
+# =============================================================================
+# Pages publiques pour Google : exemples de CV et de lettres
+# =============================================================================
+class PageExemple(Horodatage):
+    """« Exemple de CV de comptable au Cameroun », « Lettre pour un concours »… publiée depuis l'admin."""
+
+    class Genre(models.TextChoices):
+        CV = "cv", "Exemple de CV"
+        LETTRE = "lettre", "Exemple de lettre de motivation"
+
+    genre = models.CharField("type", max_length=10, choices=Genre.choices, default=Genre.CV)
+    titre = models.CharField("titre (H1)", max_length=120, help_text="Ex. : Exemple de CV de comptable au Cameroun")
+    slug = models.SlugField("adresse", max_length=120, unique=True, help_text="Ex. : comptable-cameroun")
+    metier = models.CharField("métier ou situation", max_length=80, help_text="Ex. : Comptable, Concours de l'ENAM, Stage")
+    pays = models.CharField("pays", max_length=60, blank=True, help_text="Vide : page valable partout")
+    secteur = models.CharField("secteur", max_length=60, blank=True)
+    meta_description = models.CharField("description pour Google", max_length=160,
+                                        help_text="160 caractères au plus : ce qui s'affiche sous le titre dans Google.")
+    introduction = models.TextField("introduction", help_text="2 ou 3 phrases : à qui s'adresse l'exemple, ce qu'il montre.")
+    exemple = models.JSONField("document d'exemple", default=dict, blank=True, help_text=(
+        "CV : {\"nom\", \"titre\", \"resume\", \"experiences\": [{\"poste\", \"structure\", \"lieu\", \"periode\", \"points\": []}], "
+        "\"formations\": [{\"diplome\", \"etablissement\", \"annee\"}], \"competences\": [], \"langues\": []}. "
+        "Lettre : {\"objet\", \"destinataire\", \"paragraphes\": [], \"politesse\"}."))
+    conseils = models.JSONField("conseils", default=list, blank=True, help_text="[{\"titre\": \"…\", \"texte\": \"…\"}]")
+    faq = models.JSONField("questions fréquentes", default=list, blank=True, help_text="[{\"q\": \"…\", \"r\": \"…\"}]")
+    modele_cv = models.ForeignKey("ModeleCV", on_delete=models.SET_NULL, null=True, blank=True, related_name="pages_exemples",
+                                  verbose_name="modèle de CV proposé")
+    theme_lettre = models.ForeignKey("ThemeLettre", on_delete=models.SET_NULL, null=True, blank=True, related_name="pages_exemples",
+                                     verbose_name="mise en page de lettre proposée")
+    publie = models.BooleanField("publiée", default=False)
+    date_publication = models.DateTimeField("publiée le", null=True, blank=True)
+    vues = models.PositiveIntegerField("vues", default=0, editable=False)
+    ordre = models.PositiveIntegerField("ordre", default=0)
+
+    class Meta:
+        verbose_name = "page d'exemple (Google)"
+        verbose_name_plural = "pages d'exemples (Google)"
+        ordering = ["genre", "ordre", "metier"]
+
+    def __str__(self):
+        return self.titre
+
+    def save(self, *args, **kwargs):
+        from django.utils import timezone
+        if self.publie and not self.date_publication:
+            self.date_publication = timezone.now()
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        from django.urls import reverse
+        return reverse("exemple", args=[self.genre, self.slug])

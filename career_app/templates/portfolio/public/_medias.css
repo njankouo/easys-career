@@ -1,0 +1,30 @@
+    /* CV publiés */
+    .cv-publies { display: grid; gap: 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); }
+    .cv-carte { display: grid; grid-template-columns: 180px 1fr; gap: 22px; align-items: center; }
+    .cv-vignette { display: block; aspect-ratio: 210/297; overflow: hidden; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 18px 34px -20px rgba(0,0,0,.4); border-radius: 4px; transition: transform .2s; }
+    .cv-vignette:hover { transform: translateY(-3px) rotate(-.6deg); }
+    .cv-vignette img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+    .cv-infos { display: grid; gap: 10px; justify-items: start; }
+    .cv-infos h3 { font-size: 21px; }
+    @media (max-width: 520px) { .cv-carte { grid-template-columns: 120px 1fr; gap: 14px; } }
+
+    /* Galerie photos et vidéos */
+    .galerie-medias { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+    .galerie-medias li { display: grid; gap: 6px; align-content: start; }
+    .gm-ouvrir { padding: 0; border: 0; background: var(--surface); cursor: zoom-in; display: block; width: 100%; aspect-ratio: 4/3; overflow: hidden; border-radius: min(var(--rayon, 10px), 14px); }
+    .gm-ouvrir img { width: 100%; height: 100%; object-fit: cover; transition: transform .35s; }
+    .gm-ouvrir:hover img { transform: scale(1.03); }
+    .galerie-medias video, .video-presentation video { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: min(var(--rayon, 10px), 14px); }
+    .gm-embed { position: relative; aspect-ratio: 16/9; background: #000; border-radius: min(var(--rayon, 10px), 14px); overflow: hidden; }
+    .gm-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .gm-lien { display: grid; place-items: center; gap: 8px; aspect-ratio: 16/9; background: var(--surface); text-decoration: none; border-radius: min(var(--rayon, 10px), 14px); color: var(--p); }
+    .gm-legende { font-size: 14px; color: var(--doux); }
+    .gm-legende b { color: var(--encre); font-weight: 600; }
+    .video-presentation { max-width: 920px; display: grid; gap: 8px; }
+    .s-video .titre-section { font-size: clamp(20px, 2.4vw, 26px); }
+    dialog.visionneuse { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 92vh; }
+    dialog.visionneuse::backdrop { background: rgba(10, 12, 14, .9); }
+    dialog.visionneuse img { max-width: 94vw; max-height: 86vh; border-radius: 6px; margin: auto; }
+    dialog.visionneuse p { color: #fff; text-align: center; font-size: 14px; margin-top: 10px; }
+    dialog.visionneuse .fermer { position: fixed; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.16); color: #fff; font-size: 24px; cursor: pointer; }
+    .ico { flex-shrink: 0; vertical-align: middle; }

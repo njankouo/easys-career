@@ -1,0 +1,14 @@
+{% extends "emails/_base.html" %}
+{% block sujet %}Bienvenue sur EasyCareer{% endblock %}
+{% block apercu %}Votre premier CV en dix minutes, depuis votre téléphone.{% endblock %}
+{% block corps %}
+<p style="margin:0 0 6px;font-size:22px;font-weight:700;line-height:1.25;color:#123F47;">Bienvenue, {{ prenom }}.</p>
+<p style="margin:0 0 14px;">Votre compte est prêt. Trois façons de commencer, selon ce que vous avez sous la main :</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  <tr><td style="padding:10px 0;border-top:1px solid #EFE8DC;"><b>Vous avez déjà un CV ?</b><br><a href="{{ lien_import }}" style="color:#123F47;">Importez-le</a> : nous le relisons et le remettons en forme.</td></tr>
+  <tr><td style="padding:10px 0;border-top:1px solid #EFE8DC;"><b>Vous partez de zéro ?</b><br>Remplissez votre parcours une fois, il sert à tous vos CV et lettres.</td></tr>
+  <tr><td style="padding:10px 0;border-top:1px solid #EFE8DC;border-bottom:1px solid #EFE8DC;"><b>Une offre à saisir ?</b><br><a href="{{ lien_lettre }}" style="color:#123F47;">Écrivez la lettre de motivation</a> assortie à votre CV.</td></tr>
+</table>
+{% include "emails/_bouton.html" with url=lien_cv texte="Créer mon CV" %}
+<p style="margin:16px 0 0;color:#5B676A;font-size:14px;">Une question ? Répondez simplement à cet e-mail.</p>
+{% endblock %}

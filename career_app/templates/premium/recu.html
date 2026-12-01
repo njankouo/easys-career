@@ -1,0 +1,41 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reçu {{ paiement.reference }} — EasyCareer</title>
+  <style>
+    @page { size: A4; margin: 18mm; }
+    body { font-family: "Instrument Sans", Arial, sans-serif; color: #17262A; font-size: 14px; line-height: 1.5; max-width: 760px; margin: 32px auto; padding: 0 20px; }
+    h1 { font-size: 26px; margin: 0; letter-spacing: -.01em; }
+    .tete { display: flex; justify-content: space-between; gap: 20px; border-bottom: 2px solid #123F47; padding-bottom: 16px; }
+    .marque { font-size: 20px; font-weight: 700; color: #123F47; }
+    .gris { color: #6B7476; }
+    table { width: 100%; border-collapse: collapse; margin-top: 28px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #E6E0D5; }
+    th { font-size: 12.5px; color: #6B7476; font-weight: 600; }
+    td.m, th.m { text-align: right; }
+    .total td { font-weight: 700; font-size: 16px; border-bottom: 0; }
+    .paye { display: inline-block; border-radius: 999px; background: #E5F1EA; color: #2F7A55; padding: 3px 12px; font-weight: 600; font-size: 13px; }
+    .actions { margin-top: 30px; display: flex; gap: 10px; }
+    .actions a, .actions button { border-radius: 999px; border: 1px solid #D6CFC2; background: #fff; padding: 9px 18px; font: inherit; color: inherit; text-decoration: none; cursor: pointer; }
+    @media print { .actions { display: none; } body { margin: 0; } }
+  </style>
+</head>
+<body>
+  <div class="tete">
+    <div><div class="marque">{{ vendeur.nom|default:"EasyCareer" }}</div><div class="gris">{{ vendeur.adresse }}<br>{{ vendeur.contact }}{% if vendeur.niu %}<br>NIU : {{ vendeur.niu }}{% endif %}</div></div>
+    <div style="text-align:right"><h1>Reçu de paiement</h1><div class="gris">N° {{ paiement.reference }}<br>{{ paiement.date_validation|date:"j F Y, H:i" }}</div></div>
+  </div>
+  <p style="margin-top:22px"><b>Client :</b> {{ paiement.nom_client }}<br><span class="gris">{{ paiement.email }}</span></p>
+  <table>
+    <thead><tr><th>Désignation</th><th>Période</th><th class="m">Montant</th></tr></thead>
+    <tbody>
+      <tr><td>{{ paiement.libelle }}</td><td>{% if abonnement %}du {{ abonnement.debut|date:"j/m/Y" }} au {{ abonnement.fin|date:"j/m/Y" }}{% else %}{{ paiement.jours }} jours{% endif %}</td><td class="m">{{ paiement.montant }} {{ paiement.devise }}</td></tr>
+      <tr class="total"><td colspan="2">Total payé</td><td class="m">{{ paiement.montant }} {{ paiement.devise }}</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top:20px"><span class="paye">Payé</span> <span class="gris">{% if paiement.moyen %}par {{ paiement.moyen }}, {% endif %}via {{ paiement.get_fournisseur_display|default:paiement.fournisseur|capfirst }}</span></p>
+  <p class="gris" style="margin-top:26px;font-size:12.5px">Sans renouvellement automatique. Pour toute question sur ce paiement, écrivez à {{ vendeur.contact|default:"contact@easycareer.cm" }} en indiquant la référence ci-dessus.</p>
+  <div class="actions"><button type="button" onclick="print()">Imprimer</button><a href="?pdf=1">Télécharger en PDF</a><a href="{% url 'parametres' %}#abonnement">Retour</a></div>
+</body>
+</html>

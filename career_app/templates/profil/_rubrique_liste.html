@@ -1,0 +1,27 @@
+{% comment %} Liste complète d'une rubrique (fragment du tiroir). Contexte : r, type, elements {% endcomment %}
+<div class="rb-form">
+  <header class="rb-tete">
+    <div class="min-w-0 flex-1">
+      <p class="text-[13px] text-gris">{{ elements|length }} élément{{ elements|length|pluralize }}</p>
+      <h2 id="rb-titre" class="font-titre text-[22px] font-semibold leading-tight">{{ r.pluriel }}</h2>
+    </div>
+    <button type="button" class="rb-fermer" data-rb-fermer aria-label="Fermer">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </header>
+  <div class="rb-corps">
+    <ul class="rb-liste">
+      {% for o in elements %}
+      <li><button type="button" class="rb-element" data-rubrique-modifier="{{ type }}" data-id="{{ o.pk }}">
+        <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ o.titre_liste }}</span>{% if o.sous_titre_liste %}<span class="block truncate text-[13px] text-gris">{{ o.sous_titre_liste }}</span>{% endif %}</span>
+        <svg class="h-4 w-4 shrink-0 text-gris" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </button></li>
+      {% empty %}
+      <li class="text-[14px] text-gris">Rien pour l'instant.</li>
+      {% endfor %}
+    </ul>
+  </div>
+  <footer class="rb-pied">
+    <button type="button" class="rb-enregistrer" data-rubrique-ajouter="{{ type }}">Ajouter {{ r.accord }} {{ r.libelle }}</button>
+  </footer>
+</div>

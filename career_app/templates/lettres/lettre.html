@@ -1,0 +1,81 @@
+{% load static %}<!DOCTYPE html>
+{% comment %}
+  Lettre de motivation, page A4 : aperçu de l'éditeur et PDF (même fichier).
+  Assortie au CV : mêmes couleur et polices que le CV lié (lettre.couleur_finale, polices).
+  Contexte : lettre, profil, paragraphes, polices_url
+{% endcomment %}
+<html lang="{{ lettre.langue|default:'fr' }}">
+<head>
+<meta charset="UTF-8">
+<title>{{ lettre.objet }}</title>
+{% if polices_url %}<link rel="stylesheet" href="{{ polices_url }}">{% endif %}
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --c: {{ lettre.couleur_finale|default:'#123F47' }}; --titres: "{{ lettre.police_titres_finale }}", Georgia, serif; --texte: "{{ lettre.police_texte_finale }}", Arial, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #E7E4DE; }
+  body { font-family: var(--texte); font-size: 10.5pt; line-height: 1.55; color: #1E2A2D; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; padding: 18mm 20mm 18mm; position: relative; }
+  @media screen { .page { box-shadow: 0 12px 40px -14px rgba(0,0,0,.28); } }
+  .page::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4mm; background: var(--c); }
+  .en-tete { display: flex; justify-content: space-between; gap: 10mm; align-items: flex-start; }
+  .nom { font-family: var(--titres); font-size: 20pt; font-weight: 600; line-height: 1.1; color: var(--c); }
+  .titre { margin-top: 1.5mm; font-size: 10.5pt; color: #4A5658; }
+  .coord { font-size: 9pt; line-height: 1.6; color: #4A5658; text-align: right; white-space: nowrap; }
+  .dest { margin-top: 14mm; margin-left: auto; width: 78mm; font-size: 10pt; line-height: 1.5; }
+  .dest b { font-weight: 600; }
+  .lieu-date { margin-top: 8mm; text-align: right; font-size: 10pt; color: #4A5658; }
+  .objet { margin-top: 9mm; font-weight: 600; }
+  .objet span { color: var(--c); }
+  .reference { font-size: 9.5pt; color: #4A5658; margin-top: 1mm; }
+  .appel { margin-top: 7mm; }
+  .corps p { margin-top: 3.6mm; text-align: justify; hyphens: auto; }
+  .politesse { margin-top: 5mm; text-align: justify; }
+  .signature { margin-top: 10mm; margin-left: auto; width: 70mm; text-align: center; }
+  .signature img { max-height: 20mm; max-width: 60mm; display: block; margin: 0 auto 2mm; }
+  .signature b { font-family: var(--titres); font-size: 12pt; font-weight: 600; color: var(--c); }
+  .pj { margin-top: 10mm; font-size: 9pt; color: #4A5658; }
+  .vide { color: #B9763F; font-style: italic; }
+  @media print { html { background: #fff; } .page { box-shadow: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="en-tete">
+    <div>
+      <p class="nom">{{ profil.utilisateur.get_full_name|default:profil.utilisateur.username }}</p>
+      {% if lettre.cv.titre_affiche or profil.titre %}<p class="titre">{{ lettre.cv.titre_affiche|default:profil.titre }}</p>{% endif %}
+    </div>
+    <p class="coord">
+      {% if profil.telephone %}{{ profil.telephone }}<br>{% endif %}
+      {{ profil.email_public|default:profil.utilisateur.email }}<br>
+      {% if ville_nom %}{{ ville_nom }}{% if pays_nom %}, {{ pays_nom }}{% endif %}{% endif %}
+    </p>
+  </header>
+
+  <div class="dest">
+    {% if lettre.destinataire_nom %}<b>{{ lettre.destinataire_nom }}</b><br>{% endif %}
+    {% if lettre.destinataire_fonction %}{{ lettre.destinataire_fonction }}<br>{% endif %}
+    <b>{{ lettre.entreprise }}</b>
+    {% if lettre.destinataire_adresse %}<br>{{ lettre.destinataire_adresse|linebreaksbr }}{% endif %}
+  </div>
+
+  <p class="lieu-date">{% if lettre.lieu_redaction %}{% if lettre.langue == 'en' %}{{ lettre.lieu_redaction }}, {% else %}Fait à {{ lettre.lieu_redaction }}, le {% endif %}{% endif %}{{ lettre.date_lettre|default:aujourdhui|date:"j F Y" }}</p>
+
+  <p class="objet"><span>{% if lettre.langue == 'en' %}Subject:{% else %}Objet :{% endif %}</span> {{ lettre.objet }}</p>
+  {% if lettre.reference_offre %}<p class="reference">{% if lettre.langue == 'en' %}Reference:{% else %}Référence :{% endif %} {{ lettre.reference_offre }}</p>{% endif %}
+
+  <p class="appel">{{ lettre.formule_appel }}</p>
+  <div class="corps">
+    {% for p in paragraphes %}<p>{{ p.contenu|linebreaksbr }}</p>{% empty %}<p class="vide">Le texte de votre lettre apparaîtra ici.</p>{% endfor %}
+  </div>
+  <p class="politesse">{{ lettre.formule_politesse }}</p>
+
+  <div class="signature">
+    {% if lettre.signature %}<img src="{{ lettre.signature.url }}" alt="">{% endif %}
+    <b>{{ profil.utilisateur.get_full_name|default:profil.utilisateur.username }}</b>
+  </div>
+  {% if lettre.pieces_jointes %}<p class="pj">{% if lettre.langue == 'en' %}Enclosures:{% else %}Pièces jointes :{% endif %} {{ lettre.pieces_jointes }}</p>{% endif %}
+</div>
+</body>
+</html>

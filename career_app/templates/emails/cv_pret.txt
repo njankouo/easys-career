@@ -1,0 +1,11 @@
+Votre CV « {{ titre }} » est prêt.
+
+Bravo, {{ prenom }}. Pour qu'il travaille pour vous :
+
+- Partagez un lien plutôt qu'un fichier : {{ lien_partage }}
+- Ajoutez la lettre assortie : {{ lien_lettre }}
+- Montrez votre travail avec un portfolio : {{ lien_portfolio }}
+
+Ouvrir mon CV : {{ lien_cv }}
+{% if not essentiel %}
+Ne plus recevoir ces conseils : {{ lien_desinscription }}{% endif %}

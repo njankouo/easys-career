@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Erreur dans le thème</title>
+<style>body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#1A1416;color:#F4E8E6;padding:32px}h1{font-size:20px;margin:0 0 8px;color:#FF8A7A}pre{background:#0F0B0C;padding:14px;border-radius:10px;overflow:auto;font:13px/1.6 ui-monospace,Menlo,monospace}.l{color:#7E6A6C;display:inline-block;width:3em}.err{background:#4A1F1C;display:block}</style></head>
+<body><h1>Le thème ne peut pas s'afficher</h1><p>{{ erreur.message }}{% if erreur.ligne %} — ligne {{ erreur.ligne }} du HTML{% endif %}</p>
+{% if extrait %}<pre>{% for n, l in extrait %}<span class="{% if n == erreur.ligne %}err{% endif %}"><span class="l">{{ n }}</span>{{ l }}</span>
+{% endfor %}</pre>{% endif %}<p style="color:#B9A8AA">Corrigez puis enregistrez : l'aperçu se met à jour.</p></body></html>

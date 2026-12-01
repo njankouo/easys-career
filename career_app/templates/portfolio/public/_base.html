@@ -1,0 +1,278 @@
+{% load static %}<!DOCTYPE html>
+<html lang="{{ langue|default:'fr' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}{{ portfolio.meta_titre|default:nom }}{% if not portfolio.meta_titre %} · {{ profil.titre }}{% endif %}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ portfolio.meta_description|default:portfolio.sous_titre_accueil|default:profil.titre }}{% endblock %}">
+  {% if non_publie or not portfolio.indexable %}<meta name="robots" content="noindex, nofollow">{% endif %}
+  <link rel="canonical" href="{% block canonique %}{{ url_publique }}{% endblock %}">
+  <meta property="og:type" content="{% block og_type %}profile{% endblock %}">
+  <meta property="og:site_name" content="{{ nom }}">
+  <meta property="og:title" content="{% block og_titre %}{{ nom }} · {{ profil.titre }}{% endblock %}">
+  <meta property="og:description" content="{{ portfolio.meta_description|default:portfolio.titre_accueil }}">
+  <meta property="og:url" content="{{ url_publique }}">
+  <meta property="og:image" content="{% block og_image %}{{ image_partage }}{% endblock %}">
+  <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  {% for l in langues %}<link rel="alternate" hreflang="{{ l }}" href="{{ url_publique }}?lang={{ l }}">{% endfor %}
+  {% if portfolio.favicon %}<link rel="icon" href="{{ portfolio.favicon.url }}">{% endif %}
+  <meta name="theme-color" content="{{ couleur_p }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="{{ polices_url }}">
+  <style>
+    :root {
+      --p: {{ couleur_p }}; --s: {{ couleur_s }}; --sur-p: {{ sur_p }}; --sur-s: {{ sur_s }};
+      --fond: {{ m.jetons.fond }}; --surface: {{ m.jetons.surface }}; --encre: {{ m.jetons.encre }};
+      --doux: {{ m.jetons.doux }}; --trait: {{ m.jetons.trait }};
+      --ft: "{{ police_t }}", Georgia, serif; --fx: "{{ police_x }}", system-ui, sans-serif;
+      --fm: "{{ m.mono|default:'JetBrains Mono' }}", ui-monospace, Menlo, monospace;
+      --large: 1160px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+    body { margin: 0; background: var(--fond); color: var(--encre); font: 16.5px/1.65 var(--fx); -webkit-font-smoothing: antialiased; }
+    img { max-width: 100%; display: block; }
+    a { color: inherit; text-underline-offset: 3px; }
+    h1, h2, h3, h4 { font-family: var(--ft); line-height: 1.15; margin: 0; font-weight: 600; }
+    p, ul, ol, figure, blockquote, dl, dd { margin: 0; }
+    ul, ol { padding: 0; list-style: none; }
+    :focus-visible { outline: 3px solid var(--s); outline-offset: 3px; }
+    .env { width: min(var(--large), 100% - 40px); margin-inline: auto; }
+    .doux { color: var(--doux); }
+    .saut { position: absolute; left: -999px; top: 8px; background: var(--encre); color: var(--fond); padding: 8px 14px; z-index: 99; }
+    .saut:focus { left: 8px; }
+    .bandeau-apercu { background: #FFF1C9; color: #4D3A0E; text-align: center; font: 14px/1.4 system-ui, sans-serif; padding: 8px 16px; }
+
+    /* ---------- Éléments communs ---------- */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; cursor: pointer; text-decoration: none; font: 600 15px/1 var(--fx); padding: 14px 22px; border-radius: 10px; background: var(--p); color: var(--sur-p); transition: filter .15s; }
+    .btn:hover { filter: brightness(1.1); }
+    .btn.ligne { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px currentColor; }
+    .btn.wa { background: #1F9E55; color: #fff; }
+    .btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .entete { position: sticky; top: 0; z-index: 30; background: var(--fond); border-bottom: 1px solid var(--trait); }
+    .entete .env { display: flex; align-items: center; gap: 14px; min-height: 64px; }
+    .marque { font: 600 17px var(--ft); text-decoration: none; margin-right: auto; }
+    .menu { display: flex; gap: 2px; }
+    .menu a { text-decoration: none; padding: 8px 11px; font-size: 14.5px; color: var(--doux); border-radius: 8px; }
+    .menu a:hover { color: var(--encre); }
+    .langues a { font-size: 13px; text-decoration: none; padding: 4px 6px; color: var(--doux); }
+    .langues a[aria-current="true"] { color: var(--encre); font-weight: 700; }
+    .icone-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 10px; background: transparent; color: inherit; cursor: pointer; }
+    .icone-btn:hover { background: var(--surface); }
+    .icone-btn svg { width: 20px; height: 20px; }
+    .burger { display: none; }
+    @media (max-width: 860px) {
+      .menu { display: none; position: absolute; top: 64px; left: 0; right: 0; flex-direction: column; background: var(--fond); border-bottom: 1px solid var(--trait); padding: 8px 16px 14px; }
+      .menu.ouvert { display: flex; }
+      .burger { display: inline-grid; }
+      .entete .btn { display: none; }
+    }
+    .section { padding: 72px 0; scroll-margin-top: 70px; }
+    .section > .env > h2, .titre-section { font-size: clamp(26px, 3.4vw, 38px); margin-bottom: 30px; }
+    .texte-long { white-space: pre-line; }
+    .etiquettes { display: flex; flex-wrap: wrap; gap: 6px; }
+    .etiquettes li { font-size: 12.5px; padding: 3px 9px; border-radius: 6px; background: var(--surface); color: var(--doux); }
+    .ligne-cv { display: grid; grid-template-columns: 170px 1fr; gap: 22px; padding: 18px 0; border-top: 1px solid var(--trait); }
+    .ligne-cv:first-child { border-top: 0; padding-top: 0; }
+    .ligne-cv h3 { font-size: 18.5px; }
+    .periode { font-size: 14px; color: var(--doux); font-variant-numeric: tabular-nums; }
+    @media (max-width: 640px) { .ligne-cv { grid-template-columns: 1fr; gap: 4px; } }
+    .chiffres-poste { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 10px; }
+    .chiffres-poste li { font-size: 14.5px; }
+    .chiffres-poste b { font: 700 18px var(--ft); color: var(--p); margin-right: 4px; }
+
+    /* Chiffres clés */
+    .kpi { display: grid; gap: 1px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); background: var(--trait); border: 1px solid var(--trait); }
+    .kpi > div { background: var(--fond); padding: 22px 20px; }
+    .kpi b { display: block; font: 700 clamp(30px, 4vw, 44px)/1 var(--ft); color: var(--p); font-variant-numeric: tabular-nums; }
+    .kpi b small { font-size: .5em; margin-left: 3px; }
+    .kpi span { display: block; margin-top: 8px; font-size: 14px; }
+    .kpi em { display: block; font-style: normal; font-size: 12.5px; color: var(--doux); margin-top: 2px; }
+
+    /* Organisations */
+    .orgs { display: flex; flex-wrap: wrap; gap: 10px 28px; align-items: center; }
+    .orgs li { font: 600 16px var(--ft); color: var(--doux); }
+    .orgs img { height: 34px; width: auto; filter: grayscale(1); opacity: .8; }
+
+    /* Savoir-faire */
+    .sf-groupes { display: grid; gap: 34px; }
+    .sf-groupe h3 { font: 600 15px var(--fx); color: var(--doux); margin-bottom: 12px; }
+    .sf-liste { display: grid; gap: 0 32px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+    .sf { padding: 12px 0; border-bottom: 1px solid var(--trait); }
+    .sf-tete { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+    .sf-tete b { font-weight: 600; }
+    .sf-tete span { font-size: 13px; color: var(--doux); white-space: nowrap; }
+    .sf-jauge { height: 4px; background: var(--trait); margin-top: 8px; border-radius: 4px; overflow: hidden; }
+    .sf-jauge i { display: block; height: 100%; background: var(--p); border-radius: 4px; }
+    .sf details { margin-top: 6px; font-size: 13.5px; color: var(--doux); }
+    .sf summary { cursor: pointer; width: fit-content; }
+    .sf summary:hover { color: var(--encre); }
+    .sf details ul { margin-top: 4px; padding-left: 14px; list-style: disc; }
+
+    /* Témoignages */
+    .avis-liste { display: grid; gap: 22px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+    .avis { padding: 26px; background: var(--surface); display: flex; flex-direction: column; gap: 18px; }
+    .avis blockquote { font: 400 18.5px/1.55 var(--ft); }
+    .auteur { display: flex; gap: 12px; align-items: center; margin-top: auto; font-size: 14.5px; line-height: 1.4; }
+    .auteur img, .auteur .rond { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .auteur .rond { display: grid; place-items: center; background: var(--p); color: var(--sur-p); font-weight: 700; }
+    .note { color: var(--s); letter-spacing: 2px; }
+
+    /* Services */
+    .services { display: grid; gap: 1px; background: var(--trait); grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); border: 1px solid var(--trait); }
+    .service { background: var(--fond); padding: 26px; display: flex; flex-direction: column; gap: 10px; }
+    .service h3 { font-size: 20px; }
+    .service .tarif { margin-top: auto; padding-top: 8px; font-weight: 700; color: var(--p); }
+
+    /* Contact */
+    .contact-grille { display: grid; grid-template-columns: 1fr 1.25fr; gap: 56px; }
+    @media (max-width: 860px) { .contact-grille { grid-template-columns: 1fr; gap: 30px; } }
+    .canaux { display: grid; gap: 8px; margin-top: 22px; }
+    .canal { display: flex; align-items: center; gap: 12px; text-decoration: none; padding: 13px 16px; background: var(--surface); border-radius: 10px; }
+    .canal svg { width: 20px; height: 20px; flex-shrink: 0; }
+    form.contact-f { display: grid; gap: 14px; }
+    .champ label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .champ input, .champ textarea, .champ select { width: 100%; font: inherit; color: var(--encre); background: var(--fond); border: 1.5px solid var(--trait); border-radius: 10px; padding: 12px 14px; }
+    .champ input:focus, .champ textarea:focus, .champ select:focus { outline: none; border-color: var(--p); }
+    .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 560px) { .deux { grid-template-columns: 1fr; } }
+    .piege { position: absolute; left: -5000px; width: 1px; height: 1px; overflow: hidden; }
+    .retour-f { padding: 12px 16px; border-radius: 10px; font-size: 15px; }
+    .retour-f.ok { background: #E3F4EA; color: #1E6A40; }
+    .retour-f.ko { background: #FBE7E4; color: #8E2E22; }
+
+    /* Pied */
+    .pied { padding: 44px 0 52px; border-top: 1px solid var(--trait); font-size: 14.5px; }
+    .pied .env { display: flex; flex-wrap: wrap; gap: 24px 40px; align-items: center; justify-content: space-between; }
+    .reseaux { display: flex; flex-wrap: wrap; gap: 6px; }
+    .reseaux a { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--surface); }
+    .reseaux svg { width: 18px; height: 18px; }
+    .qr { display: flex; align-items: center; gap: 12px; }
+    .qr svg { width: 86px; height: 86px; border-radius: 6px; }
+    .credit { color: var(--doux); font-size: 13px; }
+
+    /* Partage */
+    dialog.partage { border: 0; border-radius: 18px; padding: 22px; width: min(440px, 100% - 24px); background: var(--fond); color: var(--encre); box-shadow: 0 30px 60px -20px rgba(0,0,0,.4); }
+    dialog.partage::backdrop { background: rgba(10,14,16,.55); }
+    .canaux-partage { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 16px; }
+    .canaux-partage a, .canaux-partage button { display: grid; justify-items: center; gap: 6px; padding: 10px 4px; border: 0; background: none; color: inherit; font: 12.5px var(--fx); text-decoration: none; cursor: pointer; border-radius: 12px; }
+    .canaux-partage a:hover, .canaux-partage button:hover { background: var(--surface); }
+    .canaux-partage i { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; color: #fff; }
+    .canaux-partage svg { width: 22px; height: 22px; }
+    .copie { display: flex; gap: 6px; margin-top: 16px; }
+    .copie input { flex: 1; min-width: 0; border: 1.5px solid var(--trait); border-radius: 10px; padding: 10px 12px; font: 14px var(--fx); background: var(--surface); color: var(--encre); }
+    .partage-flottant { position: fixed; right: 16px; bottom: 16px; z-index: 35; width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--p); color: var(--sur-p); box-shadow: 0 12px 30px -10px rgba(0,0,0,.45); cursor: pointer; display: none; place-items: center; }
+    .partage-flottant svg { width: 22px; height: 22px; }
+    @media (max-width: 860px) { .partage-flottant { display: grid; } }
+    .consentement { position: fixed; inset: auto 16px 16px 16px; max-width: 520px; margin-inline: auto; background: var(--encre); color: var(--fond); padding: 14px 16px; border-radius: 14px; display: flex; gap: 12px; align-items: center; font-size: 14px; z-index: 40; }
+    .consentement button { border: 0; border-radius: 8px; padding: 7px 14px; font: inherit; cursor: pointer; }
+
+    {% include "portfolio/public/_familles.css" %}
+    {% include "portfolio/public/_medias.css" %}
+    {% block styles %}{% endblock %}
+
+    @media print {
+      @page { margin: 14mm 12mm; }
+      body { font-size: 12.5px; background: #fff; }
+      .entete, .partage-flottant, dialog, form.contact-f, .consentement, .bandeau-apercu, .pas-imprime, .burger { display: none !important; }
+      .section { padding: 22px 0; break-inside: auto; }
+      .projet, .avis, .service, .sf, .ligne-cv { break-inside: avoid; }
+      a { text-decoration: none; }
+      .dossier { display: block !important; }
+      .dossier-cote { position: static !important; height: auto !important; }
+    }
+  </style>
+  {% if theme_css %}<style id="style-theme">
+{{ theme_css|safe }}
+  </style>{% endif %}
+  {% if analytics_plausible and not non_publie %}<script defer data-domain="{{ analytics_plausible }}" src="https://plausible.io/js/script.js"></script>{% endif %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"{{ nom|escapejs }}","jobTitle":"{{ profil.titre|escapejs }}","url":"{{ url_publique }}","image":"{{ image_partage }}"{% if faits.lieu %},"address":{"@type":"PostalAddress","addressLocality":"{{ faits.lieu|escapejs }}"}{% endif %}{% if profil.linkedin %},"sameAs":["{{ profil.linkedin }}"]{% endif %}}</script>
+</head>
+<body class="f-{{ famille }} theme-{{ m.slug }} mode-{{ m.mode_actif }} icones-{{ icones_style }}{% if impression %} impression{% endif %}" style="--rayon: {{ rayon|default:10 }}px">
+  <a class="saut" href="#contenu">{% if en %}Skip to content{% else %}Aller au contenu{% endif %}</a>
+  {% if non_publie and not impression %}<div class="bandeau-apercu" role="status">{% if essai_modele %}Essai du modèle « {{ m.nom }} » : rien n'est enregistré tant que vous ne cliquez pas sur « Utiliser ce modèle ».{% elif portfolio.est_publie %}Aperçu : ce que voient vos visiteurs.{% else %}Aperçu : votre portfolio n'est pas encore publié, vous seul le voyez.{% endif %}</div>{% endif %}
+
+  {% block entete %}
+  <header class="entete">
+    <div class="env">
+      <a class="marque" href="{{ base }}{% if langues %}?lang={{ langue }}{% endif %}">{% block marque %}{{ nom }}{% endblock %}</a>
+      <nav aria-label="Sections"><ul class="menu" id="menu-site">
+        {% block menu %}{% for s in menu %}<li><a href="{{ base }}{% if langues %}?lang={{ langue }}{% endif %}#{{ s.ancre }}">{{ s.titre }}</a></li>{% endfor %}{% endblock %}
+      </ul></nav>
+      {% if langues %}<nav class="langues" aria-label="Langue">{% for l in langues %}<a href="?lang={{ l }}" aria-current="{% if l == langue %}true{% else %}false{% endif %}" hreflang="{{ l }}">{{ l|upper }}</a>{% endfor %}</nav>{% endif %}
+      <button type="button" class="icone-btn" data-ouvrir-partage aria-label="{{ t.partager }}" title="{{ t.partager }}"><svg fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.3M8.3 13.2l7.4 4.3"/></svg></button>
+      <a class="btn" href="{{ base }}{% if langues %}?lang={{ langue }}{% endif %}#contact" style="padding:11px 18px">{{ t.contact }}</a>
+      <button class="icone-btn burger" type="button" aria-controls="menu-site" aria-expanded="false" aria-label="Menu"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </header>
+  {% endblock %}
+
+  <main id="contenu">{% block contenu %}{% endblock %}</main>
+
+  {% block pied %}
+  <footer class="pied">
+    <div class="env">
+      <div>
+        <p style="font:600 18px var(--ft)">{{ nom }}</p>
+        <p class="doux">{{ profil.titre }}{% if faits.lieu %} · {{ faits.lieu }}{% endif %}</p>
+        {% include "portfolio/public/_reseaux.html" %}
+      </div>
+      {% if qr %}<div class="qr">{{ qr|safe }}<p class="doux" style="max-width:14em">{% if en %}Scan to open this portfolio on your phone.{% else %}Scannez pour ouvrir ce portfolio sur votre téléphone.{% endif %}</p></div>{% endif %}
+      <div class="pas-imprime" style="display:grid;gap:8px;justify-items:start">
+        <button type="button" class="btn ligne" data-ouvrir-partage data-forcer style="padding:10px 16px">{{ t.partager }}</button>
+        <p class="credit">© {% now "Y" %} {{ nom }} · {% if en %}Built with{% else %}Créé avec{% endif %} <a href="/">EasyCareer</a></p>
+      </div>
+    </div>
+  </footer>
+  {% endblock %}
+
+  {% if not impression %}
+  <button type="button" class="partage-flottant" data-ouvrir-partage aria-label="{{ t.partager }}"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.8 7.4-4.3M8.3 13.2l7.4 4.3"/></svg></button>
+  {% include "portfolio/public/_partage.html" %}
+  {% endif %}
+
+  {% if analytics_ga and not non_publie %}
+  <div class="consentement" id="consentement" hidden>
+    <span style="flex:1">{% if en %}This site measures its audience (Google Analytics) if you agree.{% else %}Ce site mesure son audience (Google Analytics) si vous l'acceptez.{% endif %}</span>
+    <button type="button" data-consentement="non" style="background:transparent;color:inherit">{% if en %}No{% else %}Non{% endif %}</button>
+    <button type="button" data-consentement="oui">{% if en %}Accept{% else %}Accepter{% endif %}</button>
+  </div>
+  {% endif %}
+
+  <script>
+  (function () {
+    "use strict";
+    var b = document.querySelector(".burger"), m = document.getElementById("menu-site");
+    if (b) b.addEventListener("click", function () { var o = m.classList.toggle("ouvert"); b.setAttribute("aria-expanded", o); });
+    if (m) m.addEventListener("click", function (e) { if (e.target.closest("a")) { m.classList.remove("ouvert"); b && b.setAttribute("aria-expanded", "false"); } });
+    var d = document.getElementById("partage");
+    document.addEventListener("click", function (e) {
+      if (e.target.closest("[data-ouvrir-partage]") && d) {
+        if (navigator.share && window.matchMedia("(pointer: coarse)").matches && !e.target.closest("[data-forcer]")) {
+          navigator.share({ title: document.title, text: d.dataset.texte, url: d.dataset.url + "?via=partage" }).catch(function () {});
+          return;
+        }
+        d.showModal();
+      }
+      if (d && (e.target === d || e.target.closest("[data-fermer]"))) d.close();
+      var c = e.target.closest("[data-copier]");
+      if (c) { var i = document.getElementById(c.dataset.copier); i.select(); (navigator.clipboard ? navigator.clipboard.writeText(i.value) : Promise.reject()).then(function () { c.textContent = "{% if en %}Copied{% else %}Copié{% endif %}"; }, function () { document.execCommand("copy"); }); }
+    });
+    {% if analytics_ga and not non_publie %}
+    var cs = document.getElementById("consentement"), choix = null;
+    try { choix = localStorage.getItem("pf-mesure"); } catch (e) {}
+    function charger() { var s = document.createElement("script"); s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id={{ analytics_ga }}"; document.head.appendChild(s); window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); }; gtag("js", new Date()); gtag("config", "{{ analytics_ga }}", { anonymize_ip: true }); }
+    if (choix === "oui") charger(); else if (!choix && cs) cs.hidden = false;
+    if (cs) cs.addEventListener("click", function (e) { var v = e.target.dataset.consentement; if (!v) return; try { localStorage.setItem("pf-mesure", v); } catch (x) {} cs.hidden = true; if (v === "oui") charger(); });
+    {% endif %}
+  })();
+  </script>
+  {% block scripts %}{% endblock %}
+  {% if theme_js %}<script>
+{{ theme_js|safe }}
+  </script>{% endif %}
+</body>
+</html>

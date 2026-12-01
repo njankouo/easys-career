@@ -1,0 +1,63 @@
+
+    :root { --a: #123F47; --a2: #1E5560; --as: #DCEAE9; --hl: #F0D9B5; --ink: #123F47; }
+    .couleur { background: var(--a); }
+    .lumiere { background:
+      radial-gradient(60% 60% at 80% 15%, color-mix(in srgb, var(--hl) 28%, transparent), transparent 70%),
+      radial-gradient(60% 70% at 0% 100%, color-mix(in srgb, var(--a2) 95%, transparent), transparent 70%); }
+
+    .etape { display: none; }
+    .etape.active { display: block; animation: arrivee .45s cubic-bezier(.22,.61,.36,1); }
+    .etape.active.retour { animation-name: arrivee-retour; }
+    @keyframes arrivee { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+    @keyframes arrivee-retour { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+
+    /* Champs */
+    .champ { display: flex; align-items: center; gap: 10px; border: 1px solid #E7E3DC; background: #FFFDF9; border-radius: 16px; padding: 0 14px; transition: border-color .2s, box-shadow .2s; }
+    .champ:focus-within { border-color: var(--a); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 14%, transparent); }
+    .champ input, .champ select { width: 100%; min-width: 0; background: transparent; padding: 13px 0; font-size: 16px; color: #17262A; outline: none; }
+    .champ input::placeholder { color: #98A5A6; }
+    .champ select { appearance: none; cursor: pointer; }
+    .champ.invalide { border-color: #C2553F; }
+    .champ.valide .coche-champ { opacity: 1; transform: none; }
+    .coche-champ { opacity: 0; transform: scale(.6); transition: opacity .2s, transform .25s cubic-bezier(.22,.61,.36,1); }
+    .etiquette { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 500; }
+    .facultatif { font-weight: 400; color: #98A5A6; }
+
+    /* Choix de la situation */
+    .choix { border: 1px solid #E7E3DC; background: #FFFDF9; transition: border-color .2s, background-color .2s, box-shadow .2s; }
+    .choix:hover { border-color: #98A5A6; }
+    .choix:has(input:checked) { border-color: var(--a); background: #fff; box-shadow: 0 0 0 1px var(--a), 0 10px 24px -18px rgba(23,38,42,.45); }
+    .choix:has(input:focus-visible) { outline: 2px solid var(--a); outline-offset: 2px; }
+    .choix .icone-choix { background: #EFEAE1; color: #5D6B6D; transition: background-color .2s, color .2s; }
+    .choix:has(input:checked) .icone-choix { background: var(--a); color: #fff; }
+    .choix .rond { border: 1.5px solid #C9CFCF; transition: border-color .2s; }
+    .choix:has(input:checked) .rond { border-color: var(--a); background: radial-gradient(circle, var(--a) 45%, transparent 50%); }
+
+    /* Cases à cocher */
+    .case-acc { appearance: none; width: 20px; height: 20px; flex-shrink: 0; border: 1.5px solid #C9CFCF; border-radius: 6px; background: #FFFDF9; display: grid; place-content: center; cursor: pointer; transition: background-color .15s, border-color .15s; }
+    .case-acc:checked { background: var(--a) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5'/%3E%3C/svg%3E") center / 15px no-repeat; border-color: var(--a); }
+    .case-acc.invalide { border-color: #C2553F; }
+
+    /* Code */
+    .case { caret-color: var(--a); }
+    .case:focus { border-color: var(--a); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 14%, transparent); }
+    .case.remplie { border-color: color-mix(in srgb, var(--a) 45%, #E7E3DC); background: #fff; }
+    .erreur .case { border-color: #C2553F; animation: secoue .35s ease; }
+    @keyframes secoue { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+    /* Panneau gauche : le CV se remplit */
+    .vide { color: rgba(23,38,42,.28); }
+    .apparait { animation: apparait .4s cubic-bezier(.22,.61,.36,1); }
+    @keyframes apparait { from { opacity: .2; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+    .barre-remplie { transition: width .6s cubic-bezier(.22,.61,.36,1); }
+
+    .tourne { animation: tourne .8s linear infinite; }
+    @keyframes tourne { to { transform: rotate(360deg); } }
+    .coche path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: tracer .5s ease forwards .1s; }
+    @keyframes tracer { to { stroke-dashoffset: 0; } }
+    :focus-visible { outline: 2px solid var(--a); outline-offset: 3px; border-radius: 12px; }
+    .couleur :focus-visible { outline-color: var(--hl); }
+    @media (prefers-reduced-motion: reduce) {
+      .etape.active, .erreur .case, .tourne, .apparait, .coche-champ, .barre-remplie { animation: none; transition: none; }
+      .coche path { animation: none; stroke-dashoffset: 0; }
+    }

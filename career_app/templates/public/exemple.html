@@ -1,0 +1,123 @@
+{% extends "public/_base.html" %}
+{% block titre %}{{ page.titre }}{% endblock %}
+{% block description %}{{ page.meta_description }}{% endblock %}
+{% block og_titre %}{{ page.titre }}{% endblock %}
+{% block donnees %}<script type="application/ld+json">{{ donnees_structurees|safe }}</script>{% endblock %}
+{% block styles %}
+<style>
+  .fil { font-size: 14px; color: var(--doux); padding-top: 8px; }
+  .fil a { color: var(--doux); }
+  .ouverture { display: grid; gap: 34px; align-items: start; padding: 18px 0 10px; }
+  @media (min-width: 960px) { .ouverture { grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); } .colle { position: sticky; top: 20px; } }
+  h1 { margin: 6px 0 0; font-size: clamp(30px, 4.6vw, 44px); line-height: 1.12; font-weight: 600; letter-spacing: -.01em; }
+  .chapeau { color: var(--doux); font-size: 18px; margin: 14px 0 22px; max-width: 60ch; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .gratuit { margin-top: 10px; font-size: 14px; color: var(--doux); }
+
+  /* Le document d'exemple : une vraie feuille, du vrai texte */
+  .feuille { background: #fff; border-radius: 6px; padding: 34px 34px 38px; box-shadow: 0 2px 4px rgba(23,38,42,.05), 0 30px 60px -36px rgba(23,38,42,.5); font-size: 14.5px; line-height: 1.55; }
+  .feuille h2.nom { margin: 0; font-size: 26px; color: var(--sarcelle); line-height: 1.15; }
+  .feuille .poste { margin: 3px 0 0; color: var(--ocre); font-weight: 600; }
+  .feuille h3 { margin: 22px 0 8px; padding-bottom: 5px; border-bottom: 1.5px solid var(--filet); font-size: 15px; color: var(--sarcelle); }
+  .feuille .ligne { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .feuille .ligne b { font-weight: 650; }
+  .feuille .ligne span { color: var(--doux); font-size: 13.5px; }
+  .feuille ul { margin: 6px 0 12px; padding-left: 18px; }
+  .feuille li { margin: 2px 0; }
+  .feuille .puces { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; list-style: none; }
+  .feuille .puces li { margin: 0; padding: 3px 10px; border-radius: 999px; background: #F1ECE3; font-size: 13.5px; }
+  .feuille.lettre { font-size: 15px; line-height: 1.65; }
+  .feuille.lettre .dest { margin-left: auto; width: min(260px, 100%); color: var(--doux); white-space: pre-line; }
+  .feuille.lettre .objet { margin: 22px 0 16px; font-weight: 650; }
+  .feuille.lettre p { margin: 0 0 12px; text-align: justify; hyphens: auto; }
+  @media (max-width: 600px) { .feuille { padding: 24px 20px 28px; } .feuille.lettre p { text-align: left; } }
+
+  section.bloc { max-width: 760px; margin-top: 54px; }
+  section.bloc h2 { font-size: clamp(24px, 3.4vw, 30px); line-height: 1.2; margin: 0 0 16px; font-weight: 600; }
+  .conseil { padding: 16px 0; border-top: 1px solid var(--filet); }
+  .conseil:last-child { border-bottom: 1px solid var(--filet); }
+  .conseil h3 { margin: 0 0 4px; font-size: 18px; }
+  .conseil p { margin: 0; color: var(--doux); }
+  details { padding: 14px 0; border-top: 1px solid var(--filet); }
+  details:last-of-type { border-bottom: 1px solid var(--filet); }
+  summary { cursor: pointer; font-weight: 600; font-size: 17.5px; list-style-position: outside; }
+  details p { margin: 8px 0 0; color: var(--doux); }
+  .appel { margin-top: 60px; padding: 34px 28px; border-radius: 24px; background: var(--sarcelle); color: #fff; }
+  .appel h2 { margin: 0; font-size: clamp(24px, 3.4vw, 32px); line-height: 1.2; font-weight: 600; }
+  .appel p { margin: 10px 0 20px; color: rgba(255,255,255,.82); max-width: 56ch; }
+  .appel .bouton { background: #F0D9B5; color: var(--encre); }
+  .appel .bouton:hover { background: #fff; }
+  .proches { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); padding: 0; list-style: none; }
+  .proches a { display: block; padding: 16px; border-radius: 16px; background: var(--papier); text-decoration: none; color: inherit; }
+  .proches small { color: var(--ocre); font-weight: 600; font-size: 13px; }
+  .proches b { display: block; margin-top: 2px; }
+</style>
+{% endblock %}
+{% block corps %}
+<div class="cadre">
+  <nav class="fil" aria-label="Fil d'Ariane"><a href="{% url 'exemples' %}">Exemples</a> › <a href="{% url 'exemples' %}?type={{ page.genre }}">{% if page.genre == "cv" %}CV{% else %}Lettres de motivation{% endif %}</a> › {{ page.metier }}</nav>
+
+  <div class="ouverture">
+    <div class="colle">
+      <h1 class="serif">{{ page.titre }}</h1>
+      <p class="chapeau">{{ page.introduction|linebreaksbr }}</p>
+      <div class="actions">
+        <a class="bouton" href="{{ cible }}">{% if page.genre == "cv" %}Créer mon CV{% else %}Écrire ma lettre{% endif %}</a>
+        <a class="bouton clair" href="#conseils">Lire les conseils</a>
+      </div>
+      <p class="gratuit">Gratuit, sur téléphone comme sur ordinateur. Votre document est prêt en quelques minutes.</p>
+    </div>
+
+    {% if page.genre == "cv" %}
+    <article class="feuille" aria-label="Exemple de CV">
+      <h2 class="nom serif">{{ ex.nom }}</h2>
+      {% if ex.titre %}<p class="poste">{{ ex.titre }}</p>{% endif %}
+      {% if ex.resume %}<h3>Profil</h3><p style="margin:0">{{ ex.resume }}</p>{% endif %}
+      {% if ex.experiences %}<h3>Expérience professionnelle</h3>
+        {% for e in ex.experiences %}<div class="ligne"><b>{{ e.poste }}{% if e.structure %}, {{ e.structure }}{% endif %}</b><span>{{ e.lieu }}{% if e.lieu and e.periode %} · {% endif %}{{ e.periode }}</span></div>
+        {% if e.points %}<ul>{% for pt in e.points %}<li>{{ pt }}</li>{% endfor %}</ul>{% endif %}{% endfor %}{% endif %}
+      {% if ex.formations %}<h3>Formation</h3>
+        {% for f in ex.formations %}<div class="ligne" style="margin-bottom:6px"><b>{{ f.diplome }}</b><span>{{ f.etablissement }}{% if f.annee %} · {{ f.annee }}{% endif %}</span></div>{% endfor %}{% endif %}
+      {% if ex.competences %}<h3>Compétences</h3><ul class="puces">{% for c in ex.competences %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+      {% if ex.langues %}<h3>Langues</h3><ul class="puces">{% for l in ex.langues %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}
+    </article>
+    {% else %}
+    <article class="feuille lettre" aria-label="Exemple de lettre de motivation">
+      {% if ex.destinataire %}<p class="dest">{{ ex.destinataire }}</p>{% endif %}
+      {% if ex.objet %}<p class="objet">Objet : {{ ex.objet }}</p>{% endif %}
+      <p>Madame, Monsieur,</p>
+      {% for para in ex.paragraphes %}<p>{{ para }}</p>{% endfor %}
+      {% if ex.politesse %}<p>{{ ex.politesse }}</p>{% endif %}
+      <p style="margin-top:22px;font-weight:650">{{ ex.signature|default:"Prénom Nom" }}</p>
+    </article>
+    {% endif %}
+  </div>
+
+  {% if page.conseils %}
+  <section class="bloc" id="conseils" aria-labelledby="t-conseils">
+    <h2 id="t-conseils" class="serif">Ce qui fait la différence</h2>
+    {% for c in page.conseils %}<div class="conseil"><h3>{{ c.titre }}</h3><p>{{ c.texte }}</p></div>{% endfor %}
+  </section>
+  {% endif %}
+
+  {% if page.faq %}
+  <section class="bloc" aria-labelledby="t-faq">
+    <h2 id="t-faq" class="serif">Questions fréquentes</h2>
+    {% for f in page.faq %}<details><summary>{{ f.q }}</summary><p>{{ f.r }}</p></details>{% endfor %}
+  </section>
+  {% endif %}
+
+  <section class="appel">
+    <h2 class="serif">{% if page.genre == "cv" %}À vous : votre CV de {{ page.metier|lower }}{% else %}À vous : votre lettre, à partir de votre parcours{% endif %}</h2>
+    <p>Remplissez votre parcours une fois : EasyCareer le met en page, l'adapte à chaque offre et prépare la lettre assortie.</p>
+    <a class="bouton" href="{{ cible }}">{% if page.genre == "cv" %}Créer mon CV gratuitement{% else %}Écrire ma lettre gratuitement{% endif %}</a>
+  </section>
+
+  {% if proches %}
+  <section class="bloc" aria-labelledby="t-proches" style="max-width:none">
+    <h2 id="t-proches" class="serif">Autres exemples</h2>
+    <ul class="proches">{% for p in proches %}<li><a href="{{ p.get_absolute_url }}"><small>{% if p.genre == "cv" %}CV{% else %}Lettre{% endif %}{% if p.pays %} · {{ p.pays }}{% endif %}</small><b>{{ p.titre }}</b></a></li>{% endfor %}</ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

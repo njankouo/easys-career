@@ -1,0 +1,14 @@
+{% extends "emails/_base.html" %}
+{% block sujet %}Votre Premium se termine bientôt{% endblock %}
+{% block apercu %}Renouvelez en Mobile Money pour garder vos modèles et l'assistant.{% endblock %}
+{% block corps %}
+<p style="margin:0 0 6px;font-size:22px;font-weight:700;line-height:1.25;color:#123F47;">Votre Premium se termine le {{ fin }}.</p>
+<p style="margin:0 0 14px;">{{ prenom }}, après cette date, vos documents restent à vous, mais vous perdrez :</p>
+<ul style="margin:0 0 6px;padding-left:20px;">
+  <li>les modèles Premium de CV et de lettre ;</li>
+  <li>l'assistant de rédaction sans limite ;</li>
+  <li>les autres avantages de votre formule.</li>
+</ul>
+{% include "emails/_bouton.html" with url=lien_premium texte="Renouveler mon Premium" %}
+<p style="margin:14px 0 0;color:#5B676A;font-size:14px;">Paiement par Orange Money, MTN MoMo ou carte. Aucun renouvellement automatique : rien ne sera prélevé sans votre accord.</p>
+{% endblock %}

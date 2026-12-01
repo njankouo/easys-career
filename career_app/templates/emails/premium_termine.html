@@ -1,0 +1,9 @@
+{% extends "emails/_base.html" %}
+{% block sujet %}Votre Premium est terminé{% endblock %}
+{% block apercu %}Vos documents sont toujours là. Reprenez Premium quand vous voulez.{% endblock %}
+{% block corps %}
+<p style="margin:0 0 6px;font-size:22px;font-weight:700;line-height:1.25;color:#123F47;">Votre Premium est terminé.</p>
+<p style="margin:0 0 14px;">{{ prenom }}, rien n'est perdu : vos CV, lettres et votre portfolio sont toujours dans votre espace, avec les fonctions gratuites. Si un document utilisait un modèle Premium, il garde sa présentation dans les PDF déjà téléchargés.</p>
+{% include "emails/_bouton.html" with url=lien_premium texte="Reprendre Premium" %}
+<p style="margin:14px 0 0;color:#5B676A;font-size:14px;"><a href="{{ lien_espace }}" style="color:#123F47;">Ouvrir mon espace</a></p>
+{% endblock %}

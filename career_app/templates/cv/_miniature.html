@@ -1,0 +1,16 @@
+{% comment %}
+  Miniature d'un modèle, dessinée depuis structure_cv.miniature(). Paramètre : mini.
+  Styles autonomes (classes mi-…) : utilisable dans le studio, la liste des modèles et l'éditeur.
+{% endcomment %}
+<span class="mi-page{% if mini.centre %} mi-centre{% endif %}" style="--m1:{{ mini.c1 }};--m2:{{ mini.c2 }}" aria-hidden="true">
+  {% for l in mini.lignes %}
+  <span class="mi-ligne{% if l.etirer %} mi-etirer{% endif %}{% if l.haut %} mi-haut{% endif %}" style="{% if l.fond %}background:{{ l.fond }};{% endif %}{% if l.bordure %}box-shadow:inset 0 -1.5px 0 {{ l.bordure }};{% endif %}">
+    {% for c in l.cols %}
+    <span class="mi-col{% if c.clair %} mi-clair{% endif %}" style="width:{{ c.pct }}%;{% if c.fond %}background:{{ c.fond }};{% endif %}">
+      {% if c.identite %}<span class="mi-id">{% if c.photo %}<i class="mi-rond"></i>{% endif %}<span><i class="mi-nom"></i><i class="mi-sous"></i></span></span>{% endif %}
+      {% for _ in "123456789"|make_list|slice:c.lignes %}{% if forloop.counter0|divisibleby:3 %}<i class="mi-t"></i>{% else %}<i class="mi-l"></i>{% endif %}{% endfor %}
+    </span>
+    {% endfor %}
+  </span>
+  {% endfor %}
+</span>

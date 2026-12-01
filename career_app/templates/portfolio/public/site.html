@@ -1,0 +1,79 @@
+{% extends "portfolio/public/_base.html" %}
+
+{% block contenu %}
+{% if theme_html %}
+  {{ theme_html|safe }}
+{% elif famille == "dossier" %}
+<div class="dossier">
+  <aside class="dossier-cote">
+    <div class="dossier-cote-int">
+      {% if visuel %}<img src="{{ visuel }}" alt="{{ nom }}" class="dossier-photo">{% endif %}
+      <p class="dossier-nom">{{ nom }}</p>
+      <p class="dossier-titre">{{ profil.titre }}</p>
+      {% include "portfolio/public/_faits.html" %}
+      {% include "portfolio/public/_boutons.html" %}
+      <nav class="dossier-menu pas-imprime" aria-label="Sections">{% for s in menu %}<a href="#{{ s.ancre }}">{{ s.titre }}</a>{% endfor %}<a href="#contact">{{ t.contact }}</a></nav>
+      {% include "portfolio/public/_reseaux.html" %}
+    </div>
+  </aside>
+  <div class="dossier-corps">
+    <section class="h-dossier">
+      <h1>{{ portfolio.titre_accueil }}</h1>
+      {% if portfolio.sous_titre_accueil %}<p class="h-dossier-sous">{{ portfolio.sous_titre_accueil }}</p>{% endif %}
+      {% if chiffres %}<div class="kpi">{% for r in chiffres|slice:":3" %}<div><b>{{ r.valeur|floatformat:"-2" }}{% if r.unite %}<small>{{ r.unite }}</small>{% endif %}</b><span>{{ r.texte }}</span><em>{{ r.source }}</em></div>{% endfor %}</div>{% endif %}
+      {% if organisations %}<div style="margin-top:28px"><p class="doux" style="font-size:14px;margin-bottom:10px">{{ t.confiance }}</p><ul class="orgs">{% for o in organisations %}<li>{% if o.logo %}<img src="{{ o.logo }}" alt="{{ o.nom }}" loading="lazy">{% else %}{{ o.nom }}{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+    </section>
+    {% for s in sections %}{% include "portfolio/public/_section.html" %}{% endfor %}
+  </div>
+</div>
+{% else %}
+  {% include "portfolio/public/_hero.html" %}
+  {% if chiffres and famille == "terrain" or chiffres and famille == "cabinet" or chiffres and famille == "soin" or chiffres and famille == "code" %}
+  <div class="env bande-chiffres"><div class="kpi">{% for r in chiffres|slice:":4" %}<div><b>{{ r.valeur|floatformat:"-2" }}{% if r.unite %}<small>{{ r.unite }}</small>{% endif %}</b><span>{{ r.texte }}</span><em>{{ r.source }}</em></div>{% endfor %}</div></div>
+  {% endif %}
+  {% if organisations and famille == "cabinet" or organisations and famille == "terrain" %}<div class="env bande-orgs"><p class="doux">{{ t.confiance }}</p><ul class="orgs">{% for o in organisations %}<li>{% if o.logo %}<img src="{{ o.logo }}" alt="{{ o.nom }}" loading="lazy">{% else %}{{ o.nom }}{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+  {% for s in sections %}{% include "portfolio/public/_section.html" %}{% endfor %}
+{% endif %}
+
+{% if famille == "atelier" and whatsapp and not impression %}
+<div class="barre-atelier pas-imprime">
+  {% if telephone %}<a href="tel:{{ telephone }}">{% if en %}Call{% else %}Appeler{% endif %}</a>{% endif %}
+  <a href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener" class="wa">WhatsApp</a>
+  <a href="#contact">{% if en %}Quote{% else %}Devis{% endif %}</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var d = document.getElementById("visionneuse-galerie");
+  if (!d) return;
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-voir]");
+    if (b && b.closest(".galerie-medias")) { d.querySelector("img").src = b.dataset.voir; d.querySelector("p").textContent = b.dataset.legende || ""; d.showModal(); }
+    else if (e.target === d || e.target.closest("#visionneuse-galerie .fermer")) d.close();
+  });
+})();
+</script>
+<script>
+(function () {
+  "use strict";
+  var f = document.querySelector("[data-contact]");
+  if (!f || f.getAttribute("action") === "#") return;
+  f.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var bouton = f.querySelector("[type=submit]"), retour = f.querySelector("[data-retour]");
+    bouton.disabled = true;
+    fetch(f.action, { method: "POST", body: new FormData(f), headers: { "Accept": "application/json" }, credentials: "same-origin" })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        retour.hidden = false; retour.className = "retour-f " + (j.ok ? "ok" : "ko"); retour.textContent = j.message;
+        if (j.ok) f.querySelectorAll("input:not([type=hidden]), textarea, select").forEach(function (c) { c.value = ""; });
+      })
+      .catch(function () { retour.hidden = false; retour.className = "retour-f ko"; retour.textContent = "{% if en %}Sending failed. Check your connection.{% else %}L'envoi a échoué. Vérifiez votre connexion.{% endif %}"; })
+      .finally(function () { bouton.disabled = false; retour.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+  });
+})();
+</script>
+{% endblock %}

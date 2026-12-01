@@ -1,0 +1,56 @@
+/* EasyCareer : confort sur téléphone et accessibilité.
+   Chargé après easycareer.css dans espace.html et admin.html. Ne renomme rien : ajoute seulement des garde-fous. */
+
+/* ---------- Téléphone : jamais de défilement horizontal de la page ---------- */
+html, body { overflow-x: clip; }
+img, video { max-width: 100%; }
+/* Les aperçus de CV et de lettres sont des iframes A4 réduites (transform: scale) : elles gardent leur largeur réelle. */
+select, input, textarea { max-width: 100%; }
+label > select, label > input { min-width: 0; }
+#adapter label { min-width: 0; max-width: 100%; flex: 1 1 220px; }
+#adapter select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.le-grille { grid-template-columns: minmax(0, 1fr); }
+.le-page { overflow: hidden; }
+.ln-fichier { flex-wrap: wrap; }
+.ln-fichier input[type="file"] { max-width: 100%; }
+a[href^="mailto:"], .break-all-mobile { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .ed-barre, .ll-tete, .lm-tete { row-gap: 10px; }
+}
+
+/* ---------- Clavier : le focus se voit toujours ---------- */
+:focus-visible { outline: 3px solid #C08A3E !important; outline-offset: 2px !important; border-radius: 6px; }
+button:focus:not(:focus-visible), a:focus:not(:focus-visible) { outline: none; }
+
+/* Lien « Aller au contenu » (ajouté en tête de page) */
+.lien-evitement { position: absolute; left: 12px; top: -60px; z-index: 10000; padding: 10px 16px; border-radius: 10px;
+  background: #123F47; color: #fff !important; font: 600 14px/1.2 system-ui, sans-serif; text-decoration: none; transition: top .15s; }
+.lien-evitement:focus { top: 12px; }
+
+/* ---------- Lisibilité ---------- */
+.text-gris-clair { color: #6F7685 !important; }            /* contraste ≥ 4,5:1 sur fond clair */
+::placeholder { color: #6F7685; opacity: 1; }
+
+/* ---------- Mouvement réduit si l'utilisateur le demande ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ---------- Cibles tactiles confortables ---------- */
+@media (pointer: coarse) {
+  .le-btn, .lm-btn, .ll-filtre, .ed-mini, .btn-sm { min-height: 40px; }
+}
+
+/* Barre de titre de la lettre : sur téléphone, le titre prend toute la ligne, les boutons passent dessous */
+@media (max-width: 640px) {
+  #lettre-editeur > div:first-child > .min-w-0.flex-1 { flex-basis: 100%; }
+}
+
+/* ---------- Contrastes renforcés (WCAG AA : 4,5:1 pour le texte) ---------- */
+.ln-type span, .ln-depart span { color: #566063 !important; }
+.ln-etiquette i, #le-etat, #le-mots, .lm-vig { color: #5A6567 !important; }
+.le-crochets { color: #8F5E21 !important; }
+.text-ok.bg-\[\#E5F1EA\] { color: #256647 !important; }
+.text-\[\#8A6A3E\] { color: #6E5228 !important; }
+#laterale .text-white\/40 { color: rgba(255, 255, 255, .64) !important; }

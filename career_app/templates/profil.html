@@ -1,0 +1,603 @@
+{% extends 'espace.html' %}
+{% load static %}
+
+{% block titre %}Mon profil{% endblock %}
+{% block titre_page %}Mon profil{% endblock %}
+
+{% block styles %}
+<style>
+  /* ===== Page profil ===== */
+  .champ-p { display: block; width: 100%; margin-top: 6px; border: 1px solid #E7E3DC; border-radius: 14px; background: #FFFDF9; padding: 11px 14px; font-size: 15px; color: #17262A; transition: border-color .2s, box-shadow .2s, background-color .2s; }
+  .champ-p::placeholder { color: #98A5A6; }
+  .champ-p:hover { border-color: #D6D1C7; }
+  .champ-p:focus { outline: none; border-color: var(--a); background: #fff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 13%, transparent); }
+  .champ-p[aria-invalid="true"] { border-color: #C2553F; box-shadow: 0 0 0 4px rgba(194,85,63,.12); }
+  .etiquette { font-size: 13.5px; font-weight: 500; color: #17262A; }
+  .etiquette .facultatif { font-weight: 400; color: #98A5A6; }
+  .aide { margin-top: 6px; font-size: 12.5px; line-height: 1.45; color: #5D6B6D; }
+  .erreur-champ { margin-top: 6px; font-size: 13px; color: #C2553F; }
+  textarea.champ-p { resize: vertical; min-height: 132px; line-height: 1.6; }
+  select.champ-p { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235D6B6D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 18px; padding-right: 40px; }
+
+  /* Carte de section */
+  .carte-p { scroll-margin-top: 150px; border-radius: 26px; background: #FFFDF9; padding: 22px; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 8px 24px -16px rgba(23,38,42,.18); }
+  @media (min-width: 640px) { .carte-p { padding: 26px 28px; } }
+
+  /* Navigation des sections */
+  .onglet-p { white-space: nowrap; border-radius: 999px; padding: 7px 14px; font-size: 14px; color: #5D6B6D; transition: background-color .25s, color .25s; }
+  .onglet-p:hover { color: #17262A; }
+  .onglet-p.actif { background: var(--a); color: #fff; }
+
+  /* Interrupteur */
+  .bascule { position: relative; width: 44px; height: 26px; flex-shrink: 0; appearance: none; border-radius: 999px; background: #D9D4CA; cursor: pointer; transition: background-color .25s; }
+  .bascule::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .3s cubic-bezier(.22,.61,.36,1); }
+  .bascule:checked { background: var(--a); }
+  .bascule:checked::after { transform: translateX(18px); }
+
+  /* Disponibilité : choix en pastilles */
+  .pastille-choix input { position: absolute; opacity: 0; pointer-events: none; }
+  .pastille-choix span { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #E7E3DC; border-radius: 999px; padding: 8px 14px; font-size: 14px; cursor: pointer; transition: background-color .2s, border-color .2s, color .2s; }
+  .pastille-choix span::before { content: ""; width: 8px; height: 8px; border-radius: 99px; background: #D9D4CA; transition: background-color .2s; }
+  .pastille-choix input:checked + span { border-color: var(--a); background: var(--as); color: var(--ink); font-weight: 500; }
+  .pastille-choix input:checked + span::before { background: var(--a); }
+  .pastille-choix input:focus-visible + span { outline: 2px solid var(--a); outline-offset: 2px; }
+
+  /* Photo */
+  .photo-zone:hover .photo-voile, .photo-zone:focus-within .photo-voile { opacity: 1; }
+
+  /* Jauge du résumé */
+  #jauge-resume { transition: width .35s cubic-bezier(.22,.61,.36,1), background-color .35s; }
+
+  /* Aperçu vivant : un champ modifié s'illumine brièvement */
+  .eclaire { animation: eclaire 1.1s ease; }
+  @keyframes eclaire { 0% { background: color-mix(in srgb, var(--hl) 70%, transparent); } 100% { background: transparent; } }
+
+  /* Barre d'enregistrement */
+  #barre-enregistrer { transform: translateY(calc(100% + 120px)); opacity: 0; visibility: hidden; transition: transform .45s cubic-bezier(.22,.61,.36,1), opacity .3s ease, visibility 0s .45s; }
+  #barre-enregistrer.visible { transform: none; opacity: 1; visibility: visible; transition: transform .45s cubic-bezier(.22,.61,.36,1), opacity .3s ease, visibility 0s; }
+
+  /* Points de niveau */
+  .niveau i { display: block; width: 14px; height: 4px; border-radius: 99px; background: #E7E3DC; }
+  .niveau i.plein { background: var(--a); }
+
+  /* Liste à cocher */
+  .tache[data-ok="1"] .rond { background: var(--a); border-color: var(--a); color: #fff; }
+  .tache[data-ok="1"] .rond svg { opacity: 1; }
+  .tache[data-ok="1"] .libelle { color: #98A5A6; text-decoration: line-through; text-decoration-color: #D6D1C7; }
+  .tache .rond svg { opacity: 0; transition: opacity .2s; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .eclaire { animation: none; }
+    #barre-enregistrer, .bascule::after, #jauge-resume { transition: none; }
+  }
+</style>
+{% endblock %}
+
+{% block main %}
+{% with f=form fi=form_identite %}
+  {% if messages %}
+  <div class="mb-4 space-y-2" aria-live="polite">
+    {% for message in messages %}
+    <p class="flex items-center gap-3 rounded-2xl px-4 py-3 text-[14.5px] {% if message.tags == 'error' %}bg-[#FBEAE5] text-manque{% else %}bg-[#E5F1EA] text-ok{% endif %}">
+      {% if message.tags == 'error' %}<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>{% else %}<svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>{% endif %}
+      {{ message }}
+    </p>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form id="form-profil" method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="supprimer_photo" id="supprimer-photo" value="0">
+
+    <!-- ================= Carte d'identité ================= -->
+    <section class="couleur relative overflow-hidden rounded-[30px] p-5 text-white sm:p-7" aria-label="Votre carte d'identité">
+      <div class="lumiere pointer-events-none absolute inset-0" aria-hidden="true"></div>
+      <div class="relative flex flex-col gap-6 md:flex-row md:items-center">
+        <!-- Photo -->
+        <label class="photo-zone relative block h-28 w-28 shrink-0 cursor-pointer self-start rounded-full ring-4 ring-white/15 sm:h-32 sm:w-32" title="Changer la photo">
+          <span id="photo-initiales" class="absolute inset-0 grid place-items-center rounded-full font-titre text-[38px] font-semibold {% if profil.photo %}hidden{% endif %}" style="background:var(--hl);color:var(--ink)">{% if user.first_name or user.last_name %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":2"|upper }}{% endif %}</span>
+          <img id="photo-apercu" src="{% if profil.photo %}{{ profil.photo.url }}{% endif %}" alt="Votre photo" class="absolute inset-0 h-full w-full rounded-full object-cover {% if not profil.photo %}hidden{% endif %}">
+          <span class="photo-voile absolute inset-0 grid place-items-center rounded-full bg-black/45 text-[13px] font-medium opacity-0 transition-opacity">
+            <span class="flex flex-col items-center gap-1"><svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/></svg>Changer</span>
+          </span>
+          <span class="absolute bottom-1 right-1 grid h-9 w-9 place-items-center rounded-full bg-papier shadow-pose" style="color:var(--a)" aria-hidden="true"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
+          <input id="champ-photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" class="sr-only">
+        </label>
+
+        <div class="min-w-0 flex-1">
+          <p class="text-[13px] text-white/65">Votre carte d'identité professionnelle</p>
+          <p class="mt-1 font-titre text-[30px] font-medium leading-[1.05] tracking-[-0.02em] sm:text-[38px]"><span data-reflet="first_name">{{ fi.first_name.value|default:"Votre prénom" }}</span> <span data-reflet="last_name">{{ fi.last_name.value|default:"" }}</span></p>
+          <p class="mt-1.5 text-[16px]" style="color:var(--hl)" data-reflet="titre" data-vide="Votre titre professionnel">{{ f.titre.value|default:"Votre titre professionnel" }}</p>
+          <div class="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 0 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg><span data-reflet="lieu" data-vide="Ville à préciser">{% if profil.ville %}{{ profil.ville.name }}{% if profil.pays %}, {{ profil.pays.name }}{% endif %}{% elif profil.pays %}{{ profil.pays.name }}{% else %}Ville à préciser{% endif %}</span></span>
+            <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5"><span class="h-2 w-2 rounded-full" style="background:var(--hl)"></span><span data-reflet="disponibilite">{{ profil.get_disponibilite_display }}</span></span>
+            <span id="etat-public" class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3Z"/></svg><span>{% if f.est_public.value %}Profil public{% else %}Profil privé{% endif %}</span></span>
+          </div>
+          {% if profil.photo %}<button type="button" id="retirer-photo" class="mt-3 text-[13px] text-white/60 underline underline-offset-4 hover:text-white">Retirer la photo</button>{% endif %}
+          {% if f.photo.errors %}<p class="mt-2 rounded-xl bg-white/90 px-3 py-2 text-[13px] text-manque">{{ f.photo.errors.0 }}</p>{% endif %}
+        </div>
+
+        <!-- Complétude -->
+        <div class="flex items-center gap-4 rounded-[22px] bg-white/10 p-4 md:w-[260px] md:flex-col md:items-start">
+          <div class="relative h-[72px] w-[72px] shrink-0">
+            <svg class="h-full w-full -rotate-90" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3.5"/><circle id="anneau-profil" cx="18" cy="18" r="15" fill="none" stroke-width="3.5" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" style="stroke:var(--hl);transition:stroke-dasharray .9s cubic-bezier(.22,.61,.36,1)"/></svg>
+            <span class="absolute inset-0 grid place-items-center font-titre text-[17px] font-semibold"><span class="whitespace-nowrap"><span id="pourcent-profil">0</span>&nbsp;%</span></span>
+          </div>
+          <div>
+            <p class="font-medium">Profil complété</p>
+            <p id="reste-profil" class="text-[13px] leading-snug text-white/70">Calcul en cours…</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Navigation des sections ================= -->
+    <nav id="nav-profil" class="sticky top-[84px] z-20 -mx-4 mt-4 overflow-x-auto bg-creme/90 px-4 py-2 backdrop-blur sm:mx-0 sm:rounded-full sm:px-1.5" aria-label="Sections du profil">
+      <div class="flex w-max gap-1 sm:rounded-full sm:bg-papier sm:p-1 sm:shadow-carte">
+        <a href="#identite" class="onglet-p actif">Identité</a>
+        <a href="#coordonnees" class="onglet-p">Coordonnées</a>
+        <a href="#resume" class="onglet-p">Résumé</a>
+        <a href="#parcours" class="onglet-p">Parcours</a>
+        <a href="#rubriques" class="onglet-p">Autres rubriques</a>
+        <a href="#reseaux" class="onglet-p">Réseaux</a>
+        <a href="#preferences" class="onglet-p">Préférences</a>
+      </div>
+    </nav>
+
+    <div class="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr),340px]">
+      <div class="space-y-5">
+
+        <!-- ===== Identité ===== -->
+        <section id="identite" class="carte-p" aria-labelledby="t-identite">
+          <div class="flex items-start justify-between gap-4">
+            <div><h2 id="t-identite" class="font-titre text-[20px] font-semibold">Identité</h2><p class="mt-0.5 text-[14px] text-gris">Ce qui apparaît en tête de chacun de vos CV.</p></div>
+          </div>
+          <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="id_first_name" class="etiquette">Prénom</label>
+              <input id="id_first_name" name="first_name" type="text" autocomplete="given-name" value="{{ fi.first_name.value|default:'' }}" class="champ-p" data-suivi="first_name" {% if fi.first_name.errors %}aria-invalid="true"{% endif %}>
+              {% if fi.first_name.errors %}<p class="erreur-champ">{{ fi.first_name.errors.0 }}</p>{% endif %}
+            </div>
+            <div>
+              <label for="id_last_name" class="etiquette">Nom</label>
+              <input id="id_last_name" name="last_name" type="text" autocomplete="family-name" value="{{ fi.last_name.value|default:'' }}" class="champ-p" data-suivi="last_name" {% if fi.last_name.errors %}aria-invalid="true"{% endif %}>
+              {% if fi.last_name.errors %}<p class="erreur-champ">{{ fi.last_name.errors.0 }}</p>{% endif %}
+            </div>
+            <div class="sm:col-span-2">
+              <label for="id_titre" class="etiquette">Titre professionnel</label>
+              <input id="id_titre" name="titre" type="text" maxlength="150" required value="{{ f.titre.value|default:'' }}" placeholder="Ex. : Chargée de suivi-évaluation" class="champ-p" data-suivi="titre" {% if f.titre.errors %}aria-invalid="true"{% endif %}>
+              {% if f.titre.errors %}<p class="erreur-champ">Indiquez votre titre : c'est la première chose que lit le recruteur.</p>{% else %}<p class="aide">Le métier que vous exercez ou visez, en quelques mots.</p>{% endif %}
+              <div class="mt-2 flex flex-wrap gap-1.5" aria-label="Suggestions">
+                <button type="button" data-suggestion="Chargé(e) de projet" class="rounded-full border border-gris-trait px-3 py-1 text-[12.5px] text-gris hover:bg-creme hover:text-encre">Chargé(e) de projet</button>
+                <button type="button" data-suggestion="Comptable" class="rounded-full border border-gris-trait px-3 py-1 text-[12.5px] text-gris hover:bg-creme hover:text-encre">Comptable</button>
+                <button type="button" data-suggestion="Développeur web" class="rounded-full border border-gris-trait px-3 py-1 text-[12.5px] text-gris hover:bg-creme hover:text-encre">Développeur web</button>
+                <button type="button" data-suggestion="Assistante de direction" class="rounded-full border border-gris-trait px-3 py-1 text-[12.5px] text-gris hover:bg-creme hover:text-encre">Assistante de direction</button>
+              </div>
+            </div>
+            <div>
+              <label for="id_date_naissance" class="etiquette">Date de naissance <span class="facultatif">facultatif</span></label>
+              <input id="id_date_naissance" name="date_naissance" type="date" value="{% if f.is_bound %}{{ f.date_naissance.value|default:'' }}{% else %}{{ f.date_naissance.value|date:'Y-m-d' }}{% endif %}" class="champ-p">
+              <p class="aide">Utile pour les concours. Les ONG et les entreprises ne la demandent pas.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Coordonnées ===== -->
+        <section id="coordonnees" class="carte-p" aria-labelledby="t-coordonnees">
+          <h2 id="t-coordonnees" class="font-titre text-[20px] font-semibold">Coordonnées</h2>
+          <p class="mt-0.5 text-[14px] text-gris">Comment un recruteur vous joint, en un coup d'œil.</p>
+          <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="id_telephone" class="etiquette">Téléphone</label>
+              <input id="id_telephone" name="telephone" type="tel" inputmode="tel" autocomplete="tel" value="{{ f.telephone.value|default:'' }}" placeholder="+237 6 99 00 00 00" class="champ-p" data-suivi="telephone">
+              <p class="aide">Avec l'indicatif du pays : votre CV circule parfois à l'étranger.</p>
+            </div>
+            <div>
+              <label for="id_email_public" class="etiquette">E-mail affiché sur le CV <span class="facultatif">facultatif</span></label>
+              <input id="id_email_public" name="email_public" type="email" autocomplete="email" value="{{ f.email_public.value|default:'' }}" placeholder="{{ user.email }}" class="champ-p" data-suivi="email_public" {% if f.email_public.errors %}aria-invalid="true"{% endif %}>
+              {% if f.email_public.errors %}<p class="erreur-champ">Cette adresse ne semble pas complète.</p>{% else %}<p class="aide">Laissez vide pour utiliser {{ user.email }}.</p>{% endif %}
+            </div>
+            <div>
+              <label for="id_pays" class="etiquette">Pays</label>
+              <select id="id_pays" name="pays" class="champ-p" data-suivi="pays" autocomplete="country-name">
+                <option value="">Choisir un pays</option>
+                {% for c in pays_liste %}<option value="{{ c.pk }}" data-code="{{ c.code2 }}" {% if c.pk|stringformat:"s" == f.pays.value|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+              </select>
+              {% if f.pays.errors %}<p class="erreur-champ">Choisissez un pays dans la liste.</p>{% endif %}
+            </div>
+            <div class="relative">
+              <label for="ville-recherche" class="etiquette">Ville</label>
+              <input id="ville-recherche" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="ville-propositions" aria-autocomplete="list" value="{{ profil.ville.name|default:'' }}" placeholder="Commencez à taper : Douala…" class="champ-p" data-suivi="ville" data-url="{% url 'villes-recherche' %}" {% if f.ville.errors %}aria-invalid="true"{% endif %}>
+              <input type="hidden" name="ville" id="id_ville" value="{{ f.ville.value|default:'' }}">
+              <ul id="ville-propositions" role="listbox" class="absolute inset-x-0 top-full z-30 mt-1 hidden max-h-64 overflow-auto rounded-2xl bg-papier p-1.5 shadow-feuille"></ul>
+              {% if f.ville.errors %}<p class="erreur-champ">{{ f.ville.errors.0 }}</p>{% else %}<p class="aide">Choisissez votre ville dans la liste : elle apparaîtra sur la carte de la communauté.</p>{% endif %}
+            </div>
+            <div class="sm:col-span-2">
+              <label for="id_site_web" class="etiquette">Site web <span class="facultatif">facultatif</span></label>
+              <input id="id_site_web" name="site_web" type="url" inputmode="url" value="{{ f.site_web.value|default:'' }}" placeholder="https://" class="champ-p" {% if f.site_web.errors %}aria-invalid="true"{% endif %}>
+              {% if f.site_web.errors %}<p class="erreur-champ">Commencez l'adresse par https://</p>{% endif %}
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Résumé ===== -->
+        <section id="resume" class="carte-p" aria-labelledby="t-resume">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div><h2 id="t-resume" class="font-titre text-[20px] font-semibold">Résumé professionnel</h2><p class="mt-0.5 text-[14px] text-gris">Trois ou quatre lignes qui donnent envie de lire la suite.</p></div>
+            <a href="#" class="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium" style="background:var(--as);color:var(--ink)"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Proposer avec l'assistant</a>
+          </div>
+          <label for="id_resume" class="sr-only">Résumé professionnel</label>
+          <textarea id="id_resume" name="resume" rows="5" class="champ-p mt-4" data-suivi="resume" placeholder="Ex. : Six ans en suivi-évaluation humanitaire. J'ai réduit de 40 % le temps de saisie d'une ONG grâce à la collecte mobile, et formé 25 enquêteurs.">{{ f.resume.value|default:'' }}</textarea>
+          <div class="mt-3 flex items-center gap-3">
+            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-creme"><div id="jauge-resume" class="h-full w-0 rounded-full bg-gris-clair"></div></div>
+            <p class="shrink-0 text-[12.5px] text-gris"><span id="compte-resume">0</span> caractères · <span id="avis-resume">à écrire</span></p>
+          </div>
+          <p class="mt-3 flex items-start gap-2 rounded-2xl bg-creme px-4 py-3 text-[13.5px] leading-relaxed text-gris"><svg class="mt-0.5 h-4 w-4 shrink-0" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg><span>Commencez par votre métier et vos années d'expérience, puis ajoutez un résultat chiffré. Évitez « motivé et dynamique » : tout le monde l'écrit.</span></p>
+        </section>
+
+        <!-- ===== Parcours ===== -->
+        <section id="parcours" class="carte-p" aria-labelledby="t-parcours">
+          <h2 id="t-parcours" class="font-titre text-[20px] font-semibold">Parcours</h2>
+          <p class="mt-0.5 text-[14px] text-gris">Saisi une seule fois, réutilisé dans tous vos CV et lettres.</p>
+
+          <!-- Expériences -->
+          <div class="mt-6">
+            <div class="flex items-center justify-between"><h3 class="font-medium">Expériences <span class="text-gris">({{ experiences|length }})</span></h3><a href="#" data-rubrique-ajouter="experience" class="rounded-full border border-gris-trait px-3 py-1 text-[13px] font-medium hover:bg-creme">+ Ajouter</a></div>
+            {% if experiences %}
+            <ol class="relative mt-3 space-y-1 border-l-2 pl-5" style="border-color:var(--as)">
+              {% for e in experiences %}
+              <li class="group relative rounded-2xl p-3 transition-colors hover:bg-creme">
+                <span class="absolute -left-[27px] top-[18px] h-3 w-3 rounded-full ring-4 ring-papier" style="background:{% if e.en_cours %}var(--a){% else %}#C9CFCF{% endif %}"></span>
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0"><p class="font-medium">{{ e.poste }}</p><p class="text-[14px] text-gris">{{ e.entreprise }}{% if e.lieu %}, {{ e.lieu }}{% endif %}</p></div>
+                  <span class="shrink-0 text-right text-[12.5px] text-gris">{{ e.date_debut|date:"M Y" }} – {% if e.en_cours %}<span class="font-medium" style="color:var(--a)">aujourd'hui</span>{% else %}{{ e.date_fin|date:"M Y" }}{% endif %}</span>
+                </div>
+                {% if e.missions %}<p class="mt-1.5 line-clamp-2 text-[13.5px] leading-relaxed text-gris">{{ e.missions }}</p>{% endif %}
+                <a href="#" class="absolute right-3 top-3 hidden rounded-full bg-papier px-2.5 py-1 text-[12px] font-medium shadow-carte group-hover:block group-focus-within:block" aria-label="Modifier {{ e.poste }}" data-rubrique-modifier="experience" data-id="{{ e.pk }}">Modifier</a>
+              </li>
+              {% endfor %}
+            </ol>
+            {% else %}
+            <a href="#" data-rubrique-ajouter="experience" class="mt-3 flex items-center gap-3 rounded-2xl border-2 border-dashed border-gris-trait p-4 text-[14px] text-gris transition-colors hover:bg-creme"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style="background:var(--as);color:var(--ink)"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span><span><span class="block font-medium text-encre">Ajoutez votre première expérience</span>Stage, emploi, bénévolat : tout compte.</span></a>
+            {% endif %}
+          </div>
+
+          <!-- Formations -->
+          <div class="mt-6 border-t border-gris-trait pt-5">
+            <div class="flex items-center justify-between"><h3 class="font-medium">Formations <span class="text-gris">({{ formations|length }})</span></h3><a href="#" data-rubrique-ajouter="formation" class="rounded-full border border-gris-trait px-3 py-1 text-[13px] font-medium hover:bg-creme">+ Ajouter</a></div>
+            {% if formations %}
+            <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+              {% for fo in formations %}
+              <li class="rounded-2xl bg-creme p-3.5" data-rubrique-modifier="formation" data-id="{{ fo.pk }}" tabindex="0" role="button" aria-label="Modifier {{ fo.diplome }}"><p class="font-medium leading-snug">{{ fo.diplome }}</p><p class="text-[13.5px] text-gris">{{ fo.etablissement }}</p><p class="mt-1 text-[12.5px] text-gris-clair">{{ fo.date_debut|date:"Y" }}{% if fo.date_fin %} – {{ fo.date_fin|date:"Y" }}{% endif %}{% if fo.mention %} · {{ fo.mention }}{% endif %}</p></li>
+              {% endfor %}
+            </ul>
+            {% else %}<p class="mt-2 text-[14px] text-gris">Aucune formation pour l'instant. Commencez par votre diplôme le plus récent.</p>{% endif %}
+          </div>
+
+          <!-- Compétences et langues -->
+          <div class="mt-6 grid gap-6 border-t border-gris-trait pt-5 md:grid-cols-2">
+            <div>
+              <div class="flex items-center justify-between"><h3 class="font-medium">Compétences <span class="text-gris">({{ competences|length }})</span></h3><a href="#" data-rubrique-ajouter="competence" class="rounded-full border border-gris-trait px-3 py-1 text-[13px] font-medium hover:bg-creme">+ Ajouter</a></div>
+              {% if competences %}
+              <ul class="mt-3 space-y-2">
+                {% for c in competences|slice:":8" %}
+                <li class="flex items-center justify-between gap-3 text-[14px]" data-rubrique-modifier="competence" data-id="{{ c.pk }}" tabindex="0" role="button" aria-label="Modifier {{ c.nom }}"><span class="truncate">{{ c.nom }}</span><span class="niveau flex shrink-0 gap-1" title="{{ c.get_niveau_display }}"><i class="{% if c.niveau >= 1 %}plein{% endif %}"></i><i class="{% if c.niveau >= 2 %}plein{% endif %}"></i><i class="{% if c.niveau >= 3 %}plein{% endif %}"></i><i class="{% if c.niveau >= 4 %}plein{% endif %}"></i><span class="sr-only">{{ c.get_niveau_display }}</span></span></li>
+                {% endfor %}
+              </ul>
+              {% if competences|length > 8 %}<a href="#" data-rubrique-liste="competence" class="mt-2 inline-block text-[13px] text-gris underline underline-offset-4">Voir les {{ competences|length }} compétences</a>{% endif %}
+              {% else %}<p class="mt-2 text-[14px] text-gris">Logiciels, méthodes, savoir-faire : listez ce que vous maîtrisez.</p>{% endif %}
+            </div>
+            <div>
+              <div class="flex items-center justify-between"><h3 class="font-medium">Langues <span class="text-gris">({{ langues|length }})</span></h3><a href="#" data-rubrique-ajouter="langue" class="rounded-full border border-gris-trait px-3 py-1 text-[13px] font-medium hover:bg-creme">+ Ajouter</a></div>
+              {% if langues %}
+              <ul class="mt-3 flex flex-wrap gap-2">
+                {% for l in langues %}<li class="rounded-2xl px-3 py-2 text-[14px]" data-rubrique-modifier="langue" data-id="{{ l.pk }}" tabindex="0" role="button" aria-label="Modifier {{ l.nom }}" style="background:var(--as);color:var(--ink)"><span class="font-medium">{{ l.nom }}</span> <span class="opacity-75">{% if l.niveau == 'maternelle' %}maternelle{% else %}{{ l.niveau }}{% endif %}</span></li>{% endfor %}
+              </ul>
+              {% else %}<p class="mt-2 text-[14px] text-gris">Le français et l'anglais comptent beaucoup pour les ONG : précisez votre niveau.</p>{% endif %}
+            </div>
+          </div>
+
+          <!-- Certifications -->
+          <div class="mt-6 border-t border-gris-trait pt-5">
+            <div class="flex items-center justify-between"><h3 class="font-medium">Certifications <span class="text-gris">({{ certifications|length }})</span></h3><a href="#" data-rubrique-ajouter="certification" class="rounded-full border border-gris-trait px-3 py-1 text-[13px] font-medium hover:bg-creme">+ Ajouter</a></div>
+            {% if certifications %}
+            <ul class="mt-3 divide-y divide-gris-trait">
+              {% for ce in certifications %}<li class="flex items-center justify-between gap-3 py-2.5 text-[14px]" data-rubrique-modifier="certification" data-id="{{ ce.pk }}" tabindex="0" role="button" aria-label="Modifier {{ ce.intitule }}"><span class="min-w-0"><span class="block truncate font-medium">{{ ce.intitule }}</span><span class="text-gris">{{ ce.organisme }}</span></span><span class="shrink-0 text-[12.5px] text-gris">{{ ce.date_obtention|date:"M Y" }}</span></li>{% endfor %}
+            </ul>
+            {% else %}<p class="mt-2 text-[14px] text-gris">Une certification Kobo, Google ou PMP ? Elle rassure le recruteur.</p>{% endif %}
+          </div>
+        </section>
+
+        {% include "profil/_autres_rubriques.html" %}
+
+        <!-- ===== Réseaux ===== -->
+        <section id="reseaux" class="carte-p" aria-labelledby="t-reseaux">
+          <h2 id="t-reseaux" class="font-titre text-[20px] font-semibold">Réseaux</h2>
+          <p class="mt-0.5 text-[14px] text-gris">Affichés sur votre portfolio, et sur le CV si vous le souhaitez.</p>
+          <div class="mt-5 space-y-3">
+            <label class="flex items-center gap-3 rounded-2xl border border-gris-trait bg-papier px-3 focus-within:border-[color:var(--a)]">
+              <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#E8F0F8] text-[#0A66C2]"><svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.5 8.5H3.6V20h2.9V8.5ZM5 4a1.7 1.7 0 1 0 0 3.4A1.7 1.7 0 0 0 5 4Zm15 9.4c0-3-1.6-4.4-3.8-4.4a3.3 3.3 0 0 0-3 1.6V8.5h-2.8V20h2.9v-5.7c0-1.5.3-2.9 2.1-2.9 1.8 0 1.8 1.7 1.8 3V20H20v-6.6Z"/></svg></span>
+              <span class="sr-only">LinkedIn</span>
+              <input name="linkedin" type="url" inputmode="url" value="{{ f.linkedin.value|default:'' }}" placeholder="https://www.linkedin.com/in/votre-nom" class="w-full bg-transparent py-3 text-[15px] placeholder:text-gris-clair focus:outline-none" {% if f.linkedin.errors %}aria-invalid="true"{% endif %}>
+            </label>
+            {% if f.linkedin.errors %}<p class="erreur-champ">Collez l'adresse complète de votre profil LinkedIn.</p>{% endif %}
+            <label class="flex items-center gap-3 rounded-2xl border border-gris-trait bg-papier px-3 focus-within:border-[color:var(--a)]">
+              <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-creme text-encre"><svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.7c-2.6.6-3.2-1.2-3.2-1.2-.4-1.1-1-1.4-1-1.4-.9-.6 0-.6 0-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1 2.9.8.1-.6.3-1 .6-1.3-2.1-.2-4.3-1-4.3-4.7 0-1 .4-1.9 1-2.6-.1-.2-.4-1.2.1-2.5 0 0 .8-.3 2.6 1a9 9 0 0 1 4.8 0c1.8-1.3 2.6-1 2.6-1 .5 1.3.2 2.3.1 2.5.6.7 1 1.6 1 2.6 0 3.7-2.2 4.5-4.3 4.7.3.3.6.9.6 1.8v2.7c0 .3.2.6.7.5A9.5 9.5 0 0 0 12 2.5Z"/></svg></span>
+              <span class="shrink-0 text-[14px] text-gris">github.com/</span>
+              <input name="pseudo_github" type="text" autocapitalize="off" spellcheck="false" value="{{ f.pseudo_github.value|default:'' }}" placeholder="votre-pseudo" aria-label="Pseudo GitHub" class="w-full bg-transparent py-3 text-[15px] placeholder:text-gris-clair focus:outline-none">
+            </label>
+            <label class="flex items-center gap-3 rounded-2xl border border-gris-trait bg-papier px-3 focus-within:border-[color:var(--a)]">
+              <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#E9EFFB] text-[#1877F2]"><svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-7.5H16l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.6V4.4a20 20 0 0 0-2.3-.1c-2.3 0-3.8 1.4-3.8 3.9v2.3H8v3h2.5V21h3Z"/></svg></span>
+              <span class="sr-only">Facebook</span>
+              <input name="facebook" type="url" inputmode="url" value="{{ f.facebook.value|default:'' }}" placeholder="https://www.facebook.com/votre-page" class="w-full bg-transparent py-3 text-[15px] placeholder:text-gris-clair focus:outline-none" {% if f.facebook.errors %}aria-invalid="true"{% endif %}>
+            </label>
+          </div>
+        </section>
+
+        <!-- ===== Préférences ===== -->
+        <section id="preferences" class="carte-p" aria-labelledby="t-preferences">
+          <h2 id="t-preferences" class="font-titre text-[20px] font-semibold">Préférences</h2>
+          <p class="mt-0.5 text-[14px] text-gris">Ce que les recruteurs voient de votre situation.</p>
+
+          <fieldset class="mt-5">
+            <legend class="etiquette">Disponibilité</legend>
+            <div class="mt-2 flex flex-wrap gap-2">
+              {% for valeur, libelle in f.fields.disponibilite.choices %}{% if valeur %}
+              <label class="pastille-choix relative"><input type="radio" name="disponibilite" value="{{ valeur }}" data-libelle="{{ libelle }}" {% if f.disponibilite.value == valeur %}checked{% endif %}><span>{{ libelle }}</span></label>
+              {% endif %}{% endfor %}
+            </div>
+          </fieldset>
+
+          <div class="mt-5 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label for="id_permis_conduire" class="etiquette">Permis de conduire <span class="facultatif">facultatif</span></label>
+              <input id="id_permis_conduire" name="permis_conduire" type="text" maxlength="50" value="{{ f.permis_conduire.value|default:'' }}" placeholder="Ex. : B" class="champ-p">
+            </div>
+            <div>
+              <label for="id_langue_principale" class="etiquette">Langue de saisie</label>
+              <select id="id_langue_principale" name="langue_principale" class="champ-p">
+                {% for valeur, libelle in f.fields.langue_principale.choices %}<option value="{{ valeur }}" {% if f.langue_principale.value == valeur %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="mt-5 divide-y divide-gris-trait rounded-2xl border border-gris-trait">
+            <label class="flex cursor-pointer items-center justify-between gap-4 p-4">
+              <span><span class="block font-medium">Mobilité géographique</span><span class="text-[13.5px] text-gris">Vous acceptez un poste dans une autre ville ou un autre pays.</span></span>
+              <input type="checkbox" name="mobilite" class="bascule" {% if f.mobilite.value %}checked{% endif %}>
+            </label>
+            <label class="flex cursor-pointer items-center justify-between gap-4 p-4">
+              <span><span class="block font-medium">Profil public</span><span class="text-[13.5px] text-gris">Votre portfolio est visible par toute personne qui a le lien.</span></span>
+              <input type="checkbox" name="est_public" id="id_est_public" class="bascule" {% if f.est_public.value %}checked{% endif %}>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <!-- ================= Colonne : aperçu vivant ================= -->
+      <aside class="lg:sticky lg:top-[150px] lg:self-start">
+        <div class="rounded-[26px] p-4" style="background:var(--as)">
+          <div class="flex items-center justify-between px-1 pb-3"><p class="text-[13px] font-medium" style="color:var(--ink)">Votre CV, en direct</p><span class="flex items-center gap-1.5 text-[12px]" style="color:var(--ink);opacity:.7"><span class="h-1.5 w-1.5 rounded-full" style="background:var(--a)"></span>se met à jour</span></div>
+          <div class="overflow-hidden rounded-lg bg-papier shadow-feuille" aria-hidden="true">
+            <div class="flex items-center gap-3 p-4" style="background:var(--a)">
+              <div class="relative h-12 w-12 shrink-0 overflow-hidden rounded-full" style="background:var(--hl)"><img id="cv-photo" src="{% if profil.photo %}{{ profil.photo.url }}{% endif %}" alt="" class="h-full w-full object-cover {% if not profil.photo %}hidden{% endif %}"></div>
+              <div class="min-w-0"><p class="truncate font-titre text-[14px] font-semibold text-white"><span data-reflet="first_name">{{ fi.first_name.value|default:"Votre prénom" }}</span> <span data-reflet="last_name">{{ fi.last_name.value|default:"" }}</span></p><p class="truncate text-[10.5px] text-white/75" data-reflet="titre" data-vide="Votre titre professionnel">{{ f.titre.value|default:"Votre titre professionnel" }}</p></div>
+            </div>
+            <div class="grid grid-cols-[1fr,auto] gap-3 border-b border-gris-trait px-4 py-2.5 text-[9.5px] text-gris">
+              <span class="truncate"><span data-reflet="telephone" data-vide="Téléphone">{{ f.telephone.value|default:"Téléphone" }}</span> · <span data-reflet="email_public" data-vide="{{ user.email }}">{{ f.email_public.value|default:user.email }}</span></span>
+              <span class="truncate" data-reflet="lieu" data-vide="Ville">{% if profil.ville %}{{ profil.ville.name }}{% if profil.pays %}, {{ profil.pays.name }}{% endif %}{% elif profil.pays %}{{ profil.pays.name }}{% else %}Ville{% endif %}</span>
+            </div>
+            <div class="space-y-3 p-4 text-[9.5px] leading-[1.55]">
+              <div><p class="text-[10px] font-semibold" style="color:var(--a)">Profil</p><p class="mt-0.5 line-clamp-4 text-gris" data-reflet="resume" data-vide="Votre résumé apparaîtra ici.">{{ f.resume.value|default:"Votre résumé apparaîtra ici." }}</p></div>
+              <div><p class="text-[10px] font-semibold" style="color:var(--a)">Expérience</p>
+                {% for e in experiences|slice:":2" %}<p class="mt-1 font-semibold text-encre">{{ e.poste }}</p><p class="text-gris">{{ e.entreprise }}, {{ e.date_debut|date:"Y" }}</p>{% empty %}<div class="mt-1.5 space-y-1"><span class="block h-[3px] rounded bg-gris-trait"></span><span class="block h-[3px] w-4/5 rounded bg-gris-trait"></span></div>{% endfor %}
+              </div>
+              <div><p class="text-[10px] font-semibold" style="color:var(--a)">Compétences</p>
+                <div class="mt-1 flex flex-wrap gap-1">{% for c in competences|slice:":5" %}<span class="rounded-full px-1.5 py-px text-[8.5px]" style="background:var(--as);color:var(--ink)">{{ c.nom }}</span>{% empty %}<span class="block h-[3px] w-2/3 rounded bg-gris-trait"></span>{% endfor %}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ce qu'il reste à faire -->
+        <div class="mt-4 rounded-[26px] bg-papier p-5 shadow-carte">
+          <p class="font-titre text-[17px] font-semibold">Pour un profil complet</p>
+          <ul id="taches" class="mt-3 space-y-1 text-[14px]">
+            <li class="tache" data-cle="photo" data-ok="{% if profil.photo %}1{% else %}0{% endif %}"><a href="#identite" class="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-creme"><span class="rond grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-gris-trait"><svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span><span class="libelle">Une photo souriante</span></a></li>
+            <li class="tache" data-cle="titre" data-ok="0"><a href="#identite" class="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-creme"><span class="rond grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-gris-trait"><svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span><span class="libelle">Votre titre professionnel</span></a></li>
+            <li class="tache" data-cle="contact" data-ok="0"><a href="#coordonnees" class="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-creme"><span class="rond grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-gris-trait"><svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span><span class="libelle">Téléphone et ville</span></a></li>
+            <li class="tache" data-cle="resume" data-ok="0"><a href="#resume" class="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-creme"><span class="rond grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-gris-trait"><svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span><span class="libelle">Un résumé d'au moins 150 caractères</span></a></li>
+            <li class="tache" data-cle="experiences" data-ok="{% if experiences %}1{% else %}0{% endif %}"><a href="#parcours" class="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-creme"><span class="rond grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-gris-trait"><svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span><span class="libelle">Au moins une expérience</span></a></li>
+            <li class="tache" data-cle="formations" data-ok="{% if formations %}1{% else %}0{% endif %}"><a href="#parcours" class="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-creme"><span class="rond grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-gris-trait"><svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span><span class="libelle">Votre formation</span></a></li>
+            <li class="tache" data-cle="competences" data-ok="{% if competences|length >= 3 %}1{% else %}0{% endif %}"><a href="#parcours" class="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-creme"><span class="rond grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-gris-trait"><svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span><span class="libelle">Trois compétences ou plus</span></a></li>
+            <li class="tache" data-cle="langues" data-ok="{% if langues %}1{% else %}0{% endif %}"><a href="#parcours" class="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-creme"><span class="rond grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-gris-trait"><svg class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></svg></span><span class="libelle">Vos langues</span></a></li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ================= Barre d'enregistrement ================= -->
+    <div id="barre-enregistrer" class="fixed inset-x-3 bottom-24 z-40 mx-auto flex max-w-[640px] items-center gap-3 rounded-[22px] bg-encre p-2.5 pl-5 text-white shadow-feuille lg:bottom-6" role="region" aria-label="Enregistrer les modifications">
+      <p class="min-w-0 flex-1 text-[14px]"><span class="hidden sm:inline">Vous avez des </span><span class="sm:hidden">Des </span>modifications non enregistrées</p>
+      <button type="button" id="annuler-modifs" class="rounded-full px-3 py-2 text-[14px] text-white/75 hover:text-white">Annuler</button>
+      <button type="submit" id="btn-enregistrer" class="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[14px] font-medium" style="background:var(--hl);color:var(--ink)">
+        <svg class="tourne hidden h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2.5"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <span>Enregistrer</span>
+      </button>
+    </div>
+  </form>
+
+  {% include "profil/_tiroir_rubrique.html" %}
+{% endwith %}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/rubriques-profil.js' %}" defer></script>
+<script>
+  (function () {
+    const form = document.getElementById('form-profil');
+    if (!form) return;
+    const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+    const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // ---- Aperçu vivant : chaque champ suivi se reflète dans la carte et le mini CV
+    const valeur = (nom) => (form.elements[nom]?.value || '').trim();
+    function refleter(cle, texte, eclairer) {
+      $$(`[data-reflet="${cle}"]`).forEach((el) => {
+        const t = texte || el.dataset.vide || '';
+        if (el.textContent === t) return;
+        el.textContent = t;
+        if (eclairer && !calme) { el.classList.remove('eclaire'); void el.offsetWidth; el.classList.add('eclaire'); }
+      });
+    }
+    const nomPays = () => { const sel = form.elements.pays; return sel && sel.value ? sel.options[sel.selectedIndex].text : ''; };
+    const nomVille = () => (form.elements.ville.value ? document.getElementById('ville-recherche').value.trim() : '');
+    function lieu() { const v = nomVille(), p = nomPays(); return v ? (p ? `${v}, ${p}` : v) : p; }
+    function toutRefleter(e) {
+      const nom = e?.target?.dataset.suivi;
+      ['first_name', 'last_name', 'titre', 'telephone', 'email_public', 'resume'].forEach((c) => refleter(c, valeur(c), nom === c));
+      refleter('lieu', lieu(), nom === 'ville' || nom === 'pays');
+      const dispo = form.querySelector('input[name="disponibilite"]:checked');
+      if (dispo) refleter('disponibilite', dispo.dataset.libelle, e?.target === dispo);
+      $('#etat-public span').textContent = form.elements.est_public.checked ? 'Profil public' : 'Profil privé';
+    }
+
+    // ---- Résumé : compteur et jauge
+    const resume = $('#id_resume'), jauge = $('#jauge-resume');
+    function majResume() {
+      const n = resume.value.trim().length;
+      $('#compte-resume').textContent = n;
+      const [avis, couleur] = n === 0 ? ['à écrire', '#98A5A6'] : n < 150 ? ['un peu court', '#C9A15A'] : n <= 600 ? ['idéal', 'var(--a)'] : ['un peu long', '#C2553F'];
+      $('#avis-resume').textContent = avis;
+      jauge.style.width = Math.min(100, (n / 600) * 100) + '%';
+      jauge.style.background = couleur;
+    }
+
+    // ---- Complétude et liste des tâches
+    const taches = { titre: () => !!valeur('titre'), contact: () => !!valeur('telephone') && !!form.elements.ville.value, resume: () => resume.value.trim().length >= 150 };
+    function majCompletude() {
+      $$('.tache').forEach((t) => { if (taches[t.dataset.cle]) t.dataset.ok = taches[t.dataset.cle]() ? '1' : '0'; });
+      const toutes = $$('.tache'), faites = toutes.filter((t) => t.dataset.ok === '1').length;
+      const pc = Math.round((faites / toutes.length) * 100), reste = toutes.length - faites;
+      $('#anneau-profil').setAttribute('stroke-dasharray', `${pc} 100`);
+      $('#pourcent-profil').textContent = pc;
+      $('#reste-profil').textContent = reste ? `Encore ${reste} élément${reste > 1 ? 's' : ''} pour un profil qui inspire confiance.` : 'Bravo, votre profil est complet.';
+    }
+
+    // ---- Photo : aperçu immédiat, contrôle du poids
+    const champPhoto = $('#champ-photo');
+    champPhoto.addEventListener('change', () => {
+      const f = champPhoto.files[0]; if (!f) return;
+      if (f.size > 3 * 1024 * 1024) { alerteChamp(champPhoto, 'Cette photo dépasse 3 Mo. Choisissez-en une plus légère.'); champPhoto.value = ''; return; }
+      const url = URL.createObjectURL(f);
+      ['#photo-apercu', '#cv-photo'].forEach((s) => { const img = $(s); img.src = url; img.classList.remove('hidden'); });
+      $('#photo-initiales').classList.add('hidden');
+      $('#supprimer-photo').value = '0';
+      $('.tache[data-cle="photo"]').dataset.ok = '1';
+      majCompletude(); sale();
+    });
+    $('#retirer-photo')?.addEventListener('click', () => {
+      $('#supprimer-photo').value = '1'; champPhoto.value = '';
+      ['#photo-apercu', '#cv-photo'].forEach((s) => $(s).classList.add('hidden'));
+      $('#photo-initiales').classList.remove('hidden');
+      $('.tache[data-cle="photo"]').dataset.ok = '0';
+      majCompletude(); sale();
+    });
+    function alerteChamp(champ, texte) {
+      let p = champ.closest('label').parentElement.querySelector('.alerte-photo');
+      if (!p) { p = document.createElement('p'); p.className = 'alerte-photo mt-2 rounded-xl bg-white/90 px-3 py-2 text-[13px] text-manque'; champ.closest('section').querySelector('.min-w-0.flex-1').appendChild(p); }
+      p.textContent = texte;
+    }
+
+    // ---- Suggestions de titre
+    $$('[data-suggestion]').forEach((b) => b.addEventListener('click', () => {
+      const t = $('#id_titre'); t.value = b.dataset.suggestion; t.dispatchEvent(new Event('input', { bubbles: true })); t.focus();
+    }));
+
+    // ---- Modifications non enregistrées
+    const barre = $('#barre-enregistrer');
+    const etatInitial = new FormData(form);
+    const signature = (fd) => [...fd.entries()].filter(([k, v]) => k !== 'csrfmiddlewaretoken' && !(v instanceof File)).map(([k, v]) => k + '=' + v).join('&');
+    const depart = signature(etatInitial);
+    let modifie = false;
+    function sale() { modifie = signature(new FormData(form)) !== depart || !!champPhoto.files.length || $('#supprimer-photo').value === '1'; barre.classList.toggle('visible', modifie); }
+    $('#annuler-modifs').addEventListener('click', () => { modifie = false; location.reload(); });
+    addEventListener('beforeunload', (e) => { if (modifie) { e.preventDefault(); e.returnValue = ''; } });
+    form.addEventListener('submit', () => {
+      modifie = false;
+      const b = $('#btn-enregistrer'); b.disabled = true; b.querySelector('.tourne').classList.remove('hidden'); b.querySelector('span').textContent = 'Enregistrement…';
+    });
+
+    form.addEventListener('input', (e) => { toutRefleter(e); if (e.target === resume) majResume(); majCompletude(); sale(); });
+    form.addEventListener('change', (e) => { toutRefleter(e); sale(); });
+
+    // ---- Ville : recherche dans django-cities-light, filtrée par le pays choisi
+    const champVille = $('#ville-recherche'), idVille = $('#id_ville'), props = $('#ville-propositions');
+    let attente = null, actuelle = -1, requete = 0;
+    const fermerProps = () => { props.classList.add('hidden'); champVille.setAttribute('aria-expanded', 'false'); actuelle = -1; };
+    function choisirVille(v) {
+      champVille.value = v.nom; idVille.value = v.id; fermerProps();
+      idVille.dispatchEvent(new Event('change', { bubbles: true }));
+      if (v.pays_id && form.elements.pays.value !== String(v.pays_id)) { form.elements.pays.value = String(v.pays_id); }
+      toutRefleter({ target: champVille }); majCompletude(); sale();
+    }
+    champVille.addEventListener('input', () => {
+      idVille.value = '';                       // tant qu'aucune ville n'est choisie dans la liste
+      clearTimeout(attente);
+      const q = champVille.value.trim();
+      if (q.length < 2) { fermerProps(); return; }
+      attente = setTimeout(async () => {
+        const n = ++requete;
+        try {
+          const url = `${champVille.dataset.url}?q=${encodeURIComponent(q)}&pays=${form.elements.pays.value}`;
+          const liste = await (await fetch(url, { headers: { 'X-Requested-With': 'fetch' } })).json();
+          if (n !== requete) return;
+          props.innerHTML = '';
+          if (!liste.villes.length) { props.innerHTML = '<li class="px-3 py-2 text-[14px] text-gris">Aucune ville trouvée. Vérifiez l\'orthographe ou le pays.</li>'; }
+          liste.villes.forEach((v, k) => {
+            const li = document.createElement('li');
+            li.setAttribute('role', 'option'); li.id = 'ville-' + k;
+            li.className = 'flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-[14.5px] hover:bg-creme';
+            li.innerHTML = '<span></span><span class="shrink-0 text-[12.5px] text-gris"></span>';
+            li.firstChild.textContent = v.nom; li.lastChild.textContent = [v.region, v.pays].filter(Boolean).join(', ');
+            li.addEventListener('mousedown', (e) => { e.preventDefault(); choisirVille(v); });
+            props.appendChild(li);
+          });
+          props._villes = liste.villes;
+          props.classList.remove('hidden'); champVille.setAttribute('aria-expanded', 'true');
+        } catch (e) { fermerProps(); }
+      }, 220);
+    });
+    champVille.addEventListener('keydown', (e) => {
+      const items = [...props.querySelectorAll('[role="option"]')];
+      if (props.classList.contains('hidden') || !items.length) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        actuelle = (actuelle + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        items.forEach((li, k) => li.classList.toggle('bg-creme', k === actuelle));
+        champVille.setAttribute('aria-activedescendant', items[actuelle].id);
+      } else if (e.key === 'Enter' && actuelle >= 0) { e.preventDefault(); choisirVille(props._villes[actuelle]); }
+      else if (e.key === 'Escape') fermerProps();
+    });
+    champVille.addEventListener('blur', () => setTimeout(fermerProps, 120));
+    form.elements.pays.addEventListener('change', () => { if (idVille.value) { idVille.value = ''; champVille.value = ''; } });
+
+    // ---- Navigation : section active pendant le défilement
+    const onglets = $$('.onglet-p'), sections = onglets.map((o) => $(o.getAttribute('href')));
+    const activer = (o) => { onglets.forEach((x) => x.classList.toggle('actif', x === o)); o.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
+    onglets.forEach((o) => o.addEventListener('click', () => activer(o)));
+    const obs = new IntersectionObserver((entrees) => {
+      entrees.forEach((e) => { if (e.isIntersecting) { const o = onglets[sections.indexOf(e.target)]; if (o) onglets.forEach((x) => x.classList.toggle('actif', x === o)); } });
+    }, { rootMargin: '-35% 0px -60% 0px' });
+    sections.forEach((s) => s && obs.observe(s));
+
+    // ---- Premier champ en erreur : on y va directement
+    const erreur = $('[aria-invalid="true"]');
+    if (erreur) { erreur.scrollIntoView({ block: 'center', behavior: calme ? 'auto' : 'smooth' }); erreur.focus({ preventScroll: true }); }
+
+    toutRefleter(); majResume();
+    requestAnimationFrame(() => majCompletude());
+  })();
+</script>
+{% endblock %}

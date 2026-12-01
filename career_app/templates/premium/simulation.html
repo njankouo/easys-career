@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Paiement simulé</title>
+<style>body{font-family:system-ui,sans-serif;background:#F6F2EA;display:grid;place-items:center;min-height:100vh;margin:0}.b{background:#fff;border-radius:24px;padding:28px;max-width:400px;text-align:center;box-shadow:0 20px 40px -24px rgba(0,0,0,.3)}button{border:0;border-radius:999px;padding:12px 20px;font-size:15px;margin:6px;cursor:pointer}.ok{background:#2F7A55;color:#fff}.ko{background:#FBEAE5;color:#9E3D2B}</style></head>
+<body><div class="b"><p style="font-size:13px;color:#8A6A3E;background:#FBF1E1;border-radius:999px;padding:4px 10px;display:inline-block">Développement uniquement</p>
+<h1 style="font-size:22px">Paiement simulé</h1><p>{{ paiement.libelle }} : <b>{{ paiement.montant }} {{ paiement.devise }}</b><br><small>{{ paiement.reference }}</small></p>
+<form method="post">{% csrf_token %}<button class="ok" name="issue" value="ok">Simuler un paiement réussi</button><button class="ko" name="issue" value="ko">Simuler un échec</button></form></div></body></html>

@@ -1,0 +1,51 @@
+{% extends 'legal/_base.html' %}
+{% block titre %}Politique de confidentialité{% endblock %}
+{% block contenu %}
+<h1>Politique de confidentialité</h1>
+<p class="maj">Version {{ versions.cgu }}</p>
+<p class="note">Projet de texte à faire relire par un juriste, en tenant compte de la loi n° 2024/017 du 23 décembre 2024 relative à la protection des données à caractère personnel au Cameroun. Les passages entre crochets sont à compléter.</p>
+
+<h2>Responsable du traitement</h2>
+<p>{{ societe.nom|default:"[raison sociale]" }}, {{ societe.adresse|default:"[adresse]" }}. Contact pour vos données : {{ societe.contact|default:"[adresse e-mail dédiée]" }}.</p>
+
+<h2>Les données que nous traitons</h2>
+<ul>
+  <li><b>Compte</b> : nom, prénom, adresse e-mail, dates d'inscription et de connexion.</li>
+  <li><b>Parcours et documents</b> : ce que vous saisissez ou déposez (expériences, formations, compétences, photo, CV, lettres, annonces, signature).</li>
+  <li><b>Paiements</b> : formule, montant, référence et statut. Vos codes Mobile Money et numéros de carte restent chez le prestataire de paiement.</li>
+  <li><b>Technique</b> : adresse IP lors d'un consentement, journaux d'erreurs.</li>
+</ul>
+
+<h2>Pourquoi</h2>
+<ul>
+  <li>Vous fournir le service : créer, stocker, adapter et exporter vos documents (exécution du contrat).</li>
+  <li>Faire fonctionner l'assistant IA, uniquement avec votre accord explicite.</li>
+  <li>Encaisser les paiements et tenir notre comptabilité (obligation légale).</li>
+  <li>Sécuriser le service et corriger les erreurs (intérêt légitime).</li>
+</ul>
+<p>Nous ne vendons pas vos données et ne les utilisons pas pour de la publicité.</p>
+
+<h2>L'assistant IA et le transfert hors du Cameroun</h2>
+<p>Quand vous utilisez l'assistant, le contenu concerné (CV, lettre, annonce) est envoyé à Anthropic, PBC, aux États-Unis, qui fournit le modèle d'IA. Selon ses conditions commerciales, ces contenus ne servent pas à entraîner ses modèles. Ce transfert n'a lieu qu'après votre accord, que vous pouvez retirer à tout moment dans Paramètres. [Indiquer ici les garanties encadrant ce transfert et, le cas échéant, l'autorisation de l'Autorité de protection des données à caractère personnel.]</p>
+
+<h2>Autres destinataires</h2>
+<ul>
+  <li>Le prestataire de paiement ([CinetPay]) pour les paiements.</li>
+  <li>Notre hébergeur ([nom, pays]) et notre service d'envoi d'e-mails ([nom]).</li>
+  <li>Les personnes à qui vous donnez vous-même le lien de partage d'un CV.</li>
+</ul>
+
+<h2>Durée de conservation</h2>
+<ul>
+  <li>Compte et documents : tant que le compte existe. Suppression définitive à la fermeture du compte.</li>
+  <li>Compte inactif : [suppression après 3 ans sans connexion, avec un avertissement préalable].</li>
+  <li>Paiements et reçus : [10] ans, pour les obligations comptables, sans lien avec un compte supprimé.</li>
+  <li>Historique des consentements : tant que le compte existe.</li>
+</ul>
+
+<h2>Vos droits</h2>
+<p>Vous pouvez accéder à vos données, les corriger, les exporter, retirer un consentement et supprimer votre compte, directement dans <a href="{% url 'parametres' %}#confidentialite">Paramètres</a>. Pour toute autre demande, écrivez à {{ societe.contact|default:"[adresse e-mail]" }}. Vous pouvez aussi saisir l'Autorité de protection des données à caractère personnel.</p>
+
+<h2>Sécurité</h2>
+<p>Connexion par code à usage unique, échanges chiffrés (HTTPS), accès aux données limité à l'équipe qui en a besoin, liens de partage imprévisibles et désactivables.</p>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends 'espace.html' %}
+{% load static %}
+{% block titre %}Nouvelle lettre de motivation{% endblock %}
+{% block titre_page %}Nouvelle lettre{% endblock %}
+
+{% block styles %}
+<style>
+  /* Ajout : choix du modèle de lettre */
+  .ln-modeles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+  .ln-modele { position: relative; cursor: pointer; }
+  .ln-modele input { position: absolute; opacity: 0; pointer-events: none; }
+  .ln-modele .mini { display: block; aspect-ratio: 210 / 297; overflow: hidden; border-radius: 10px; background: #fff; box-shadow: inset 0 0 0 1.5px #E2DACB; position: relative; }
+  .ln-modele .mini img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .ln-modele .mini.cv { display: grid; place-items: center; background: #F2ECE2; color: #5B676A; font-size: 12.5px; text-align: center; padding: 8px; }
+  .ln-modele input:checked + .mini { box-shadow: 0 0 0 2.5px var(--a); }
+  .ln-modele input:focus-visible + .mini { outline: 2px solid var(--a); outline-offset: 3px; }
+  .ln-modele b { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; }
+  .ln-modele small { display: block; font-size: 11.5px; color: #6B7678; line-height: 1.3; }
+  .ln-modele .prem { position: absolute; top: 6px; right: 6px; font-size: 10.5px; font-weight: 600; padding: 1px 6px; border-radius: 999px; background: #FBF1E1; color: #8A6A3E; }
+  .ln-carte { border-radius: 28px; background: #FFFDF9; padding: 22px; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 10px 30px -22px rgba(23,38,42,.25); }
+  .ln-etape { display: flex; align-items: baseline; gap: 10px; margin-bottom: 14px; }
+  .ln-etape b { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 999px; background: var(--as); color: var(--ink); font-size: 13px; }
+  .ln-etape h2 { font-size: 17px; font-weight: 600; }
+  .ln-types { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .ln-type { position: relative; display: block; cursor: pointer; border-radius: 18px; border: 1.5px solid #E6E0D5; background: #fff; padding: 12px 14px; transition: border-color .2s, background-color .2s; }
+  .ln-type:hover { border-color: #CFC7B8; }
+  .ln-type input { position: absolute; opacity: 0; pointer-events: none; }
+  .ln-type b { display: block; font-size: 14.5px; font-weight: 600; }
+  .ln-type span { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: #6B7476; }
+  .ln-type:has(input:checked) { border-color: var(--a); background: color-mix(in srgb, var(--as) 55%, #fff); }
+  .ln-type:has(input:focus-visible) { outline: 2px solid var(--a); outline-offset: 2px; }
+  .ln-etiquette { display: block; margin-bottom: 6px; font-size: 13.5px; font-weight: 500; }
+  .ln-etiquette i { font-style: normal; font-weight: 400; color: #7A8587; }
+  .ln-champ { width: 100%; border-radius: 14px; border: 1px solid #E2DCD1; background: #fff; padding: 10px 13px; font-size: 14.5px; line-height: 1.5; color: #17262A; }
+  .ln-champ:focus { outline: none; border-color: var(--a); box-shadow: 0 0 0 4px rgba(18,63,71,.1); }
+  textarea.ln-champ { resize: vertical; min-height: 110px; }
+  .ln-choix { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+  .ln-choix label { cursor: pointer; }
+  .ln-choix input { position: absolute; opacity: 0; pointer-events: none; }
+  .ln-choix span { display: inline-block; border-radius: 999px; border: 1px solid #E2DCD1; padding: 7px 14px; font-size: 13.5px; background: #fff; }
+  .ln-choix input:checked + span { border-color: var(--a); background: var(--a); color: #fff; }
+  .ln-choix input:focus-visible + span { outline: 2px solid var(--a); outline-offset: 2px; }
+  .ln-depart { display: grid; gap: 10px; }
+  @media (min-width: 640px) { .ln-depart { grid-template-columns: repeat(3, 1fr); } }
+  .ln-depart label { position: relative; cursor: pointer; border-radius: 18px; border: 1.5px solid #E6E0D5; background: #fff; padding: 14px; }
+  .ln-depart input { position: absolute; opacity: 0; pointer-events: none; }
+  .ln-depart label:has(input:checked) { border-color: var(--a); background: color-mix(in srgb, var(--as) 55%, #fff); }
+  .ln-depart b { display: block; font-size: 14.5px; }
+  .ln-depart span { display: block; margin-top: 3px; font-size: 12.5px; color: #6B7476; line-height: 1.4; }
+  .ln-fichier { display: flex; align-items: center; gap: 10px; border-radius: 14px; border: 1px dashed #D6CFC2; background: #FBF8F2; padding: 10px 12px; font-size: 13.5px; }
+  .ln-bouton { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; padding: 14px 26px; font-size: 15.5px; font-weight: 500; color: #fff; background: var(--a); transition: background-color .2s; }
+  .ln-bouton:hover { background: var(--a2); } .ln-bouton:disabled { opacity: .6; }
+  [data-pour][hidden] { display: none !important; }
+  .ln-attente { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: rgba(18,32,36,.5); backdrop-filter: blur(3px); }
+  .ln-attente[hidden] { display: none; }
+  .ln-attente > div { width: min(420px, calc(100vw - 32px)); border-radius: 26px; background: #FFFDF9; padding: 26px; text-align: center; }
+  .ln-rond { width: 34px; height: 34px; margin: 0 auto 12px; border-radius: 999px; border: 3px solid var(--as); border-top-color: var(--a); animation: tourne .8s linear infinite; }
+  @media (prefers-reduced-motion: reduce) { .ln-rond { animation: none; } }
+</style>
+{% endblock %}
+
+{% block main %}
+<main class="mx-auto max-w-[980px] px-4 pb-10 sm:px-6">
+  <div class="mb-6">
+    <a href="{% url 'lettres-liste' %}" class="text-[13.5px] text-gris hover:underline">Mes lettres</a>
+    <h1 class="mt-1 font-titre text-[30px] font-semibold leading-tight tracking-tight sm:text-[36px]">Nouvelle lettre de motivation</h1>
+    <p class="mt-2 max-w-2xl text-[14.5px] text-gris">Dites-nous pour quoi vous écrivez. Le premier jet s'appuie uniquement sur votre parcours : rien n'est inventé, et ce qui manque est signalé entre crochets.</p>
+  </div>
+
+  {% if parcours_vide %}
+  <p class="mb-5 rounded-2xl px-4 py-3 text-[14px]" style="background:#FBF1E1;color:#7A5A2E">Votre parcours est encore vide : la lettre sera plus générique. <a href="{% url 'profil' %}" class="font-medium underline">Complétez-le</a> ou <a href="{% url 'cv-importer' %}" class="font-medium underline">importez votre CV</a> pour une lettre qui parle vraiment de vous.</p>
+  {% endif %}
+
+  <form id="ln-form" class="space-y-5" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <section class="ln-carte" id="ln-section-modele" data-liste="{% url 'lettres-mises-en-page' %}" hidden>
+      <div class="ln-etape" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><span style="display:flex;align-items:center;gap:10px"><b>✦</b><h2>Le modèle de votre lettre</h2></span><a href="{% url 'lettres-modeles' %}" class="text-[13.5px] underline-offset-4 hover:underline" style="color:var(--a)">Voir les modèles en grand</a></div>
+      <p class="mb-3 text-[13.5px] text-gris">La présentation de la lettre, à l'écran et dans le PDF. Vous pourrez en changer à tout moment sans perdre votre texte.</p>
+      <div class="ln-modeles" id="ln-modeles" role="radiogroup" aria-label="Modèle de lettre"></div>
+    </section>
+
+    <section class="ln-carte">
+      <div class="ln-etape"><b>1</b><h2>Pour quelle occasion ?</h2></div>
+      <div class="ln-types" role="radiogroup" aria-label="Type de lettre">
+        {% for cle, t in types.items %}
+        <label class="ln-type"><input type="radio" name="type" value="{{ cle }}" {% if cle == pre.type %}checked{% endif %}><b>{{ t.libelle }}</b><span>{{ t.aide }}</span></label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="ln-carte grid gap-4 sm:grid-cols-2">
+      <div class="ln-etape sm:col-span-2"><b>2</b><h2>Le poste et le destinataire</h2></div>
+      <label><span class="ln-etiquette">Poste visé <i>(ou objet)</i></span><input class="ln-champ" name="poste" value="{{ pre.poste }}" required placeholder="Ex. : Chargé(e) de suivi-évaluation"></label>
+      <label><span class="ln-etiquette">Organisation</span><input class="ln-champ" name="entreprise" value="{{ pre.entreprise }}" placeholder="Ex. : UNICEF Cameroun"></label>
+      <label><span class="ln-etiquette">Nom du destinataire <i>facultatif</i></span><input class="ln-champ" name="destinataire_nom" placeholder="Ex. : Mme Ngo Bassa"></label>
+      <label><span class="ln-etiquette">Fonction du destinataire <i>facultatif</i></span><input class="ln-champ" name="destinataire_fonction" placeholder="Ex. : Responsable des ressources humaines"></label>
+
+      <div class="sm:col-span-2 space-y-2" data-pour="offre stage concours interne reconversion premier_emploi">
+        <span class="ln-etiquette">L'annonce <i>facultatif, mais la lettre sera bien plus précise</i></span>
+        <textarea class="ln-champ" name="offre" placeholder="Collez le texte de l'annonce, ou ce que vous savez de l'organisation et du poste."></textarea>
+        <label class="ln-fichier"><svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 14v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4"/></svg><span class="flex-1" id="ln-nom-fichier">Ou joindre l'annonce (PDF, Word, photo)</span><input type="file" name="fichier" accept=".pdf,.docx,.txt,.jpg,.jpeg,.png,.webp" class="w-[110px] text-[12px]"></label>
+      </div>
+      <label data-pour="relance"><span class="ln-etiquette">Date d'envoi de votre candidature</span><input class="ln-champ" name="date_candidature" placeholder="Ex. : 3 novembre 2026"></label>
+      <label data-pour="remerciement"><span class="ln-etiquette">Date de l'entretien</span><input class="ln-champ" name="date_entretien" placeholder="Ex. : hier, 28 novembre"></label>
+      <label data-pour="remerciement"><span class="ln-etiquette">Personnes rencontrées</span><input class="ln-champ" name="interlocuteur" placeholder="Ex. : M. Diallo, chef de programme"></label>
+      <label class="sm:col-span-2"><span class="ln-etiquette">Ce que vous voulez absolument dire <i>facultatif</i></span><textarea class="ln-champ" name="points" style="min-height:80px" placeholder="Ex. : ma mission de 2 ans à Maroua, ma maîtrise de KoboToolbox, ma disponibilité immédiate."></textarea></label>
+    </section>
+
+    <section class="ln-carte space-y-4">
+      <div class="ln-etape"><b>3</b><h2>Style et point de départ</h2></div>
+      <div class="flex flex-wrap gap-x-8 gap-y-4">
+        <div><span class="ln-etiquette">Langue</span><div class="ln-choix"><label><input type="radio" name="langue" value="fr" checked><span>Français</span></label><label><input type="radio" name="langue" value="en"><span>Anglais</span></label></div></div>
+        <div><span class="ln-etiquette">Ton</span><div class="ln-choix"><label><input type="radio" name="ton" value="sobre" checked><span>Sobre</span></label><label><input type="radio" name="ton" value="chaleureux"><span>Chaleureux</span></label><label><input type="radio" name="ton" value="direct"><span>Direct</span></label></div></div>
+        <div data-pour="offre spontanee stage premier_emploi reconversion interne concours"><span class="ln-etiquette">Longueur</span><div class="ln-choix"><label><input type="radio" name="longueur" value="courte"><span>Courte</span></label><label><input type="radio" name="longueur" value="standard" checked><span>Standard</span></label><label><input type="radio" name="longueur" value="detaillee"><span>Détaillée</span></label></div></div>
+      </div>
+      <label class="block max-w-md"><span class="ln-etiquette">CV assorti <i>même en-tête, mêmes couleurs</i></span>
+        <select class="ln-champ" name="cv"><option value="">Aucun</option>{% for c in cvs %}<option value="{{ c.pk }}" {% if pre.cv == c.pk|stringformat:"s" or not pre.cv and forloop.first %}selected{% endif %}>{{ c.titre_interne|default:c.titre_affiche }}</option>{% endfor %}</select>
+      </label>
+      <div class="ln-depart" role="radiogroup" aria-label="Point de départ">
+        <label><input type="radio" name="depart" value="ia" {% if ia %}checked{% endif %}><b>Rédigée par l'assistant</b><span>{% if ia %}Un premier jet complet, écrit à partir de votre parcours.{% else %}Assistant non configuré : un modèle rédigé est utilisé.{% endif %}</span></label>
+        <label><input type="radio" name="depart" value="modele" {% if not ia %}checked{% endif %}><b>Modèle à compléter</b><span>Une trame rédigée avec vos expériences, et des repères à remplir.</span></label>
+        <label><input type="radio" name="depart" value="vierge"><b>Page blanche</b><span>Les cinq paragraphes classiques, vides, avec leur rôle.</span></label>
+      </div>
+    </section>
+
+    <p id="ln-erreur" class="rounded-2xl px-4 py-3 text-[14px]" style="background:#FBEAE5;color:#9E3D2B" role="alert" hidden></p>
+    <div class="flex flex-wrap items-center gap-4">
+      <button type="submit" class="ln-bouton" id="ln-envoyer">Créer ma lettre</button>
+      <a href="{% url 'candidature-nouvelle' %}" class="text-[14px] underline-offset-4 hover:underline" style="color:var(--a)">Vous avez une offre ? Obtenez le CV et la lettre ensemble</a>
+    </div>
+  </form>
+
+  <div class="ln-attente" id="ln-attente" hidden role="status" aria-live="polite">
+    <div><div class="ln-rond"></div><p class="font-titre text-[19px] font-semibold">Rédaction de votre lettre</p><p class="mt-1 text-[13.5px] text-gris">L'assistant relit votre parcours. Une vingtaine de secondes.</p></div>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var form = document.getElementById("ln-form"), erreur = document.getElementById("ln-erreur"), bouton = document.getElementById("ln-envoyer");
+  function majType() {
+    var t = (form.querySelector("[name=type]:checked") || {}).value || "offre";
+    form.querySelectorAll("[data-pour]").forEach(function (el) { el.hidden = el.dataset.pour.split(" ").indexOf(t) < 0; });
+  }
+  form.addEventListener("change", function (e) {
+    if (e.target.name === "type") majType();
+    if (e.target.name === "fichier") document.getElementById("ln-nom-fichier").textContent = e.target.files[0] ? e.target.files[0].name : "Ou joindre l'annonce (PDF, Word, photo)";
+  });
+  majType();
+
+  // ---- Ajout : choix du modèle de lettre (mises en page publiées dans le studio)
+  var secModele = document.getElementById("ln-section-modele"), choisi = new URLSearchParams(location.search).get("mise_en_page") || "_cv";
+  var URL_MEP = "{% url 'lettre-mise-en-page' 0 %}";
+  function echapper(t) { return String(t || "").replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  fetch(secModele.dataset.liste, { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (d) {
+    var liste = d.mises_en_page || [];
+    if (!liste.length) return;
+    if (choisi !== "_cv" && !liste.some(function (m) { return m.slug === choisi; })) choisi = "_cv";
+    document.getElementById("ln-modeles").innerHTML =
+      '<label class="ln-modele"><input type="radio" name="mise_en_page" value="_cv"' + (choisi === "_cv" ? " checked" : "") + '><span class="mini cv">Mêmes couleurs et en-tête que votre CV</span><b>Assortie au CV</b><small>Le choix sûr</small></label>' +
+      liste.map(function (m) {
+        return '<label class="ln-modele"><input type="radio" name="mise_en_page" value="' + echapper(m.slug) + '"' + (choisi === m.slug ? " checked" : "") + '><span class="mini">' +
+          (m.vignette ? '<img src="' + echapper(m.vignette) + '" alt="" loading="lazy">' : "") + "</span>" + (m.premium ? '<span class="prem">Premium</span>' : "") +
+          "<b>" + echapper(m.nom) + "</b><small>" + echapper(m.usage) + "</small></label>";
+      }).join("");
+    secModele.hidden = false;
+  }).catch(function () {});
+  function appliquerModele(url) {
+    var r = form.querySelector("[name=mise_en_page]:checked"), m = /\/lettres\/(\d+)\//.exec(url || "");
+    if (!r || r.value === "_cv" || !m) return Promise.resolve();
+    var jeton = form.querySelector("[name=csrfmiddlewaretoken]").value;
+    return fetch(URL_MEP.replace("/0/", "/" + m[1] + "/"), { method: "POST", credentials: "same-origin",
+      headers: { "X-CSRFToken": jeton, "Content-Type": "application/json" }, body: JSON.stringify({ theme: r.value }) })
+      .then(function () {}, function () {});            // en cas d'échec, la lettre s'ouvre avec la mise en page assortie
+  }
+
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    erreur.hidden = true;
+    if (!form.poste.value.trim()) { erreur.textContent = "Indiquez le poste visé (ou l'objet de la lettre)."; erreur.hidden = false; form.poste.focus(); return; }
+    var depart = (form.querySelector("[name=depart]:checked") || {}).value;
+    bouton.disabled = true;
+    var attente = document.getElementById("ln-attente");
+    if (depart === "ia") attente.hidden = false;
+    fetch(location.pathname, { method: "POST", body: new FormData(form), credentials: "same-origin" })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.erreur || "La lettre n'a pas pu être créée. Réessayez."); return j; }); })
+      .then(function (j) { return appliquerModele(j.url).then(function () { location.href = j.url; }); })
+      .catch(function (err) { attente.hidden = true; bouton.disabled = false; erreur.textContent = err.message; erreur.hidden = false; });
+  });
+})();
+</script>
+{% endblock %}

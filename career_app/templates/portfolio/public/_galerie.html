@@ -1,0 +1,18 @@
+{% load portfolio_icones %}
+<ul class="galerie-medias">
+  {% for g in medias.galerie %}
+  <li class="gm-{{ g.genre }}">
+    {% if g.genre == "photo" %}
+      <button type="button" class="gm-ouvrir" data-voir="{{ g.fichier }}" data-legende="{{ g.legende|default:g.titre }}" aria-label="Agrandir {{ g.titre|default:'la photo' }}"><img src="{{ g.fichier }}" alt="{{ g.titre|default:g.legende|default:nom }}" loading="lazy"></button>
+    {% elif g.fichier %}
+      <video src="{{ g.fichier }}" controls preload="metadata" playsinline{% if g.miniature %} poster="{{ g.miniature }}"{% endif %}></video>
+    {% elif g.embed %}
+      <div class="gm-embed"><iframe src="{{ g.embed }}" title="{{ g.titre|default:'Vidéo' }}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+    {% else %}
+      <a class="gm-lien" href="{{ g.lien }}" target="_blank" rel="noopener">{% icone "lecture" 40 %}<span>{{ g.titre|default:"Voir la vidéo" }}</span></a>
+    {% endif %}
+    {% if g.titre or g.legende %}<p class="gm-legende">{% if g.titre %}<b>{{ g.titre }}</b> {% endif %}{{ g.legende }}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+<dialog class="visionneuse" id="visionneuse-galerie"><button class="fermer" type="button" aria-label="Fermer">×</button><img alt=""><p></p></dialog>

@@ -1,0 +1,142 @@
+{% extends 'espace.html' %}
+{% comment %}
+  Galerie des modèles de lettre publiés par l'équipe (studio des lettres).
+  L'utilisateur regarde un modèle en grand, puis « Rédige avec ce modèle » : le formulaire
+  de nouvelle lettre s'ouvre avec ce choix. Avec ?lettre=<pk>, le bouton applique le modèle à cette lettre.
+{% endcomment %}
+{% block titre %}Modèles de lettre de motivation{% endblock %}
+{% block titre_page %}Modèles de lettre{% endblock %}
+
+{% block styles %}
+<style>
+  .lm-tete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+  .lm-grille { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .lm-carte { display: flex; flex-direction: column; border-radius: 24px; background: #FFFDF9; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 10px 30px -22px rgba(23,38,42,.25); }
+  .lm-carte[aria-current="true"] { box-shadow: 0 0 0 2.5px var(--a), 0 10px 30px -22px rgba(23,38,42,.25); }
+  .lm-fond { display: block; width: 100%; border: 0; cursor: zoom-in; padding: 16px 16px 0; border-radius: 24px 24px 0 0; background: #F2ECE2; }
+  .lm-page { display: block; position: relative; overflow: hidden; aspect-ratio: 210 / 297; border-radius: 6px 6px 0 0; background: #fff; box-shadow: 0 10px 24px -14px rgba(23,38,42,.4); }
+  .lm-page img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .lm-page iframe { position: absolute; inset: 0; width: 794px; height: 1123px; border: 0; transform: scale(var(--s, .24)); transform-origin: 0 0; pointer-events: none; }
+  .lm-corps { padding: 14px 16px 6px; }
+  .lm-corps h2 { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .lm-corps p { margin-top: 3px; font-size: 13px; color: #5B676A; line-height: 1.45; }
+  .lm-badge { font-size: 11.5px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: #FBF1E1; color: #8A6A3E; }
+  .lm-badge.actuel { background: var(--as); color: var(--ink); }
+  .lm-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px 16px; margin-top: auto; }
+  .lm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; cursor: pointer; border-radius: 999px; padding: 9px 16px; font: 500 13.5px inherit; font-family: inherit; color: #fff; background: var(--a); text-decoration: none; }
+  .lm-btn:hover { background: var(--a2); }
+  .lm-btn.sec { background: transparent; color: #17262A; box-shadow: inset 0 0 0 1.5px #E2DACB; }
+  .lm-btn.sec:hover { background: #F2ECE2; }
+  .lm-voile { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(15,24,27,.62); }
+  .lm-voile[hidden] { display: none; }
+  .lm-boite { display: flex; flex-direction: column; width: min(860px, 100%); max-height: 100%; border-radius: 22px; background: #FFFDF9; overflow: hidden; }
+  .lm-boite-tete { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #EFE8DC; }
+  .lm-boite-tete h3 { flex: 1; font-size: 16px; font-weight: 600; }
+  .lm-cadre { overflow: auto; background: #E7E4DE; padding: 18px; }
+  .lm-cadre-a4 { width: calc(794px * var(--z, .8)); height: calc(1123px * var(--z, .8)); margin: 0 auto; overflow: hidden; box-shadow: 0 12px 40px -14px rgba(0,0,0,.3); }
+  .lm-cadre iframe { width: 794px; height: 1123px; border: 0; background: #fff; transform: scale(var(--z, .8)); transform-origin: 0 0; }
+  .lm-boite-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid #EFE8DC; }
+  @media (max-width: 640px) { .lm-cadre { padding: 8px; } }
+</style>
+{% endblock %}
+
+{% block main %}
+<main class="mx-auto max-w-[1240px] px-4 pb-10 sm:px-6">
+  {% csrf_token %}
+  <div class="lm-tete">
+    <div>
+      <a href="{% if lettre_cible %}{% url 'lettre' lettre_cible.pk %}{% else %}{% url 'lettres-liste' %}{% endif %}" class="text-[13.5px] text-gris hover:underline">{% if lettre_cible %}Retour à ma lettre{% else %}Mes lettres{% endif %}</a>
+      <h1 class="mt-1 font-titre text-[30px] font-semibold leading-tight tracking-tight sm:text-[36px]">{% if lettre_cible %}Changer la mise en page{% else %}Choisissez votre modèle de lettre{% endif %}</h1>
+      <p class="mt-1 max-w-2xl text-[14.5px] text-gris">{% if lettre_cible %}Votre texte reste le même : seule la présentation change, à l'écran et dans le PDF.{% else %}Choisissez la présentation, puis rédigez : vous pourrez toujours en changer, votre texte ne bouge pas.{% endif %}</p>
+    </div>
+  </div>
+
+  <p id="lm-erreur" class="mb-4 rounded-2xl px-4 py-3 text-[14px]" style="background:#FBEAE5;color:#9E3D2B" role="alert" hidden></p>
+
+  <ul class="lm-grille">
+    <li class="lm-carte" {% if actuelle == cle_cv %}aria-current="true"{% endif %}>
+      <button type="button" class="lm-fond" data-voir="{{ cle_cv }}" data-nom="Assortie au CV" aria-label="Voir en grand : Assortie au CV"><span class="lm-page"><iframe tabindex="-1" aria-hidden="true" title="" loading="lazy" data-src="{% url 'lettre-modele-apercu' cle_cv %}{% if lettre_cible %}?lettre={{ lettre_cible.pk }}{% endif %}"></iframe></span></button>
+      <div class="lm-corps"><h2>Assortie au CV {% if actuelle == cle_cv %}<span class="lm-badge actuel">Actuelle</span>{% endif %}</h2><p>Le même en-tête et les mêmes couleurs que votre CV. Le choix le plus sûr.</p></div>
+      <div class="lm-actions"><button type="button" class="lm-btn" data-choisir="">{% if lettre_cible %}Appliquer{% else %}Rédiger avec ce modèle{% endif %}</button><button type="button" class="lm-btn sec" data-voir="{{ cle_cv }}" data-nom="Assortie au CV">Voir en grand</button></div>
+    </li>
+    {% for m in modeles %}
+    <li class="lm-carte" {% if actuelle == m.slug %}aria-current="true"{% endif %}>
+      <button type="button" class="lm-fond" data-voir="{{ m.slug }}" data-nom="{{ m.nom }}" aria-label="Voir en grand : {{ m.nom }}"><span class="lm-page">{% if m.vignette and not lettre_cible %}<img src="{{ m.vignette.url }}" alt="" loading="lazy">{% else %}<iframe tabindex="-1" aria-hidden="true" title="" loading="lazy" data-src="{% url 'lettre-modele-apercu' m.slug %}{% if lettre_cible %}?lettre={{ lettre_cible.pk }}{% endif %}"></iframe>{% endif %}</span></button>
+      <div class="lm-corps">
+        <h2>{{ m.nom }}{% if actuelle == m.slug %} <span class="lm-badge actuel">Actuelle</span>{% elif m.est_premium %} <span class="lm-badge">Premium</span>{% endif %}</h2>
+        {% if m.usage %}<p>{{ m.usage }}</p>{% endif %}
+      </div>
+      <div class="lm-actions">
+        {% if m.est_premium and not premium %}<a class="lm-btn" href="{% url 'premium' %}">Débloquer avec Premium</a>
+        {% else %}<button type="button" class="lm-btn" data-choisir="{{ m.slug }}">{% if lettre_cible %}Appliquer{% else %}Rédiger avec ce modèle{% endif %}</button>{% endif %}
+        <button type="button" class="lm-btn sec" data-voir="{{ m.slug }}" data-nom="{{ m.nom }}">Voir en grand</button>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if not modeles %}<p class="mt-6 text-[14px] text-gris">D'autres modèles arrivent bientôt. En attendant, « Assortie au CV » s'accorde avec tous vos CV.</p>{% endif %}
+
+  <div class="lm-voile" id="lm-voile" hidden>
+    <div class="lm-boite" role="dialog" aria-modal="true" aria-labelledby="lm-titre">
+      <div class="lm-boite-tete"><h3 id="lm-titre"></h3><button type="button" class="lm-btn sec" id="lm-fermer" aria-label="Fermer">Fermer</button></div>
+      <div class="lm-cadre"><div class="lm-cadre-a4"><iframe id="lm-iframe" title="Aperçu du modèle"></iframe></div></div>
+      <div class="lm-boite-pied"><span class="text-[12.5px] text-gris" style="margin-right:auto">{% if lettre_cible %}Aperçu avec votre lettre.{% else %}Exemple : votre nom, vos coordonnées et votre texte prendront leur place.{% endif %}</span><button type="button" class="lm-btn" id="lm-choisir-grand">{% if lettre_cible %}Appliquer{% else %}Rédiger avec ce modèle{% endif %}</button></div>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var jeton = document.querySelector("[name=csrfmiddlewaretoken]").value;
+  var LETTRE = "{{ lettre_cible.pk|default:'' }}", CLE_CV = "{{ cle_cv }}";
+  var URL_NOUVELLE = "{% url 'lettre-nouvelle' %}", URL_APERCU = "{% url 'lettre-modele-apercu' 'SLUG' %}";
+  var URL_CHOIX = LETTRE ? "{% if lettre_cible %}{% url 'lettre-mise-en-page' lettre_cible.pk %}{% endif %}" : "", URL_LETTRE = LETTRE ? "{% if lettre_cible %}{% url 'lettre' lettre_cible.pk %}{% endif %}" : "";
+  var erreur = document.getElementById("lm-erreur");
+
+  // Miniatures vivantes (modèles sans vignette, ou aperçu avec la lettre de l'utilisateur)
+  function echelles() { document.querySelectorAll(".lm-page").forEach(function (p) { p.style.setProperty("--s", p.clientWidth / 794); }); }
+  echelles(); window.addEventListener("resize", echelles);
+  var obs = "IntersectionObserver" in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.src = e.target.dataset.src; obs.unobserve(e.target); } });
+  }, { rootMargin: "200px" }) : null;
+  document.querySelectorAll("iframe[data-src]").forEach(function (f) { if (obs) obs.observe(f); else f.src = f.dataset.src; });
+
+  function choisir(slug) {
+    if (!LETTRE) { location.href = URL_NOUVELLE + "?mise_en_page=" + encodeURIComponent(slug || CLE_CV); return; }
+    fetch(URL_CHOIX, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": jeton, "Content-Type": "application/json" }, body: JSON.stringify({ theme: slug }) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.ok) { location.href = URL_LETTRE; return; }
+        if (j.premium) { location.href = j.premium; return; }
+        erreur.textContent = j.erreur || "Ce modèle n'a pas pu être appliqué."; erreur.hidden = false;
+      })
+      .catch(function () { erreur.textContent = "Pas de connexion. Réessayez."; erreur.hidden = false; });
+  }
+
+  // Voir en grand
+  var voile = document.getElementById("lm-voile"), grand = document.getElementById("lm-iframe"), courant = "";
+  function zoom() { var cadre = voile.querySelector(".lm-cadre"); voile.querySelector(".lm-cadre-a4").style.setProperty("--z", Math.min(1, (cadre.clientWidth - 36) / 794)); }
+  function ouvrir(slug, nom) {
+    courant = slug === CLE_CV ? "" : slug;
+    document.getElementById("lm-titre").textContent = nom;
+    grand.src = URL_APERCU.replace("SLUG", encodeURIComponent(slug)) + (LETTRE ? "?lettre=" + LETTRE : "");
+    var carte = document.querySelector('[data-choisir="' + courant + '"]');
+    document.getElementById("lm-choisir-grand").hidden = !carte;
+    voile.hidden = false; zoom(); document.getElementById("lm-fermer").focus();
+  }
+  function fermer() { voile.hidden = true; grand.src = "about:blank"; }
+  document.addEventListener("click", function (e) {
+    var v = e.target.closest("[data-voir]"); if (v) { ouvrir(v.dataset.voir, v.dataset.nom); return; }
+    var c = e.target.closest("[data-choisir]"); if (c) { c.disabled = true; choisir(c.dataset.choisir); }
+  });
+  document.getElementById("lm-choisir-grand").addEventListener("click", function () { choisir(courant); });
+  document.getElementById("lm-fermer").addEventListener("click", fermer);
+  voile.addEventListener("click", function (e) { if (e.target === voile) fermer(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !voile.hidden) fermer(); });
+  window.addEventListener("resize", function () { if (!voile.hidden) zoom(); });
+})();
+</script>
+{% endblock %}

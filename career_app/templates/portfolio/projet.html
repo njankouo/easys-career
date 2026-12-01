@@ -1,0 +1,296 @@
+{% extends 'espace.html' %}
+{% load static %}
+{% block titre %}{% if projet %}{{ projet.nom }}{% else %}Nouveau projet{% endif %} · Portfolio{% endblock %}
+{% block titre_page %}Projet du portfolio{% endblock %}
+
+{% block styles %}
+<style>
+  .pj { --rond: 22px; }
+  .pj-retour { display: inline-flex; gap: 6px; font-size: 14px; color: #6B7476; text-decoration: none; margin-bottom: 10px; }
+  .pj-retour:hover { color: #17262A; }
+  .pj-grille { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1180px) { .pj-grille { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); } .pj-cote { position: sticky; top: 84px; align-self: start; } }
+  .pj-carte { background: #FFFDF9; border-radius: var(--rond); padding: 22px; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 10px 30px -22px rgba(23,38,42,.25); }
+  .pj-carte + .pj-carte { margin-top: 18px; }
+  .pj-carte h2 { font-size: 17px; font-weight: 600; margin: 0; }
+  .pj-aide { font-size: 13.5px; color: #6B7476; }
+  .pj-champ { display: grid; gap: 6px; margin-top: 16px; }
+  .pj-champ > label, .pj-label { font-size: 14px; font-weight: 500; }
+  .pj-champ input:not([type=checkbox]):not([type=file]), .pj-champ textarea, .pj-champ select { width: 100%; border: 1.5px solid #E6DFD3; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14.5px; background: #fff; color: #17262A; }
+  .pj-champ textarea { resize: vertical; line-height: 1.55; }
+  .pj-champ input:focus, .pj-champ textarea:focus { outline: none; border-color: var(--a); }
+  .pj-deux { display: grid; gap: 0 14px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 640px) { .pj-deux { grid-template-columns: 1fr; } }
+  .pj-erreur { font-size: 13px; color: #A3321F; }
+  .pj-erreur:empty { display: none; }
+  .pj-etape { display: grid; grid-template-columns: 30px 1fr; gap: 12px; margin-top: 18px; }
+  .pj-etape > span { width: 30px; height: 30px; border-radius: 50%; background: var(--as, #E3EEF0); display: grid; place-items: center; font-weight: 600; font-size: 14px; color: var(--ink, #17262A); }
+  .pj-etape .pj-champ { margin-top: 0; }
+  .pj-comp { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow: auto; padding: 2px; }
+  .pj-comp label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #F5EFE6; font-size: 13.5px; cursor: pointer; }
+  .pj-comp label:has(input:checked) { background: var(--a); color: #fff; }
+  .pj-comp input { position: absolute; opacity: 0; width: 1px; }
+  .pj-comp label:has(input:focus-visible) { outline: 2px solid var(--a); outline-offset: 2px; }
+  .pj-case { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; margin-top: 12px; }
+  .pj-case input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--a); }
+  .pj-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; cursor: pointer; border-radius: 999px; padding: 11px 20px; font: 500 14.5px inherit; font-family: inherit; color: #fff; background: var(--a); text-decoration: none; }
+  .pj-btn:hover { background: var(--a2); }
+  .pj-btn:disabled { opacity: .55; }
+  .pj-btn.sec { background: #FFFDF9; color: #17262A; box-shadow: inset 0 0 0 1.5px #E6DFD3; }
+  .pj-btn.pt { padding: 6px 12px; font-size: 13px; }
+  .pj-barre { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; justify-content: flex-end; align-items: center; padding: 12px 16px; margin-top: 18px; border-radius: 18px; background: rgba(255,253,249,.94); backdrop-filter: blur(8px); box-shadow: 0 -8px 30px -20px rgba(23,38,42,.35); }
+  .pj-reals { display: grid; gap: 8px; margin-top: 10px; }
+  .pj-real { display: grid; grid-template-columns: 110px 90px 1fr auto; gap: 8px; align-items: center; }
+  .pj-real input { width: 100%; border: 1.5px solid #E6DFD3; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; }
+  @media (max-width: 560px) { .pj-real { grid-template-columns: 1fr 1fr; } .pj-real input[data-r=texte] { grid-column: 1 / -1; } }
+  .pj-mini { all: unset; cursor: pointer; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; color: #6B7476; }
+  .pj-mini:hover { background: #EFE8DC; color: #17262A; }
+  .pj-mini:focus-visible { outline: 2px solid var(--a); }
+  .pj-depot { display: grid; place-items: center; gap: 4px; text-align: center; padding: 24px; border: 2px dashed #DCD2C2; border-radius: 18px; cursor: pointer; transition: border-color .2s, background .2s; margin-top: 12px; }
+  .pj-depot.survol { border-color: var(--a); background: #F7F2EA; }
+  .pj-images { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 12px; list-style: none; padding: 0; }
+  .pj-image { position: relative; border-radius: 14px; overflow: hidden; background: #F2ECE2; }
+  .pj-image img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+  .pj-image .couv { position: absolute; top: 6px; left: 6px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #17262A; color: #fff; }
+  .pj-image .outils { display: flex; justify-content: space-between; padding: 4px; }
+  .pj-image input { width: 100%; border: 0; border-top: 1px solid #E6DFD3; padding: 6px 8px; font-size: 12.5px; background: #fff; }
+  .pj-cadre { height: 72vh; border-radius: 16px; overflow: hidden; background: #ECE6DC; margin-top: 12px; }
+  .pj-cadre iframe { width: 100%; height: 100%; border: 0; }
+  .pj-astuce { background: #FBF6EE; border-radius: 14px; padding: 12px 14px; font-size: 13.5px; margin-top: 12px; }
+</style>
+{% endblock %}
+
+{% block main %}
+<main class="pj mx-auto max-w-[1400px] px-4 pb-10 sm:px-6">
+  <a class="pj-retour" href="{% url 'portfolio-gestion' %}#projets">← Mon portfolio</a>
+  <h1 class="font-titre text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">{% if projet %}{{ projet.nom }}{% else %}Nouveau projet{% endif %}</h1>
+  <p class="pj-aide" style="margin:4px 0 18px">Une étude de cas raconte une histoire : la situation, ce que vous avez fait, ce que ça a changé. Les champs vides n'apparaissent pas sur le site.</p>
+
+  <div class="pj-grille">
+    <form id="pj-form" novalidate>
+      {% csrf_token %}
+      <section class="pj-carte">
+        <h2>L'essentiel</h2>
+        <div class="pj-champ"><label for="id_nom">Nom du projet</label>{{ form.nom }}<span class="pj-erreur" data-erreur="nom"></span></div>
+        <div class="pj-deux">
+          <div class="pj-champ"><label for="id_role">Votre rôle</label>{{ form.role }}</div>
+          <div class="pj-champ"><label for="id_client">Pour qui</label>{{ form.client }}</div>
+        </div>
+        <div class="pj-champ"><label for="id_description">Résumé (affiché sur la carte)</label>{{ form.description }}<span class="pj-aide">2 à 3 lignes : le problème et le résultat, en une phrase si possible.</span><span class="pj-erreur" data-erreur="description"></span></div>
+        <div class="pj-deux">
+          <div class="pj-champ"><label for="id_date_debut">Début</label>{{ form.date_debut }}<span class="pj-erreur" data-erreur="date_debut"></span></div>
+          <div class="pj-champ"><label for="id_date_fin">Fin</label>{{ form.date_fin }}<span class="pj-erreur" data-erreur="date_fin"></span></div>
+        </div>
+        <div class="pj-champ"><label for="id_etiquettes">Catégories</label>{{ form.etiquettes }}<span class="pj-aide">Séparées par des virgules.{% if suggestions %} Déjà utilisées : {% for s in suggestions %}<button type="button" class="pj-btn sec pt" data-etiquette="{{ s }}" style="margin:2px">{{ s }}</button>{% endfor %}{% endif %}</span></div>
+      </section>
+
+      <section class="pj-carte">
+        <h2>L'étude de cas</h2>
+        <p class="pj-aide">Écrivez comme vous parleriez à un recruteur : concret, chiffré, à la première personne.</p>
+        <div class="pj-etape"><span>1</span><div class="pj-champ"><label for="id_contexte">Contexte</label>{{ form.contexte }}<span class="pj-aide">Où, quand, pour qui ? Quelle était la situation de départ ?</span></div></div>
+        <div class="pj-etape"><span>2</span><div class="pj-champ"><label for="id_probleme">Le problème à résoudre</label>{{ form.probleme }}<span class="pj-aide">Qu'est-ce qui n'allait pas, et pourquoi c'était important ?</span></div></div>
+        <div class="pj-etape"><span>3</span><div class="pj-champ"><label for="id_demarche">Votre démarche</label>{{ form.demarche }}<span class="pj-aide">Vos choix, vos outils, les obstacles et comment vous les avez surmontés.</span></div></div>
+        <div class="pj-etape"><span>4</span><div class="pj-champ"><label for="id_resultats">Les résultats</label>{{ form.resultats }}<span class="pj-aide">Ce qui a changé grâce à vous, et ce que vous en avez appris.</span></div></div>
+
+        <div class="pj-champ" style="margin-top:22px">
+          <span class="pj-label">Chiffres clés</span>
+          <span class="pj-aide">Affichés en grand en haut de l'étude de cas. Ex. : 40 % · « de temps de saisie en moins ».</span>
+          <div class="pj-reals" id="pj-reals">
+            {% for r in realisations %}<div class="pj-real"><input data-r="valeur" inputmode="decimal" placeholder="Chiffre" value="{% if r.valeur is not None %}{{ r.valeur|floatformat:'-2' }}{% endif %}" aria-label="Chiffre"><input data-r="unite" placeholder="Unité" value="{{ r.unite }}" aria-label="Unité"><input data-r="texte" placeholder="Ce que ce chiffre mesure" value="{{ r.texte }}" aria-label="Description"><button type="button" class="pj-mini" data-retirer aria-label="Retirer">×</button></div>{% endfor %}
+          </div>
+          <div><button type="button" class="pj-btn sec pt" id="pj-ajout-real" style="margin-top:8px">+ Ajouter un chiffre</button></div>
+        </div>
+      </section>
+
+      <section class="pj-carte">
+        <h2>Liens et compétences</h2>
+        <div class="pj-deux">
+          <div class="pj-champ"><label for="id_lien_demo">Voir en ligne</label>{{ form.lien_demo }}<span class="pj-erreur" data-erreur="lien_demo"></span></div>
+          <div class="pj-champ"><label for="id_lien_code">Code source</label>{{ form.lien_code }}<span class="pj-erreur" data-erreur="lien_code"></span></div>
+        </div>
+        <div class="pj-champ"><label for="id_video">Vidéo YouTube ou Vimeo</label>{{ form.video }}<span class="pj-aide">Elle sera intégrée dans la page du projet.</span><span class="pj-erreur" data-erreur="video"></span></div>
+        <div class="pj-champ"><span class="pj-label">Compétences mobilisées</span>
+          {% if form.competences_utilisees.field.queryset.exists %}<div class="pj-comp">{% for c in form.competences_utilisees %}<label>{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div>
+          {% else %}<span class="pj-aide">Ajoutez vos compétences dans <a href="{% url 'profil' %}" style="color:var(--a)">Mon parcours</a> pour pouvoir les associer.</span>{% endif %}
+        </div>
+        <label class="pj-case">{{ form.est_publie }} <span>Publié dans le portfolio</span></label>
+        <label class="pj-case">{{ form.est_phare }} <span>À la une <span class="pj-aide">(affiché en premier, avec une étoile)</span></span></label>
+      </section>
+
+      <div class="pj-barre">
+        <span class="pj-aide" id="pj-etat" style="margin-right:auto"></span>
+        <a class="pj-btn sec" href="{% url 'portfolio-gestion' %}#projets">Retour</a>
+        <button class="pj-btn" type="submit">{% if projet %}Enregistrer{% else %}Créer le projet{% endif %}</button>
+      </div>
+    </form>
+
+    <div class="pj-cote">
+      <section class="pj-carte">
+        <h2>Images</h2>
+        {% if projet %}
+        <p class="pj-aide">Captures d'écran, photos de terrain, couverture de rapport. La première est la couverture ; elles sont allégées pour s'afficher vite sur mobile.</p>
+        <label class="pj-depot" id="pj-depot">
+          <input type="file" id="pj-fichiers" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
+          <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" viewBox="0 0 24 24" style="color:var(--a)"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
+          <b style="font-size:14.5px;font-weight:500">Glissez vos images ici ou cliquez</b><span class="pj-aide">JPEG, PNG ou WebP, 8 Mo au plus chacune</span>
+        </label>
+        <ul class="pj-images" id="pj-images">
+          {% for im in images %}
+          <li class="pj-image" data-id="{{ im.pk }}">
+            {% if im.est_couverture %}<span class="couv">Couverture</span>{% endif %}
+            <img src="{{ im.image.url }}" alt="{{ im.texte_alternatif }}" loading="lazy">
+            <input value="{{ im.legende }}" placeholder="Légende" data-legende aria-label="Légende" maxlength="250">
+            <div class="outils">
+              <span><button type="button" class="pj-mini" data-image="monter" aria-label="Avancer" title="Avancer">‹</button><button type="button" class="pj-mini" data-image="descendre" aria-label="Reculer" title="Reculer">›</button></span>
+              <span>{% if not im.est_couverture %}<button type="button" class="pj-mini" data-image="couverture" title="Choisir comme couverture" aria-label="Choisir comme couverture">★</button>{% endif %}<button type="button" class="pj-mini" data-image="supprimer" title="Supprimer" aria-label="Supprimer">×</button></span>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="pj-astuce">Créez d'abord le projet : vous pourrez ensuite ajouter vos images ici.</p>
+        {% endif %}
+      </section>
+
+      {% if projet %}
+      <section class="pj-carte">
+        <h2>Vidéos du projet</h2>
+        <p class="pj-aide">Une démonstration, un reportage, un témoignage filmé : en fichier (MP4, 80 Mo max.) ou en lien YouTube ou Vimeo.</p>
+        <form id="pj-medias" style="display:grid;gap:10px;margin-top:10px">
+          <div class="pj-champ" style="margin-top:0"><label for="pm-lien">Lien vidéo</label><input id="pm-lien" type="url" name="lien" placeholder="https://youtu.be/…"></div>
+          <div class="pj-champ" style="margin-top:0"><label for="pm-fichier">ou fichier vidéo</label><input id="pm-fichier" type="file" name="fichiers" accept="video/mp4,video/webm,video/quicktime" multiple></div>
+          <div class="pj-champ" style="margin-top:0"><label for="pm-titre">Titre (facultatif)</label><input id="pm-titre" name="titre" maxlength="150"></div>
+          <div><button class="pj-btn" type="submit">Ajouter la vidéo</button></div>
+        </form>
+        {% if medias_projet %}<ul class="pj-images" id="pj-medias-liste">{% for g in medias_projet %}<li class="pj-image" data-media="{{ g.id }}">{% if g.miniature %}<img src="{{ g.miniature }}" alt="">{% elif g.genre == "photo" %}<img src="{{ g.fichier }}" alt="">{% else %}<span style="display:grid;place-items:center;aspect-ratio:4/3;background:#17262A;color:#fff;font-size:13px">▶ {{ g.titre|default:"Vidéo"|truncatechars:24 }}</span>{% endif %}<div class="outils"><span class="pj-aide" style="font-size:12px;padding:6px">{{ g.titre|truncatechars:22 }}</span><button type="button" class="pj-mini" data-media-supprimer aria-label="Supprimer">×</button></div></li>{% endfor %}</ul>{% endif %}
+      </section>
+
+      <section class="pj-carte">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>Aperçu de la page</h2><a class="pj-btn sec pt" href="{{ apercu }}" target="_blank" rel="noopener">Plein écran</a></div>
+        <div class="pj-cadre"><iframe id="pj-iframe" src="{{ apercu }}" title="Aperçu du projet" loading="lazy"></iframe></div>
+      </section>
+      {% if temoins %}<section class="pj-carte"><h2>Témoignages liés</h2>{% for a in temoins %}<p class="pj-aide" style="margin-top:8px">« {{ a.texte|truncatewords:24 }} » — {{ a.auteur_nom }}{% if not a.visible %} (masqué){% endif %}</p>{% endfor %}</section>{% endif %}
+      {% endif %}
+
+      <section class="pj-carte">
+        <h2>Pas de projet « présentable » ?</h2>
+        <p class="pj-aide" style="margin-top:6px">Un mémoire, une enquête de terrain, une campagne, un tableau Excel qui a fait gagner du temps, un événement organisé : si vous pouvez expliquer ce que vous avez fait et ce que ça a donné, c'est un projet. Floutez les données confidentielles sur vos captures.</p>
+      </section>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var jeton = document.querySelector("[name=csrfmiddlewaretoken]").value;
+  var form = document.getElementById("pj-form"), etat = document.getElementById("pj-etat");
+  var actionUrl = "{% if projet %}{% url 'portfolio-projet' projet.pk %}{% else %}{% url 'portfolio-projet-nouveau' %}{% endif %}";
+  function dire(m, ko) { if (window.ecToast) window.ecToast(m, ko ? "erreur" : undefined); else if (ko) alert(m); }
+  function post(u, corps) {
+    var o = { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": jeton, "Accept": "application/json" } };
+    if (corps instanceof FormData) o.body = corps; else { o.body = JSON.stringify(corps || {}); o.headers["Content-Type"] = "application/json"; }
+    return fetch(u, o).then(function (r) { return r.json().catch(function () { return { ok: false, erreur: "Erreur du serveur (" + r.status + ")." }; }); });
+  }
+  var iframe = document.getElementById("pj-iframe");
+  function rafraichir() { if (iframe) iframe.src = iframe.src.split("&_")[0] + "&_=" + Date.now(); }
+
+  // Étiquettes suggérées
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-etiquette]"); if (!b) return;
+    var c = document.getElementById("id_etiquettes"), liste = c.value.split(",").map(function (x) { return x.trim(); }).filter(Boolean);
+    if (liste.indexOf(b.dataset.etiquette) < 0) liste.push(b.dataset.etiquette);
+    c.value = liste.join(", ");
+  });
+
+  // Chiffres clés
+  var reals = document.getElementById("pj-reals");
+  document.getElementById("pj-ajout-real").addEventListener("click", function () {
+    if (reals.children.length >= 8) return dire("8 chiffres clés au plus.", true);
+    var d = document.createElement("div"); d.className = "pj-real";
+    d.innerHTML = '<input data-r="valeur" inputmode="decimal" placeholder="Chiffre" aria-label="Chiffre"><input data-r="unite" placeholder="Unité" aria-label="Unité"><input data-r="texte" placeholder="Ce que ce chiffre mesure" aria-label="Description"><button type="button" class="pj-mini" data-retirer aria-label="Retirer">×</button>';
+    reals.appendChild(d); d.querySelector("input").focus();
+  });
+  reals.addEventListener("click", function (e) { if (e.target.closest("[data-retirer]")) e.target.closest(".pj-real").remove(); });
+
+  // Enregistrer
+  var modifie = false;
+  form.addEventListener("input", function () { modifie = true; etat.textContent = "Modifications non enregistrées"; });
+  window.addEventListener("beforeunload", function (e) { if (modifie) { e.preventDefault(); e.returnValue = ""; } });
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var fd = new FormData(form), b = form.querySelector("[type=submit]");
+    fd.append("realisations", JSON.stringify(Array.prototype.map.call(reals.children, function (d) {
+      return { valeur: d.querySelector('[data-r=valeur]').value, unite: d.querySelector('[data-r=unite]').value, texte: d.querySelector('[data-r=texte]').value };
+    })));
+    form.querySelectorAll("[data-erreur]").forEach(function (x) { x.textContent = ""; });
+    b.disabled = true;
+    post(actionUrl, fd).then(function (j) {
+      if (!j.ok) {
+        var premier = null;
+        Object.keys(j.erreurs || {}).forEach(function (k) { var x = form.querySelector('[data-erreur="' + k + '"]'); if (x) { x.textContent = j.erreurs[k]; premier = premier || x; } });
+        dire(premier ? "Vérifiez les champs signalés." : (j.erreur || "Enregistrement impossible."), true);
+        if (premier) premier.scrollIntoView({ block: "center", behavior: "smooth" });
+        return;
+      }
+      modifie = false; etat.textContent = "Enregistré à " + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+      dire(j.message);
+      if (location.pathname !== j.url) location.href = j.url; else rafraichir();
+    }).catch(function () { dire("Pas de connexion : rien n'a été enregistré.", true); }).finally(function () { b.disabled = false; });
+  });
+
+  {% if projet %}
+  // Images
+  var depot = document.getElementById("pj-depot"), entree = document.getElementById("pj-fichiers"), galerie = document.getElementById("pj-images");
+  function televerser(fichiers) {
+    if (!fichiers.length) return;
+    var fd = new FormData(); Array.prototype.forEach.call(fichiers, function (f) { fd.append("images", f); });
+    depot.style.opacity = .5;
+    post("{% url 'portfolio-projet-images' projet.pk %}", fd).then(function (j) {
+      (j.erreurs || []).forEach(function (m) { dire(m, true); });
+      if (j.ok) { dire(j.message); location.reload(); } else if (j.erreur) dire(j.erreur, true);
+    }).catch(function () { dire("Envoi interrompu. Vérifiez votre connexion.", true); }).finally(function () { depot.style.opacity = 1; });
+  }
+  entree.addEventListener("change", function () { televerser(entree.files); });
+  ["dragenter", "dragover"].forEach(function (t) { depot.addEventListener(t, function (e) { e.preventDefault(); depot.classList.add("survol"); }); });
+  ["dragleave", "drop"].forEach(function (t) { depot.addEventListener(t, function (e) { e.preventDefault(); depot.classList.remove("survol"); }); });
+  depot.addEventListener("drop", function (e) { televerser(e.dataTransfer.files); });
+  var modeleImage = "{% url 'portfolio-image-action' 0 'X' %}";
+  galerie.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-image]"); if (!b) return;
+    var li = b.closest(".pj-image"), a = b.dataset.image;
+    if (a === "supprimer" && !confirm("Supprimer cette image ?")) return;
+    post(modeleImage.replace("/0/", "/" + li.dataset.id + "/").replace("/X/", "/" + a + "/"), {}).then(function (j) {
+      if (!j.ok) return dire("Action impossible.", true);
+      if (a === "monter" || a === "descendre") { var v = a === "monter" ? li.previousElementSibling : li.nextElementSibling; if (v) galerie.insertBefore(li, a === "monter" ? v : v.nextSibling); }
+      else location.reload();
+      rafraichir();
+    });
+  });
+  galerie.addEventListener("change", function (e) {
+    var c = e.target.closest("[data-legende]"); if (!c) return;
+    var li = c.closest(".pj-image");
+    post(modeleImage.replace("/0/", "/" + li.dataset.id + "/").replace("/X/", "/legende/"), { legende: c.value, alt: c.value || li.querySelector("img").alt }).then(function (j) { if (j.ok) { dire(j.message); rafraichir(); } });
+  });
+  var formMedias = document.getElementById("pj-medias");
+  formMedias.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var fd = new FormData(formMedias); fd.append("emplacement", "projet"); fd.append("projet", "{{ projet.pk }}");
+    var b = formMedias.querySelector("[type=submit]"); b.disabled = true; b.textContent = "Envoi en cours…";
+    post("{% url 'portfolio-media-ajouter' %}", fd).then(function (j) {
+      (j.erreurs || []).forEach(function (m) { dire(m, true); });
+      if (j.ok) { dire(j.message); location.reload(); } else { b.disabled = false; b.textContent = "Ajouter la vidéo"; }
+    }).catch(function () { dire("Envoi interrompu.", true); b.disabled = false; });
+  });
+  var listeMedias = document.getElementById("pj-medias-liste");
+  if (listeMedias) listeMedias.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-media-supprimer]"); if (!b || !confirm("Supprimer cette vidéo ?")) return;
+    var li = b.closest("[data-media]");
+    post("{% url 'portfolio-media-action' 0 'supprimer' %}".replace("/0/", "/" + li.dataset.media + "/"), {}).then(function (j) { if (j.ok) { li.remove(); rafraichir(); } });
+  });
+  {% endif %}
+})();
+</script>
+{% endblock %}

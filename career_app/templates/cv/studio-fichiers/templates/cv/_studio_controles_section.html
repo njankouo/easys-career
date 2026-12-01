@@ -1,0 +1,47 @@
+{% comment %}
+  Réglages d'une section. portee = "defaut" (style général) ou "section" (section choisie).
+  Lus et écrits par studio-modele.js (attributs data-sc et data-portee).
+{% endcomment %}
+<div class="grid gap-4" data-controles-section="{{ portee }}">
+  <div class="cs-champ" data-cle="titre">
+    <span class="st-etiquette">Style du titre <button type="button" class="cs-reinit" data-reinit="titre" title="Reprendre le style général">↺</button></span>
+    <div class="st-choix quatre">
+      {% for v, l in reglages.choix.titre %}
+      <label><input type="radio" name="sc-{{ portee }}-titre" value="{{ v }}" data-sc="titre" data-portee="{{ portee }}">
+        <span class="case !px-1.5"><span class="cs-titre-ex t-{{ v }}">Titre</span><span class="text-[11.5px]">{{ l }}</span></span></label>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="grid grid-cols-2 gap-3">
+    <div class="cs-champ" data-cle="casse">
+      <span class="st-etiquette">Casse <button type="button" class="cs-reinit" data-reinit="casse">↺</button></span>
+      <div class="st-segment">{% for v, l in reglages.choix.casse %}<label><input type="radio" name="sc-{{ portee }}-casse" value="{{ v }}" data-sc="casse" data-portee="{{ portee }}"><span>{{ l }}</span></label>{% endfor %}</div>
+    </div>
+    <div class="cs-champ" data-cle="alignement">
+      <span class="st-etiquette">Alignement <button type="button" class="cs-reinit" data-reinit="alignement">↺</button></span>
+      <div class="st-segment">{% for v, l in reglages.choix.alignement %}<label><input type="radio" name="sc-{{ portee }}-alignement" value="{{ v }}" data-sc="alignement" data-portee="{{ portee }}"><span>{{ l }}</span></label>{% endfor %}</div>
+    </div>
+  </div>
+  <div class="cs-champ" data-cle="affichage" data-pour="elements">
+    <span class="st-etiquette">Affichage des éléments <button type="button" class="cs-reinit" data-reinit="affichage">↺</button></span>
+    <div class="st-segment flex-wrap">{% for v, l in reglages.choix.affichage %}<label class="!flex-[1_1_30%]"><input type="radio" name="sc-{{ portee }}-affichage" value="{{ v }}" data-sc="affichage" data-portee="{{ portee }}"><span>{{ l }}</span></label>{% endfor %}</div>
+  </div>
+  <div class="cs-champ" data-cle="niveaux" data-pour="niveaux">
+    <span class="st-etiquette">Compétences et langues <button type="button" class="cs-reinit" data-reinit="niveaux">↺</button></span>
+    <div class="st-segment flex-wrap">{% for v, l in reglages.choix.niveaux %}<label class="!flex-[1_1_30%]"><input type="radio" name="sc-{{ portee }}-niveaux" value="{{ v }}" data-sc="niveaux" data-portee="{{ portee }}"><span>{{ l }}</span></label>{% endfor %}</div>
+  </div>
+  <div class="grid grid-cols-2 gap-3">
+    <div class="cs-champ" data-cle="colonnes">
+      <span class="st-etiquette">Colonnes internes <button type="button" class="cs-reinit" data-reinit="colonnes">↺</button></span>
+      <div class="st-segment">{% for v in "123" %}<label><input type="radio" name="sc-{{ portee }}-colonnes" value="{{ v }}" data-sc="colonnes" data-portee="{{ portee }}"><span>{{ v }}</span></label>{% endfor %}</div>
+    </div>
+    <div class="cs-champ" data-cle="fond">
+      <span class="st-etiquette">Fond <button type="button" class="cs-reinit" data-reinit="fond">↺</button></span>
+      <select class="st-champ !py-2" data-sc="fond" data-portee="{{ portee }}">{% for v, l in reglages.choix.fond_section %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
+    </div>
+  </div>
+  <div class="grid grid-cols-2 gap-3">
+    <label class="st-ligne-bascule cs-champ" data-cle="icone"><input type="checkbox" class="st-bascule" data-sc="icone" data-portee="{{ portee }}"><span class="text-[13.5px] font-medium">Icône du titre <button type="button" class="cs-reinit" data-reinit="icone">↺</button></span></label>
+    <label class="st-ligne-bascule cs-champ" data-cle="separateur"><input type="checkbox" class="st-bascule" data-sc="separateur" data-portee="{{ portee }}"><span class="text-[13.5px] font-medium">Filet au-dessus <button type="button" class="cs-reinit" data-reinit="separateur">↺</button></span></label>
+  </div>
+</div>

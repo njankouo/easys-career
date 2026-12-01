@@ -1,0 +1,103 @@
+{% comment %}
+  Tiroir de saisie des rubriques du parcours (page Profil).
+  À inclure APRÈS la balise </form> du profil (un formulaire ne peut pas en contenir un autre) :
+      {% include "profil/_tiroir_rubrique.html" %}
+  Le contenu (formulaire ou liste) est chargé par js/rubriques-profil.js.
+{% endcomment %}
+<style>
+  /* Tiroir */
+  #tiroir-rubrique { position: fixed; inset: 0 0 0 auto; width: min(560px, 100vw); height: 100dvh; max-height: none; max-width: none;
+                     margin: 0 0 0 auto; padding: 0; border: 0; background: #FFFDF9; color: #17262A; box-shadow: -30px 0 60px -30px rgba(10,22,26,.45); }
+  #tiroir-rubrique[open] { display: flex; flex-direction: column; animation: rb-entree .32s cubic-bezier(.22,.61,.36,1); }
+  #tiroir-rubrique::backdrop { background: rgba(18,32,36,.42); }
+  @keyframes rb-entree { from { transform: translateX(40px); opacity: 0; } }
+  #tiroir-rubrique > .rb-contenu { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+  .rb-form { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+  .rb-tete { display: flex; align-items: flex-start; gap: 12px; padding: 22px 24px 14px; border-bottom: 1px solid #EFE9DF; }
+  .rb-fermer { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 999px; color: #5D6B6D; }
+  .rb-fermer:hover { background: #F1ECE3; color: #17262A; }
+  .rb-corps { flex: 1; overflow-y: auto; padding: 18px 24px 24px; }
+  .rb-pied { display: flex; align-items: center; gap: 8px; padding: 14px 24px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid #EFE9DF; background: #FFFDF9; }
+  .rb-pied .rb-annuler { margin-left: auto; border-radius: 999px; padding: 10px 16px; font-size: 14px; color: #5D6B6D; }
+  .rb-pied .rb-annuler:hover { background: #F1ECE3; }
+  .rb-enregistrer { border-radius: 999px; padding: 10px 22px; font-size: 14.5px; font-weight: 500; color: #fff; background: var(--a); }
+  .rb-pied > .rb-enregistrer:only-child { margin-left: auto; }
+  .rb-enregistrer:disabled { opacity: .6; }
+  .rb-supprimer { border-radius: 999px; padding: 10px 14px; font-size: 14px; color: #C2553F; }
+  .rb-supprimer:hover { background: #FBEAE5; }
+  .rb-supprimer.rb-confirmer { background: #C2553F; color: #fff; }
+
+  /* Champs */
+  .rb-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; }
+  .rb-champ { grid-column: 1 / -1; min-width: 0; }
+  .rb-champ.rb-demi { grid-column: span 1; }
+  .rb-label { display: block; margin-bottom: 6px; font-size: 13.5px; font-weight: 500; }
+  .rb-facultatif { font-weight: 400; color: #9AA3A4; }
+  .rb-aide { margin-top: 5px; font-size: 12.5px; line-height: 1.45; color: #7A8587; }
+  .rb-champ input:not([type=checkbox]):not([type=radio]), .rb-champ select, .rb-champ textarea {
+    width: 100%; border-radius: 14px; border: 1px solid #E2DCD1; background: #fff; padding: 10px 13px; font-size: 14.5px; color: #17262A;
+    transition: border-color .2s, box-shadow .2s; }
+  .rb-champ textarea { resize: vertical; min-height: 96px; line-height: 1.5; }
+  .rb-champ input:focus, .rb-champ select:focus, .rb-champ textarea:focus { outline: none; border-color: var(--a); box-shadow: 0 0 0 4px rgba(18,63,71,.1); }
+  .rb-invalide input, .rb-invalide select, .rb-invalide textarea { border-color: #C2553F !important; box-shadow: 0 0 0 4px rgba(194,85,63,.1) !important; }
+  .rb-erreur { margin-top: 5px; font-size: 12.5px; color: #C2553F; }
+  .rb-erreur-generale { margin-bottom: 14px; border-radius: 14px; background: #FBEAE5; padding: 10px 13px; font-size: 13.5px; color: #9E3D2B; }
+  .rb-bascule-ligne { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-radius: 14px; background: #F6F2EA; padding: 11px 13px; cursor: pointer; }
+  .rb-bascule-ligne .rb-label { margin: 0; }
+  .rb-bascule-ligne .rb-aide { display: block; margin-top: 2px; }
+  .rb-bascule-ligne input[type=checkbox] { position: relative; width: 40px; height: 23px; flex-shrink: 0; appearance: none; border-radius: 999px; background: #D9D4CA; cursor: pointer; transition: background-color .25s; }
+  .rb-bascule-ligne input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .25s cubic-bezier(.22,.61,.36,1); }
+  .rb-bascule-ligne input[type=checkbox]:checked { background: var(--a); }
+  .rb-bascule-ligne input[type=checkbox]:checked::after { transform: translateX(17px); }
+  .rb-bascule-ligne input[type=checkbox]:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+  /* Compétences reliées : puces */
+  .rb-checkboxselectmultiple > div { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rb-checkboxselectmultiple > div > div { display: contents; }
+  .rb-checkboxselectmultiple > div label { position: relative; display: inline-flex; align-items: center; border-radius: 999px; border: 1px solid #E2DCD1; padding: 6px 12px; font-size: 13px; cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; }
+  .rb-checkboxselectmultiple > div label input { position: absolute; opacity: 0; pointer-events: none; }
+  .rb-checkboxselectmultiple > div label:has(input:checked) { background: var(--a); border-color: var(--a); color: #fff; }
+  .rb-checkboxselectmultiple > div label:has(input:focus-visible) { outline: 2px solid var(--a); outline-offset: 2px; }
+  /* Date de fin masquée quand « en cours » */
+  .rb-grille.rb-en-cours [data-champ="date_fin"] { opacity: .45; pointer-events: none; }
+
+  /* Listes */
+  .rb-liste { display: grid; gap: 4px; }
+  .rb-element { display: flex; width: 100%; align-items: center; gap: 10px; border-radius: 14px; padding: 10px 12px; text-align: left; transition: background-color .15s; }
+  .rb-element:hover, .rb-element:focus-visible { background: #F6F2EA; outline: none; }
+  .rb-element-compact { padding: 7px 8px; margin: 0 -8px; width: calc(100% + 16px); }
+  .rb-modifier-texte { flex-shrink: 0; font-size: 12px; color: #9AA3A4; opacity: 0; transition: opacity .15s; }
+  .rb-element:hover .rb-modifier-texte, .rb-element:focus-visible .rb-modifier-texte { opacity: 1; }
+  .rb-carte { border-radius: 20px; background: #F6F2EA; padding: 14px 16px; }
+  .rb-carte-vide { background: transparent; border: 1.5px dashed #DCD5C8; }
+  [data-rubrique-modifier]:not(button) { cursor: pointer; }
+  [data-rubrique-modifier]:not(button):focus-visible { outline: 2px solid var(--a); outline-offset: 2px; border-radius: 12px; }
+
+  /* Chargement et message */
+  .rb-attente { display: grid; flex: 1; place-items: center; color: #7A8587; font-size: 14px; }
+  .rb-attente i { display: inline-block; width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px; border-radius: 999px; border: 2px solid #E6E0D5; border-top-color: var(--a); animation: rb-tourne .8s linear infinite; }
+  @keyframes rb-tourne { to { transform: rotate(360deg); } }
+  .rb-toast { position: fixed; z-index: 90; left: 50%; bottom: 24px; display: flex; align-items: center; gap: 9px; border-radius: 999px; background: #17262A; color: #fff;
+              padding: 11px 18px; font-size: 14px; box-shadow: 0 14px 30px -12px rgba(0,0,0,.4); transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+              transition: opacity .3s ease, transform .35s cubic-bezier(.22,.61,.36,1); }
+  .rb-toast.visible { opacity: 1; transform: translate(-50%, 0); }
+  .rb-maj { animation: rb-maj 1.6s ease; }
+  @keyframes rb-maj { 0%, 30% { background-color: #FBF3E4; } }
+
+  @media (max-width: 640px) {
+    #tiroir-rubrique { width: 100vw; top: auto; height: 92dvh; border-radius: 24px 24px 0 0; }
+    #tiroir-rubrique[open] { animation-name: rb-entree-bas; }
+    .rb-grille { grid-template-columns: 1fr; }
+    .rb-champ.rb-demi { grid-column: 1 / -1; }
+    .rb-tete, .rb-corps, .rb-pied { padding-left: 18px; padding-right: 18px; }
+  }
+  @keyframes rb-entree-bas { from { transform: translateY(40px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    #tiroir-rubrique[open], .rb-maj { animation: none; }
+    .rb-toast { transition: none; }
+  }
+</style>
+
+<dialog id="tiroir-rubrique" aria-labelledby="rb-titre" data-url-base="{% url 'rubrique-liste' 'experience' %}">
+  <div class="rb-contenu"></div>
+</dialog>
+<div class="rb-toast" role="status" aria-live="polite"><svg class="h-4 w-4" fill="none" stroke="#F0D9B5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg><span></span></div>

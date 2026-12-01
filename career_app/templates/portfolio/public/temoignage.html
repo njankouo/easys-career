@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% if expire %}Lien expiré{% else %}Votre avis sur le travail de {{ nom }}{% endif %} · EasyCareer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap">
+  <style>
+    :root { --p: {{ portfolio.couleur_principale|default:'#123F47' }}; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #F4EFE6; color: #17262A; font: 16px/1.6 Inter, system-ui, sans-serif; }
+    main { width: min(620px, 100% - 32px); margin: 48px auto 64px; background: #FFFDF9; border-radius: 26px; padding: clamp(24px, 5vw, 44px); box-shadow: 0 1px 2px rgba(23,38,42,.05), 0 20px 50px -30px rgba(23,38,42,.35); }
+    h1 { font: 600 clamp(26px, 4vw, 32px)/1.2 Fraunces, Georgia, serif; margin: 0 0 10px; }
+    .doux { color: #5B676A; }
+    .personne { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+    .personne img, .personne .rond { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
+    .personne .rond { display: grid; place-items: center; background: var(--p); color: #fff; font: 600 22px Fraunces, serif; }
+    form { display: grid; gap: 16px; margin-top: 22px; }
+    label { display: block; font-weight: 500; font-size: 14.5px; margin-bottom: 6px; }
+    input, textarea { width: 100%; font: inherit; border: 1.5px solid #E2DBCF; border-radius: 12px; padding: 12px 14px; background: #fff; color: inherit; }
+    input:focus, textarea:focus { outline: none; border-color: var(--p); }
+    .deux { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 520px) { .deux { grid-template-columns: 1fr; } }
+    .etoiles { display: flex; flex-direction: row-reverse; justify-content: flex-end; gap: 4px; }
+    .etoiles input { position: absolute; opacity: 0; width: 1px; }
+    .etoiles label { font-size: 30px; color: #D8CFC0; cursor: pointer; margin: 0; }
+    .etoiles input:checked ~ label, .etoiles label:hover, .etoiles label:hover ~ label { color: #D99A2B; }
+    .etoiles input:focus-visible + label { outline: 2px solid var(--p); border-radius: 4px; }
+    .case { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; }
+    .case input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--p); }
+    button { justify-self: start; border: 0; border-radius: 999px; padding: 13px 26px; font: 500 15.5px Inter, sans-serif; background: var(--p); color: #fff; cursor: pointer; }
+    .aide { font-size: 13.5px; color: #6B7476; margin-top: 6px; }
+    .erreur { background: #FBE7E4; color: #8E2E22; padding: 12px 14px; border-radius: 12px; }
+    .piege { position: absolute; left: -5000px; }
+    .pied { text-align: center; font-size: 13px; color: #6B7476; }
+  </style>
+</head>
+<body>
+<main>
+  {% if expire %}
+    <h1>Ce lien n'est plus valable</h1>
+    <p class="doux">Les liens de témoignage restent ouverts 45 jours. Demandez un nouveau lien à la personne qui vous l'a envoyé.</p>
+  {% elif merci %}
+    <h1>Merci, c'est envoyé !</h1>
+    <p class="doux">{{ nom }} va relire votre témoignage avant de l'afficher sur son portfolio{% if portfolio and portfolio.est_publie %} : <a href="{% url 'portfolio-public' portfolio.slug %}">voir le portfolio</a>{% endif %}. Vous pouvez fermer cette page.</p>
+  {% else %}
+    <div class="personne">
+      {% if profil.photo %}<img src="{{ profil.photo.url }}" alt="">{% else %}<span class="rond" aria-hidden="true">{{ nom|first|upper }}</span>{% endif %}
+      <div><b>{{ nom }}</b><br><span class="doux">{{ profil.titre }}</span></div>
+    </div>
+    <h1>{% if nom_invite %}{{ nom_invite }}, votre{% else %}Votre{% endif %} avis compte</h1>
+    <p class="doux">{{ nom }} vous demande quelques lignes sur votre collaboration{% if projet %} pour le projet « {{ projet.nom }} »{% endif %}. Un témoignage sincère et concret aide un recruteur bien plus qu'un long CV.</p>
+    {% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
+    <form method="post">
+      {% csrf_token %}
+      <div class="piege" aria-hidden="true"><input type="text" name="site_internet" tabindex="-1" autocomplete="off"></div>
+      <div class="deux">
+        <div><label for="t-nom">Votre nom</label><input id="t-nom" name="auteur_nom" required maxlength="150" value="{{ saisie.auteur_nom|default:nom_invite }}" autocomplete="name"></div>
+        <div><label for="t-poste">Votre poste</label><input id="t-poste" name="auteur_poste" maxlength="150" value="{{ saisie.auteur_poste }}" placeholder="Ex. : Chef de projet"></div>
+      </div>
+      <div class="deux">
+        <div><label for="t-org">Votre organisation</label><input id="t-org" name="auteur_entreprise" maxlength="150" value="{{ saisie.auteur_entreprise }}" autocomplete="organization"></div>
+        <div><label for="t-lien">Profil LinkedIn (facultatif)</label><input id="t-lien" name="auteur_lien" type="url" value="{{ saisie.auteur_lien }}" placeholder="https://linkedin.com/in/…"></div>
+      </div>
+      <div>
+        <label for="t-texte">Votre témoignage</label>
+        <textarea id="t-texte" name="texte" rows="6" required minlength="30" maxlength="2000">{{ saisie.texte }}</textarea>
+        <p class="aide">Pistes : dans quel contexte avez-vous travaillé ensemble ? Qu'a-t-il ou elle apporté de concret ? Le recommanderiez-vous, et pour quel type de poste ?</p>
+      </div>
+      <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:500;font-size:14.5px;margin-bottom:4px">Votre appréciation (facultatif)</legend>
+        <div class="etoiles">{% for n in "54321" %}<input type="radio" name="note" id="n{{ n }}" value="{{ n }}"><label for="n{{ n }}" title="{{ n }} sur 5">★</label>{% endfor %}</div>
+      </fieldset>
+      <label class="case"><input type="checkbox" name="autorisation" value="1" checked> J'accepte que ce témoignage, mon nom, mon poste et mon organisation soient publiés sur le portfolio de {{ nom }}. Je peux demander leur retrait à tout moment.</label>
+      <button type="submit">Envoyer mon témoignage</button>
+    </form>
+  {% endif %}
+</main>
+<p class="pied">Service proposé par EasyCareer · <a href="{% url 'confidentialite' %}" style="color:inherit">Confidentialité</a></p>
+</body>
+</html>

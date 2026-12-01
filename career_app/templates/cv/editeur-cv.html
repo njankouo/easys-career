@@ -1,0 +1,543 @@
+{% extends 'espace.html' %}
+{% load static %}
+
+{% block titre %}{{ cv.titre_interne }} · éditeur{% endblock %}
+{% block titre_page %}Éditeur de CV{% endblock %}
+
+{% block styles %}
+{% include "cv/modeles/_miniature_css.html" %}
+<style>
+  /* ===== Éditeur de CV ===== */
+  .ed-carte { border-radius: 22px; background: #FFFDF9; padding: 18px; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 8px 24px -16px rgba(23,38,42,.18); }
+  .ed-titre { font-family: "Bricolage Grotesque", sans-serif; font-size: 16px; font-weight: 600; }
+  .ed-aide { font-size: 12.5px; line-height: 1.45; color: #5D6B6D; }
+  .ed-champ { display: block; width: 100%; margin-top: 6px; border: 1px solid #E7E3DC; border-radius: 13px; background: #fff; padding: 9px 12px; font-size: 14.5px; color: #17262A; transition: border-color .2s, box-shadow .2s; }
+  .ed-champ::placeholder { color: #A3ADAE; }
+  .ed-champ:focus { outline: none; border-color: var(--a); box-shadow: 0 0 0 4px color-mix(in srgb, var(--a) 12%, transparent); }
+  textarea.ed-champ { resize: vertical; min-height: 96px; line-height: 1.55; }
+  select.ed-champ { appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235D6B6D' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center / 16px; padding-right: 34px; }
+  .ed-etiquette { font-size: 13px; font-weight: 500; }
+
+  /* Onglets Contenu / Style */
+  .ed-onglet { flex: 1; border-radius: 999px; padding: 8px 12px; font-size: 14px; font-weight: 500; color: #5D6B6D; transition: background-color .25s, color .25s; }
+  .ed-onglet[aria-selected="true"] { background: var(--a); color: #fff; }
+  .ed-panneau[hidden] { display: none; }
+
+  /* Lignes déplaçables (sections, expériences) */
+  .ed-ligne { display: flex; align-items: center; gap: 8px; border-radius: 14px; padding: 6px 6px 6px 4px; transition: background-color .2s, opacity .2s, box-shadow .2s; }
+  .ed-ligne:hover { background: #F6F2EA; }
+  .ed-ligne.glisse { opacity: .45; }
+  .ed-ligne.cible { box-shadow: inset 0 2px 0 var(--a); }
+  .ed-poignee { cursor: grab; touch-action: none; color: #A3ADAE; padding: 4px; border-radius: 8px; }
+  .ed-poignee:hover { color: #17262A; background: #EFEAE1; }
+  .ed-masquee .ed-libelle { opacity: .45; text-decoration: line-through; text-decoration-color: #C9CFCF; }
+  .ed-oeil { color: #5D6B6D; padding: 6px; border-radius: 9px; }
+  .ed-oeil:hover { background: #EFEAE1; color: #17262A; }
+  .ed-oeil .ferme { display: none; }
+  .ed-masquee .ed-oeil .ouvert { display: none; }
+  .ed-masquee .ed-oeil .ferme { display: block; }
+  .ed-libelle-input { width: 100%; min-width: 0; border-radius: 9px; border: 1px solid transparent; background: transparent; padding: 5px 8px; font-size: 14px; font-weight: 500; }
+  .ed-libelle-input:hover { border-color: #E7E3DC; }
+  .ed-libelle-input::placeholder { color: #17262A; opacity: 1; }   /* le nom par défaut se lit comme un vrai titre */
+  @media (min-width: 1024px) { .ed-segment.ed-vue-mobile { display: none; } }
+  .ed-libelle-input:focus { outline: none; border-color: var(--a); background: #fff; }
+
+  /* Cases à cocher */
+  .ed-case { appearance: none; width: 20px; height: 20px; flex-shrink: 0; border: 1.5px solid #C9CFCF; border-radius: 6px; background: #fff; cursor: pointer; transition: background-color .15s, border-color .15s; }
+  .ed-case:checked { background: var(--a) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 8.5 2.5 2.5L12 5.5'/%3E%3C/svg%3E") center / 14px no-repeat; border-color: var(--a); }
+  .ed-puce { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #E7E3DC; border-radius: 999px; padding: 6px 12px 6px 8px; font-size: 13.5px; cursor: pointer; transition: background-color .2s, border-color .2s, color .2s; }
+  .ed-puce:has(input:checked) { background: var(--as); border-color: color-mix(in srgb, var(--a) 35%, transparent); color: var(--ink); }
+  .ed-puce:not(:has(input:checked)) { color: #8A9596; }
+  .ed-puce input { appearance: none; width: 14px; height: 14px; border-radius: 99px; border: 1.5px solid #C9CFCF; }
+  .ed-puce input:checked { border: 4px solid var(--a); }
+  .ed-adapter[hidden] { display: none; }
+  .ed-exp:not(:has(.ed-case:checked)) .ed-exp-texte { opacity: .45; }
+
+  /* Modèles */
+  .ed-modele { position: relative; border-radius: 16px; border: 2px solid transparent; background: #F6F2EA; padding: 8px; text-align: left; transition: border-color .2s, transform .2s; }
+  .ed-modele:hover { transform: translateY(-2px); }
+  .ed-modele[aria-pressed="true"] { border-color: var(--a); background: #fff; }
+  .ed-mini { position: relative; aspect-ratio: 1 / 1.3; border-radius: 8px; overflow: hidden; background: #F1F2F5; box-shadow: 0 4px 12px -6px rgba(23,38,42,.3); }
+  /* Miniature d'un modèle, dessinée avec ses réglages */
+  .mm { display: flex; flex-direction: column; height: 100%; }
+  .mm i { display: block; }
+  .mm-en { height: 21%; display: flex; align-items: center; gap: 5px; padding: 0 9px; flex-shrink: 0; }
+  .mm-en.bandeau, .mm-en.initiale { background: var(--m1); }
+  .mm-en.sobre, .mm-en.scinde, .mm-en.centre { margin: 0 9px; padding: 0; border-bottom: 1.5px solid var(--m1); }
+  .mm-en.centre { flex-direction: column; justify-content: center; gap: 2px; border-bottom-color: #E7E3DC; }
+  .mm-rond { width: 15px; height: 15px; border-radius: 50%; background: var(--m2); flex-shrink: 0; }
+  .mm-en.initiale .mm-rond { border-radius: 3px; width: 18px; height: 18px; }
+  .mm-centre { margin: 0 auto 5px; }
+  .mm-nom { height: 4px; width: 40px; border-radius: 2px; background: var(--m1); }
+  .mm-en.bandeau .mm-nom, .mm-en.initiale .mm-nom { background: #fff; }
+  .mm-sous { height: 2.5px; width: 26px; margin-top: 3px; border-radius: 2px; background: var(--m2); }
+  .mm-co { flex: 1; display: grid; gap: 6px; padding: 8px 9px; align-content: start; }
+  .mm-co.deux.droite { grid-template-columns: 1fr 34%; }
+  .mm-co.deux.gauche { grid-template-columns: 34% 1fr; }
+  .mm-co.barre { padding: 0; align-content: stretch; }
+  .mm-co.barre.droite { grid-template-columns: 1fr 36%; }
+  .mm-co.barre.gauche { grid-template-columns: 36% 1fr; }
+  .mm-co.gauche .mm-lat { order: -1; }
+  .mm-co.barre .mm-lat { background: color-mix(in srgb, var(--m1) 10%, #fff); padding: 8px 5px 0; height: 100%; }
+  .mm-co.barre.sombre .mm-lat { background: var(--m1); }
+  .mm-co.barre .mm-pri { padding: 8px 7px 0; }
+  .mm-t { height: 3px; width: 52%; border-radius: 1px; background: var(--m1); margin-bottom: 3px; }
+  .mm-co.sombre .mm-lat .mm-t, .mm-co.sombre .mm-lat .mm-l { background: rgba(255,255,255,.5); }
+  .mm-esp { margin-top: 6px; }
+  .mm-l { height: 2px; border-radius: 1px; background: #E2E5E4; margin-bottom: 3px; }
+  .mm-l:nth-child(3n) { width: 76%; }
+  .mm-ats { position: absolute; right: 5px; bottom: 5px; border-radius: 99px; padding: 1px 6px; font-size: 10.5px; font-weight: 600; background: #FFFDF9; box-shadow: 0 1px 4px rgba(23,38,42,.2); }
+  .mm-ats.bon { color: #2F7A55; } .mm-ats.moyen { color: #9C6B1E; } .mm-ats.faible { color: #C2553F; }
+
+  /* Pastilles de couleur */
+  .ed-pastille { width: 30px; height: 30px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); transition: transform .2s, box-shadow .2s; }
+  .ed-pastille:hover { transform: scale(1.1); }
+  .ed-pastille[aria-pressed="true"] { box-shadow: 0 0 0 2px #FFFDF9, 0 0 0 4px #17262A; }
+  .ed-couleur-libre { position: relative; width: 30px; height: 30px; border-radius: 999px; overflow: hidden; background: conic-gradient(#e44, #ec4, #4c6, #4ae, #a4e, #e44); box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+  .ed-couleur-libre input { position: absolute; inset: -8px; width: 46px; height: 46px; opacity: 0; cursor: pointer; }
+
+  /* Choix segmentés */
+  .ed-segment { display: flex; gap: 4px; border-radius: 14px; background: #F3EFE7; padding: 4px; }
+  .ed-segment label { flex: 1; }
+  .ed-segment input { position: absolute; opacity: 0; pointer-events: none; }
+  .ed-segment span { display: block; border-radius: 10px; padding: 7px 8px; text-align: center; font-size: 13px; color: #5D6B6D; cursor: pointer; transition: background-color .2s, color .2s; }
+  .ed-segment input:checked + span { background: #fff; color: #17262A; font-weight: 500; box-shadow: 0 1px 3px rgba(23,38,42,.12); }
+  .ed-segment input:focus-visible + span { outline: 2px solid var(--a); }
+
+  /* Interrupteur */
+  .ed-bascule { position: relative; width: 40px; height: 24px; flex-shrink: 0; appearance: none; border-radius: 999px; background: #D9D4CA; cursor: pointer; transition: background-color .25s; }
+  .ed-bascule::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .3s cubic-bezier(.22,.61,.36,1); }
+  .ed-bascule:checked { background: var(--a); }
+  .ed-bascule:checked::after { transform: translateX(16px); }
+  .ed-bascule:disabled { opacity: .4; cursor: not-allowed; }
+  input[type=range].ed-glissiere { width: 100%; accent-color: var(--a); }
+
+  /* Aperçu */
+  .ed-scene { background: radial-gradient(circle at 50% 0, #EFEBE3, #E3DED4); }
+  #ed-cadre { transform-origin: top left; transition: opacity .25s ease; }
+  #ed-cadre.charge { opacity: .55; }
+  #ed-iframe { display: block; border: 0; background: #fff; box-shadow: 0 18px 50px -20px rgba(23,38,42,.45); border-radius: 2px; }
+  .ed-etat[data-etat="attente"] .point { background: #C9A15A; }
+  .ed-etat[data-etat="ok"] .point { background: #2F7A55; }
+  .ed-etat[data-etat="erreur"] { color: #C2553F; }
+  .ed-etat[data-etat="erreur"] .point { background: #C2553F; }
+  .ed-etat[data-etat="attente"] .point { animation: ed-pulse 1s ease-in-out infinite; }
+  @keyframes ed-pulse { 50% { opacity: .3; } }
+
+  /* Téléphone : un seul volet à la fois */
+  @media (max-width: 1023px) {
+    #editeur[data-vue="apercu"] .ed-volet-reglages { display: none; }
+    #editeur[data-vue="modifier"] .ed-volet-apercu { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ed-modele, .ed-pastille, .ed-bascule::after, #ed-cadre { transition: none; }
+    .ed-etat .point { animation: none !important; }
+  }
+  /* ===== Atelier (editeur-pro.js) ===== */
+  .ed-outil-rond { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 999px; color: #4A5658; }
+  .ed-outil-rond:hover:not(:disabled) { background: #F2ECE2; color: #17262A; }
+  .ed-outil-rond:disabled { opacity: .35; cursor: default; }
+  .ed-pastille-note { display: inline-grid; place-items: center; min-width: 24px; height: 20px; margin-left: 6px; border-radius: 999px; padding: 0 6px; font-size: 11.5px; font-weight: 700; color: #fff; background: #A3ADAE; }
+  .ed-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (min-width: 640px) and (max-width: 1023px) { .ed-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ed-theme { display: flex; flex-direction: column; gap: 4px; border-radius: 14px; border: 2px solid transparent; background: #F6F2EA; padding: 9px 10px; text-align: left; transition: border-color .2s, background-color .2s; }
+  .ed-theme:hover { background: #F0EBE1; }
+  .ed-theme[aria-pressed="true"] { border-color: var(--a); background: #fff; }
+  .ed-theme-nuancier { display: flex; gap: 4px; }
+  .ed-theme-nuancier i { width: 22px; height: 22px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+  .ed-theme-nom { font-size: 14.5px; font-weight: 600; line-height: 1.2; }
+  .ed-theme-humeur { font-size: 11.5px; line-height: 1.35; color: #6B7476; }
+  .ed-bandeau-page { margin-bottom: 10px; border-radius: 14px; padding: 8px 12px; font-size: 13px; line-height: 1.45; background: rgba(255,253,249,.85); color: #17262A; }
+  .ed-bandeau-page[data-niveau="ok"] { color: #2F7A55; }
+  .ed-bandeau-page[data-niveau="alerte"] { background: #FBF1E1; color: #7A5A2E; }
+  .ed-pro-lien { border: 0; background: none; padding: 0; font: inherit; font-weight: 600; color: var(--a); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .ed-pro-lien:disabled { opacity: .6; }
+  .ed-bouton-vue { border-radius: 999px; padding: 4px 10px; font-size: 12.5px; color: #4A5658; }
+  .ed-bouton-vue[aria-pressed="true"] { background: var(--a); color: #fff; }
+  #ed-scene-zone.ed-vue-telephone { max-width: 390px; margin: 0 auto; border-radius: 30px; border: 10px solid #17262A; background: #fff; }
+  .ed-note { position: relative; width: 60px; height: 60px; flex-shrink: 0; }
+  .ed-note svg { width: 60px; height: 60px; transform: rotate(-90deg); }
+  .ed-note b { position: absolute; inset: 0; display: grid; place-items: center; font-family: "Bricolage Grotesque", sans-serif; font-size: 19px; }
+  .ed-liste-pro li, #ed-checklist li, #ed-coherence li { display: flex; gap: 9px; padding: 7px 0; border-top: 1px solid #EFE9DF; font-size: 13.5px; line-height: 1.45; }
+  .ed-liste-pro li:first-child, #ed-checklist li:first-child, #ed-coherence li:first-child { border-top: 0; }
+  #ed-checklist .ic { display: grid; place-items: center; width: 20px; height: 20px; flex-shrink: 0; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  #ed-checklist li.ok .ic { background: #E5F1EA; color: #2F7A55; }
+  #ed-checklist li.ko .ic { background: #FBF1E1; color: #9C6B1E; }
+  #ed-checklist small, .ed-phr-exp small { display: block; margin-top: 2px; font-size: 12.5px; color: #6B7476; }
+  #ed-checklist a { color: var(--a); text-decoration: underline; }
+  #ed-coherence li::before, .ed-liste-pro li::before { content: "•"; color: #C08A2B; font-weight: 700; }
+  #ed-coherence li.ok::before, .ed-liste-pro li.ok::before { content: "✓"; color: #2F7A55; }
+  .ed-liste-pro li.ko::before { content: "!"; color: #C2553F; }
+  .ed-phr-exp { margin-top: 12px; }
+  .ed-phr-titre { display: flex; justify-content: space-between; gap: 8px; font-size: 13.5px; font-weight: 600; }
+  .ed-phr-exp ul li { display: grid; grid-template-columns: 38px 1fr; gap: 9px; padding: 6px 0; font-size: 13px; line-height: 1.45; }
+  .ed-phr-exp .jauge { display: block; height: 6px; margin-top: 6px; border-radius: 999px; background: #EFE9DF; overflow: hidden; }
+  .ed-phr-exp .jauge i { display: block; height: 100%; border-radius: inherit; }
+  .ed-phr-exp li.fort .jauge i { background: #2F7A55; } .ed-phr-exp li.moyen .jauge i { background: #C08A2B; } .ed-phr-exp li.faible .jauge i { background: #C2553F; }
+  .ed-mot { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; border: 1px solid transparent; }
+  .ed-mot.ok { background: #E5F1EA; color: #2F7A55; }
+  .ed-mot.ko { border-color: #E7E3DC; background: #fff; color: #4A5658; cursor: pointer; }
+  .ed-mot.ko:hover { border-color: var(--a); color: var(--a); }
+  .ed-robot-texte { max-height: 260px; overflow: auto; margin-top: 8px; border-radius: 12px; background: #F6F2EA; padding: 10px; font: 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; }
+  .ed-dialogue { width: min(560px, calc(100vw - 24px)); border: 0; border-radius: 26px; padding: 0; background: #FFFDF9; color: #17262A; box-shadow: 0 40px 90px -30px rgba(0,0,0,.5); }
+  .ed-dialogue::backdrop { background: rgba(18,32,36,.45); }
+  #ed-photo-toile { width: 260px; height: 260px; touch-action: none; cursor: grab; box-shadow: 0 10px 30px -14px rgba(23,38,42,.45); }
+  .ed-forme[aria-pressed="true"] { background: var(--a); color: #fff; }
+</style>
+{% endblock %}
+
+{% block main %}
+<div id="editeur" data-vue="modifier"
+     data-enregistrer="{% url 'cv-enregistrer' cv.pk %}"
+     data-apercu="{% url 'cv-apercu' cv.pk %}"
+     data-pdf="{% url 'cv-pdf' cv.pk %}"
+     data-format="{{ cv.taille_page }}"
+     data-image="{% url 'cv-image' cv.pk %}" data-robot="{% url 'cv-robot' cv.pk %}"
+     data-photo="{% url 'profil-photo' %}" data-assistant="{% url 'cv-assistant' cv.pk %}">
+  {% csrf_token %}
+
+  <!-- ================= Barre d'outils ================= -->
+  <div class="mb-4 flex flex-wrap items-center gap-3 rounded-[22px] bg-papier p-2.5 pl-3 shadow-carte">
+    <a href="{% url 'espace-utilisateur' %}" class="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-creme" aria-label="Retour au tableau de bord">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg>
+    </a>
+    <div class="min-w-0 flex-1">
+      <label for="ed-titre-interne" class="sr-only">Nom de ce CV</label>
+      <input id="ed-titre-interne" data-reglage="titre_interne" value="{{ cv.titre_interne }}" maxlength="150" class="ed-libelle-input w-full font-titre !text-[18px] !font-semibold">
+      <p id="ed-etat" class="ed-etat flex items-center gap-1.5 pl-2 text-[12.5px] text-gris" data-etat="ok" aria-live="polite"><span class="point h-1.5 w-1.5 rounded-full"></span><span id="ed-etat-texte">Enregistré à {{ cv.date_modification|time:"H:i" }}</span></p>
+    </div>
+    <div class="flex items-center" role="group" aria-label="Historique">
+      <button type="button" id="ed-annuler" class="ed-outil-rond" title="Annuler (Ctrl + Z)" aria-label="Annuler" disabled><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+      <button type="button" id="ed-retablir" class="ed-outil-rond" title="Rétablir (Ctrl + Maj + Z)" aria-label="Rétablir" disabled><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    </div>
+    <label class="flex items-center gap-2 text-[13px] text-gris">
+      <span class="hidden sm:inline">Langue</span>
+      <select data-reglage="langue" class="ed-champ !mt-0 !w-auto !py-2 !text-[13.5px]">
+        {% for valeur, libelle in langues_cv %}<option value="{{ valeur }}" {% if cv.langue == valeur %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="button" data-ouvre-galerie class="inline-flex items-center gap-2 rounded-full border border-gris-trait px-4 py-2 text-[14px] font-medium hover:bg-creme">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="11" height="15" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></svg>
+      <span class="hidden md:inline">Changer de modèle</span><span class="md:hidden">Modèles</span>
+    </button>
+    <a href="{% url 'cv-apercu' cv.pk %}" target="_blank" rel="noopener" class="hidden items-center gap-2 rounded-full border border-gris-trait px-4 py-2 text-[14px] font-medium hover:bg-creme sm:inline-flex">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>Plein écran
+    </a>
+    <a href="{% url 'cv-importer' %}?cv={{ cv.pk }}" class="hidden items-center gap-2 rounded-full border border-gris-trait px-4 py-2 text-[14px] font-medium hover:bg-creme sm:inline-flex" title="Note, fautes et formulations faibles, corrigées une à une">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Faire relire
+    </a>
+    <button type="button" id="ed-image" class="hidden items-center gap-2 rounded-full border border-gris-trait px-4 py-2 text-[14px] font-medium hover:bg-creme sm:inline-flex" title="La première page en image, à envoyer sur WhatsApp">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-9 9"/></svg>Image
+    </button>
+    <a href="{% url 'cv-word' cv.pk %}" class="inline-flex items-center gap-2 rounded-full border border-gris-trait px-4 py-2 text-[14px] font-medium hover:bg-creme" title="Le CV en Word, pour les recruteurs qui le demandent">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 1.5 6L12 10l2.5 5L16 9"/></svg>Word
+    </a>
+    <a href="{% url 'cv-pdf' cv.pk %}?leger=1" class="inline-flex items-center gap-2 rounded-full border border-gris-trait px-4 py-2 text-[14px] font-medium hover:bg-creme" title="Photos allégées : idéal pour envoyer en 3G ou par WhatsApp">PDF léger</a>
+    <button type="button" data-partage-whatsapp data-fichier="{% url 'cv-pdf' cv.pk %}?leger=1" data-nom="CV-{{ request.user.get_full_name|default:request.user.username|slugify }}.pdf" data-texte="Bonjour, voici mon CV." class="inline-flex items-center gap-2 rounded-full border border-gris-trait px-4 py-2 text-[14px] font-medium hover:bg-creme" title="Envoyer le CV en PDF par WhatsApp"><svg class="h-4 w-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4 5.2 5.2 0 0 0 3.1.6 2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .2-1.2c-.1-.1-.3-.2-.5-.3Z"/></svg>WhatsApp</button>
+    <button type="button" id="ed-pdf" class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[14px] font-medium text-white" style="background:var(--a)">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Télécharger en PDF
+    </button>
+  </div>
+
+  <!-- Téléphone : basculer entre réglages et aperçu -->
+  <div class="ed-segment ed-vue-mobile mb-4 lg:hidden" role="group" aria-label="Affichage">
+    <label><input type="radio" name="ed-vue" value="modifier" checked><span>Modifier</span></label>
+    <label><input type="radio" name="ed-vue" value="apercu"><span>Aperçu</span></label>
+  </div>
+
+  <div class="grid gap-5 lg:grid-cols-[420px,minmax(0,1fr)]">
+    <!-- ================= Réglages ================= -->
+    <div class="ed-volet-reglages min-w-0 space-y-4">
+      <div class="flex gap-1 rounded-full bg-papier p-1 shadow-carte" role="tablist" aria-label="Réglages du CV">
+        <button type="button" role="tab" id="onglet-contenu" class="ed-onglet" aria-selected="true" aria-controls="panneau-contenu">Contenu</button>
+        <button type="button" role="tab" id="onglet-style" class="ed-onglet" aria-selected="false" aria-controls="panneau-style">Style</button>
+        <button type="button" role="tab" id="onglet-qualite" class="ed-onglet" aria-selected="false" aria-controls="panneau-qualite">Qualité<span class="ed-pastille-note" aria-label="note">…</span></button>
+      </div>
+
+      <!-- ===== Contenu ===== -->
+      <div id="panneau-contenu" role="tabpanel" aria-labelledby="onglet-contenu" class="ed-panneau space-y-4">
+        {% include "cv/_contenu_ia.html" %}
+        <section class="ed-carte">
+          <h2 class="ed-titre">En-tête</h2>
+          <p class="ed-aide mt-0.5">Ces textes ne changent que ce CV. Laissez vide pour reprendre ceux de <a href="{% url 'profil' %}" class="underline underline-offset-2">votre profil</a>.</p>
+          <label class="mt-3 block"><span class="ed-etiquette">Titre affiché</span>
+            <input data-reglage="titre_affiche" value="{{ cv.titre_affiche }}" maxlength="150" placeholder="{{ profil.titre|default:'Ex. : Chargée de suivi-évaluation' }}" class="ed-champ"></label>
+          <label class="mt-3 block"><span class="ed-etiquette">Résumé</span>
+            <textarea data-reglage="resume_affiche" rows="4" placeholder="{{ profil.resume|default:'Trois ou quatre lignes : votre métier, vos années d’expérience et un résultat chiffré.'|truncatechars:220 }}" class="ed-champ">{{ cv.resume_affiche }}</textarea></label>
+          <p class="ed-aide mt-1.5 text-right"><span id="ed-compte-resume">0</span> caractères · idéal entre 150 et 600</p>
+        </section>
+
+        <section class="ed-carte">
+          <div class="flex items-center justify-between"><h2 class="ed-titre">Sections</h2><span class="ed-aide">Glissez pour réordonner</span></div>
+          <ol id="ed-sections" class="mt-2 space-y-0.5">
+            {% for s in sections %}
+            <li class="ed-ligne {% if not s.visible %}ed-masquee{% endif %}" data-id="{{ s.pk }}" data-visible="{{ s.visible|yesno:'1,0' }}">
+              <span class="ed-poignee" draggable="true" aria-hidden="true"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>
+              <span class="ed-libelle min-w-0 flex-1"><input class="ed-libelle-input" data-champ="titre" value="{{ s.titre_personnalise }}" placeholder="{{ s.get_type_display }}" aria-label="Titre de la section {{ s.get_type_display }}"></span>
+              <button type="button" class="ed-monter rounded-lg p-1 text-gris hover:bg-creme" aria-label="Monter {{ s.get_type_display }}"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+              <button type="button" class="ed-oeil" aria-pressed="{{ s.visible|yesno:'true,false' }}" aria-label="Afficher ou masquer {{ s.get_type_display }}">
+                <svg class="ouvert h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg class="ferme h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A9.8 9.8 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.9 8.3 2 12 2 12s3.6 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+              </button>
+            </li>
+            {% endfor %}
+          </ol>
+        </section>
+
+        <section class="ed-carte">
+          <div class="flex items-center justify-between gap-3">
+            <h2 class="ed-titre">Expériences <span class="font-sans text-[13px] font-normal text-gris">(<span id="ed-nb-exp"></span>)</span></h2>
+            <a href="{% url 'profil' %}#parcours" class="text-[13px] font-medium" style="color:var(--a)">+ Ajouter</a>
+          </div>
+          <p class="ed-aide mt-0.5">Cochez celles qui servent cette candidature, dans l'ordre qui la sert le mieux.</p>
+          <ol id="ed-experiences" class="mt-2 space-y-0.5">
+            {% for e in experiences %}
+            <li class="ed-exp" data-id="{{ e.pk }}">
+              <div class="ed-ligne">
+                <span class="ed-poignee" draggable="true" aria-hidden="true"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>
+                <input type="checkbox" class="ed-case" {% if e.dans_cv %}checked{% endif %} aria-label="Inclure {{ e.poste }}">
+                <span class="ed-exp-texte min-w-0 flex-1 leading-tight"><span class="block truncate text-[14px] font-medium">{{ e.poste }}</span><span class="block truncate text-[12.5px] text-gris">{{ e.entreprise }} · {{ e.date_debut|date:"Y" }}{% if e.en_cours %} – auj.{% elif e.date_fin %} – {{ e.date_fin|date:"Y" }}{% endif %}</span></span>
+                <button type="button" class="ed-ouvrir shrink-0 rounded-full px-2.5 py-1 text-[12px] font-medium hover:bg-creme {% if e.poste_cv or e.missions_cv %}text-ok{% else %}text-gris{% endif %}" aria-expanded="false">{% if e.poste_cv or e.missions_cv %}Adaptée{% else %}Adapter{% endif %}</button>
+              </div>
+              <div class="ed-adapter mb-2 ml-9 mr-1 rounded-2xl bg-creme p-3" hidden>
+                <label class="block"><span class="ed-etiquette">Intitulé pour ce CV</span>
+                  <input data-champ="poste" value="{{ e.poste_cv }}" maxlength="150" placeholder="{{ e.poste }}" class="ed-champ"></label>
+                <label class="mt-2 block"><span class="ed-etiquette">Missions pour ce CV</span>
+                  <textarea data-champ="missions" rows="4" placeholder="{{ e.missions|default:'Décrivez ce que vous avez fait et obtenu.'|truncatechars:200 }}" class="ed-champ">{{ e.missions_cv }}</textarea></label>
+                <p class="ed-aide mt-1.5">Vide = texte d'origine. Votre profil n'est pas modifié.</p>
+              </div>
+            </li>
+            {% empty %}
+            <li class="rounded-2xl border-2 border-dashed border-gris-trait p-4 text-[14px] text-gris">Aucune expérience pour l'instant. <a href="{% url 'profil' %}#parcours" class="font-medium underline underline-offset-2" style="color:var(--a)">Ajoutez-la dans votre profil</a>, elle apparaîtra ici.</li>
+            {% endfor %}
+          </ol>
+        </section>
+
+        <section class="ed-carte">
+          <h2 class="ed-titre">Formations</h2>
+          <div class="mt-2.5 flex flex-wrap gap-1.5" data-liste="formations">
+            {% for f in formations %}<label class="ed-puce"><input type="checkbox" value="{{ f.pk }}" {% if f.dans_cv %}checked{% endif %}>{{ f.diplome }}</label>{% empty %}<p class="ed-aide">Aucune formation dans votre profil.</p>{% endfor %}
+          </div>
+        </section>
+        <section class="ed-carte">
+          <h2 class="ed-titre">Compétences</h2>
+          <div class="mt-2.5 flex flex-wrap gap-1.5" data-liste="competences">
+            {% for c in competences %}<label class="ed-puce"><input type="checkbox" value="{{ c.pk }}" {% if c.dans_cv %}checked{% endif %}>{{ c.nom }}</label>{% empty %}<p class="ed-aide">Aucune compétence dans votre profil.</p>{% endfor %}
+          </div>
+        </section>
+        <section class="ed-carte">
+          <h2 class="ed-titre">Certifications</h2>
+          <div class="mt-2.5 flex flex-wrap gap-1.5" data-liste="certifications">
+            {% for c in certifications %}<label class="ed-puce"><input type="checkbox" value="{{ c.pk }}" {% if c.dans_cv %}checked{% endif %}>{{ c.intitule }}</label>{% empty %}<p class="ed-aide">Aucune certification dans votre profil.</p>{% endfor %}
+          </div>
+        </section>
+      </div>
+
+      <!-- ===== Style ===== -->
+      <div id="panneau-style" role="tabpanel" aria-labelledby="onglet-style" class="ed-panneau space-y-4" hidden>
+        <section class="ed-carte">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="ed-titre">Modèle</h2>
+            <button type="button" data-ouvre-galerie class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium hover:bg-creme" style="color:var(--a)">
+              <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="9" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="9" rx="1.5"/><rect x="3" y="15" width="7.5" height="6" rx="1.5"/><rect x="13.5" y="15" width="7.5" height="6" rx="1.5"/></svg>
+              Voir les {{ modeles|length }} modèles
+            </button>
+          </div>
+          <div id="ed-modeles" class="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-2">
+            {% for m in modeles %}
+            <button type="button" class="ed-modele" data-modele="{{ m.pk }}" data-photo="{{ m.photo_possible|yesno:'1,0' }}" data-couleur="{{ m.couleur_defaut }}" aria-pressed="{% if m.pk == cv.modele_id %}true{% else %}false{% endif %}">
+              <div class="ed-mini" style="--m1:{{ m.couleur_defaut|default:'#123F47' }};--m2:{{ m.couleur_secondaire_defaut|default:'#B45309' }}" data-vignette="{% url 'modele-vignette' m.pk %}">
+                {% if m.apercu %}<img src="{{ m.apercu.url }}" alt="" class="h-full w-full object-cover object-top">
+                {% else %}<span class="block h-full p-2">{% include "cv/modeles/_miniature.html" with mini=m.mini %}</span>{% endif %}
+                {% if m.ats %}<span class="mm-ats {% if m.ats.bloquant %}faible{% elif m.ats.score >= 85 %}bon{% else %}moyen{% endif %}" title="Lecture par les logiciels de tri des recruteurs">ATS {{ m.ats.score }}</span>{% endif %}
+              </div>
+              <span class="mt-2 flex items-center justify-between gap-1 px-0.5 text-[13px] font-medium">{{ m.nom }}{% if m.est_premium %}<span class="rounded-full px-1.5 py-px text-[10px] font-semibold" style="background:var(--hl);color:var(--ink)">Premium</span>{% endif %}</span>
+              <span class="block px-0.5 text-[11.5px] text-gris">{% if m.description %}{{ m.description|truncatechars:48 }}{% else %}{{ m.get_disposition_display }}{% endif %}</span>
+            </button>
+            {% empty %}
+            <p class="ed-aide col-span-2">Aucun modèle actif. Ajoutez-en un dans l'administration (ModeleCV).</p>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="ed-carte">
+          <h2 class="ed-titre">Thèmes</h2>
+          <p class="ed-aide mt-0.5">Couleurs et polices déjà accordées entre elles, sur n'importe quel modèle.</p>
+          <div id="ed-themes" class="ed-themes mt-3"></div>
+        </section>
+
+        <section class="ed-carte">
+          <h2 class="ed-titre">Couleurs</h2>
+          <div class="mt-3" data-couleurs="couleur_principale">
+            <p class="ed-etiquette">Couleur principale</p>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              {% for c in couleurs %}<button type="button" class="ed-pastille" style="background:{{ c }}" data-valeur="{{ c }}" aria-pressed="{% if cv.couleur_principale|lower == c|lower %}true{% else %}false{% endif %}" aria-label="Couleur {{ c }}"></button>{% endfor %}
+              <label class="ed-couleur-libre" title="Une autre couleur"><input type="color" value="{{ cv.couleur_principale|default:cv.couleur_finale|default:'#123F47' }}" aria-label="Choisir une autre couleur principale"></label>
+              <button type="button" class="ed-defaut ml-1 rounded-full px-2.5 py-1 text-[12.5px] text-gris hover:bg-creme" data-valeur="">Celle du modèle</button>
+            </div>
+          </div>
+          <div class="mt-4" data-couleurs="couleur_secondaire">
+            <p class="ed-etiquette">Couleur d'accent</p>
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+              <button type="button" class="ed-pastille" style="background:#F0D9B5" data-valeur="#F0D9B5" aria-label="Sable"></button>
+              <button type="button" class="ed-pastille" style="background:#FFD0B8" data-valeur="#FFD0B8" aria-label="Pêche"></button>
+              <button type="button" class="ed-pastille" style="background:#EDE3AE" data-valeur="#EDE3AE" aria-label="Paille"></button>
+              <button type="button" class="ed-pastille" style="background:#E2BF74" data-valeur="#E2BF74" aria-label="Or"></button>
+              <button type="button" class="ed-pastille" style="background:#B9D3F2" data-valeur="#B9D3F2" aria-label="Ciel"></button>
+              <button type="button" class="ed-pastille" style="background:#CFE3D5" data-valeur="#CFE3D5" aria-label="Menthe"></button>
+              <label class="ed-couleur-libre" title="Une autre couleur"><input type="color" value="{{ cv.couleur_secondaire|default:cv.couleur_secondaire_finale|default:'#F0D9B5' }}" aria-label="Choisir une autre couleur d'accent"></label>
+              <button type="button" class="ed-defaut ml-1 rounded-full px-2.5 py-1 text-[12.5px] text-gris hover:bg-creme" data-valeur="">Celle du modèle</button>
+            </div>
+          </div>
+          <input type="hidden" data-reglage="couleur_principale" value="{{ cv.couleur_principale }}">
+          <input type="hidden" data-reglage="couleur_secondaire" value="{{ cv.couleur_secondaire }}">
+        </section>
+
+        <section class="ed-carte">
+          <h2 class="ed-titre">Texte</h2>
+          <div class="mt-3 grid grid-cols-2 gap-3">
+            <label class="block"><span class="ed-etiquette">Police des titres</span>
+              <select data-reglage="police_titres" class="ed-champ"><option value="">Celle du modèle</option>{% for p in polices %}<option value="{{ p }}" {% if cv.police_titres == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+            <label class="block"><span class="ed-etiquette">Police du texte</span>
+              <select data-reglage="police_texte" class="ed-champ"><option value="">Celle du modèle</option>{% for p in polices %}<option value="{{ p }}" {% if cv.police_texte == p %}selected{% endif %}>{{ p }}</option>{% endfor %}</select></label>
+          </div>
+          <label class="mt-4 block">
+            <span class="flex items-center justify-between"><span class="ed-etiquette">Taille du texte</span><span id="ed-taille-valeur" class="text-[13px] tabular-nums text-gris">{{ cv.taille_texte }} pt</span></span>
+            <input type="range" data-reglage="taille_texte" min="8" max="14" step="0.5" value="{{ cv.taille_texte|stringformat:'s' }}" class="ed-glissiere mt-2">
+          </label>
+          <p class="ed-etiquette mt-4">Densité</p>
+          <div class="ed-segment mt-2">{% for v, l in densites %}<label><input type="radio" name="densite" data-reglage="densite" value="{{ v }}" {% if cv.densite == v %}checked{% endif %}><span>{{ l|cut:" (tenir sur 1 page)" }}</span></label>{% endfor %}</div>
+          <div class="mt-4 rounded-2xl bg-creme p-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="ed-etiquette">Tenir sur une page</span>
+              <button type="button" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-white" style="background:var(--a)" data-ajuster="1">Ajuster à une page</button>
+            </div>
+            <p class="ed-aide mt-1">Resserre les espaces puis le texte, jamais sous 9 pt. <button type="button" class="ed-pro-lien" data-ajuster="2">Ou ajuster à deux pages</button></p>
+            <p id="ed-ajuster-resultat" class="ed-aide mt-1.5" hidden></p>
+            <label class="mt-2 flex items-center justify-between gap-3 text-[13.5px]">Montrer les sauts de page dans l'aperçu<input type="checkbox" id="ed-sauts" class="ed-bascule ed-pro-ignorer"></label>
+          </div>
+          <p class="ed-etiquette mt-4">Format de page</p>
+          <div class="ed-segment mt-2">{% for v, l in formats %}<label><input type="radio" name="taille_page" data-reglage="taille_page" value="{{ v }}" {% if cv.taille_page == v %}checked{% endif %}><span>{{ l }}</span></label>{% endfor %}</div>
+        </section>
+
+        <section class="ed-carte">
+          <h2 class="ed-titre">Affichage</h2>
+          <div class="mt-2 divide-y divide-gris-trait">
+            <label class="flex items-center justify-between gap-3 py-2.5"><span class="text-[14px]">Photo<span id="ed-photo-aide" class="ed-aide block {% if cv.modele.photo_possible %}hidden{% endif %}">Ce modèle ne prévoit pas de photo.</span></span><input type="checkbox" class="ed-bascule" data-reglage="afficher_photo" {% if cv.afficher_photo %}checked{% endif %} {% if not cv.modele.photo_possible %}disabled{% endif %}></label>
+            <div class="flex items-center justify-between gap-3 py-2.5"><span class="text-[14px]">Retoucher ma photo<span class="ed-aide block">Recadrage, lumière, forme ronde ou carrée</span></span><button type="button" id="ed-photo-ouvrir" class="rounded-full border border-gris-trait px-3 py-1.5 text-[13px] font-medium hover:bg-creme">Ouvrir</button></div>
+            <label class="flex items-center justify-between gap-3 py-2.5"><span class="text-[14px]">Coordonnées</span><input type="checkbox" class="ed-bascule" data-reglage="afficher_coordonnees" {% if cv.afficher_coordonnees %}checked{% endif %}></label>
+            <label class="flex items-center justify-between gap-3 py-2.5"><span class="text-[14px]">Niveaux de compétence</span><input type="checkbox" class="ed-bascule" data-reglage="afficher_niveaux" {% if cv.afficher_niveaux %}checked{% endif %}></label>
+            <label class="flex items-center justify-between gap-3 py-2.5"><span class="text-[14px]">Logos des entreprises</span><input type="checkbox" class="ed-bascule" data-reglage="afficher_logos" {% if cv.afficher_logos %}checked{% endif %}></label>
+          </div>
+        </section>
+        <input type="hidden" data-reglage="modele" value="{{ cv.modele_id }}">
+      </div>
+
+      <!-- ===== Qualité (editeur-pro.js) ===== -->
+      <div id="panneau-qualite" role="tabpanel" aria-labelledby="onglet-qualite" class="ed-panneau space-y-4" hidden>
+        <div id="ed-qualite" class="space-y-4">
+          <section class="ed-carte flex items-center gap-4">
+            <div class="ed-note"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="24" fill="none" stroke="#EFE9DF" stroke-width="7"/><circle id="ed-note-arc" cx="30" cy="30" r="24" fill="none" stroke="#A3ADAE" stroke-width="7" stroke-linecap="round" stroke-dasharray="0 999"/></svg><b id="ed-note-valeur">…</b></div>
+            <div><h2 class="ed-titre">Note de ce CV</h2><p id="ed-note-texte" class="ed-aide mt-0.5">Analyse en cours…</p></div>
+          </section>
+          <section class="ed-carte">
+            <h2 class="ed-titre">Avant d'envoyer</h2>
+            <ul id="ed-checklist" class="mt-2"></ul>
+          </section>
+          <section class="ed-carte">
+            <h2 class="ed-titre">Force de vos phrases</h2>
+            <p id="ed-phrases-resume" class="ed-aide mt-0.5"></p>
+            <p class="ed-aide mt-1">Une bonne puce : un verbe d'action, un résultat chiffré, 6 à 28 mots.</p>
+            <div id="ed-phrases"></div>
+          </section>
+          <section class="ed-carte">
+            <h2 class="ed-titre">Cohérence</h2>
+            <ul id="ed-coherence" class="mt-2"></ul>
+          </section>
+          <section class="ed-carte">
+            <h2 class="ed-titre">Mots-clés d'une offre</h2>
+            <label class="mt-2 block"><span class="sr-only">Offre</span><select id="ed-offre" class="ed-champ ed-pro-ignorer"><option value="">Choisir une offre analysée…</option></select></label>
+            <p id="ed-mots-vide" class="ed-aide mt-2" hidden>Analysez d'abord une offre dans <a href="{% url 'candidature-nouvelle' %}" class="underline">Adapter à une offre</a> : ses mots-clés apparaîtront ici.</p>
+            <div id="ed-mots" class="mt-2"></div>
+          </section>
+          <section class="ed-carte">
+            <div class="flex items-center justify-between gap-2"><h2 class="ed-titre">Ce que lit le robot</h2><button type="button" id="ed-robot-lancer" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium text-white ed-pro-ignorer" style="background:var(--a)">Lire mon PDF</button></div>
+            <p class="ed-aide mt-1">Le texte exact qu'un logiciel de tri extrait de votre PDF, dans son ordre, avec ce qu'il risque de rater.</p>
+            <div id="ed-robot" class="mt-3" hidden></div>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= Aperçu ================= -->
+    <div class="ed-volet-apercu min-w-0 lg:sticky lg:top-[88px] lg:self-start">
+      <div class="ed-scene relative overflow-hidden rounded-[26px] p-4 sm:p-6">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <p class="text-[13px] font-medium" style="color:var(--ink)">Aperçu <span id="ed-pages" class="font-normal text-gris"></span></p>
+          <div class="ml-auto flex items-center gap-1 rounded-full bg-papier/80 p-1" role="group" aria-label="Vues de l'aperçu">
+            <button type="button" class="ed-bouton-vue" data-vue-apercu="tel" aria-pressed="false" title="Comme sur le téléphone d'un recruteur">Téléphone</button>
+            <button type="button" class="ed-bouton-vue" data-vue-apercu="gris" aria-pressed="false" title="Comme imprimé en noir et blanc">Noir et blanc</button>
+          </div>
+          <div class="flex items-center gap-1 rounded-full bg-papier/80 p-1 text-[13px]">
+            <button type="button" id="ed-zoom-moins" class="grid h-7 w-7 place-items-center rounded-full hover:bg-white" aria-label="Réduire l'aperçu">−</button>
+            <button type="button" id="ed-zoom-ajuster" class="min-w-[52px] rounded-full px-2 py-1 tabular-nums hover:bg-white" aria-label="Ajuster à la largeur"><span id="ed-zoom-valeur">100 %</span></button>
+            <button type="button" id="ed-zoom-plus" class="grid h-7 w-7 place-items-center rounded-full hover:bg-white" aria-label="Agrandir l'aperçu">+</button>
+          </div>
+        </div>
+        <p id="ed-mise-en-page" class="ed-bandeau-page" aria-live="polite"></p>
+        <div id="ed-scene-zone" class="overflow-auto" style="max-height: calc(100vh - 200px)">
+          <div id="ed-enveloppe" class="mx-auto">
+            <div id="ed-cadre"><iframe id="ed-iframe" title="Aperçu du CV" src="{% url 'cv-apercu' cv.pk %}" scrolling="no"></iframe></div>
+          </div>
+        </div>
+      </div>
+      {% if autres_cvs %}
+      <div class="mt-3 flex flex-wrap items-center gap-2 text-[13px] text-gris">
+        <span>Vos autres CV :</span>
+        {% for a in autres_cvs %}<a href="{% url 'editeur-cv' a.pk %}" class="rounded-full border border-gris-trait bg-papier px-3 py-1 hover:bg-white">{{ a.titre_interne }}</a>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% include "cv/_galerie_modeles.html" %}
+
+<dialog id="ed-photo-dlg" class="ed-dialogue" aria-labelledby="ed-photo-titre">
+  <div class="p-5 sm:p-6">
+    <div class="flex items-center justify-between"><h2 id="ed-photo-titre" class="ed-titre !text-[19px]">Retoucher ma photo</h2><button type="button" class="ed-outil-rond" data-fermer-photo aria-label="Fermer"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="mt-4 grid items-start gap-5 sm:grid-cols-2">
+      <div class="text-center">
+        <canvas id="ed-photo-toile" width="600" height="600" aria-label="Aperçu de la photo : glissez pour cadrer, molette pour zoomer"></canvas>
+        <p class="ed-aide mt-2">Glissez pour cadrer le visage, molette ou curseur pour zoomer.</p>
+      </div>
+      <div class="space-y-3">
+        <label class="block rounded-2xl border-2 border-dashed border-gris-trait px-3 py-2.5 text-center text-[13.5px] cursor-pointer hover:bg-creme">Choisir une autre photo<input type="file" id="ed-photo-fichier" accept="image/*" class="sr-only"></label>
+        <label class="block"><span class="ed-etiquette">Zoom</span><input type="range" class="ed-glissiere" data-photo-reglage="zoom" min="1" max="4" step="0.01" value="1"></label>
+        <label class="block"><span class="ed-etiquette">Lumière</span><input type="range" class="ed-glissiere" data-photo-reglage="lum" min="60" max="150" value="100"></label>
+        <label class="block"><span class="ed-etiquette">Contraste</span><input type="range" class="ed-glissiere" data-photo-reglage="con" min="70" max="140" value="100"></label>
+        <label class="block"><span class="ed-etiquette">Couleurs</span><input type="range" class="ed-glissiere" data-photo-reglage="sat" min="0" max="140" value="100"></label>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="ed-photo-auto" class="rounded-full border border-gris-trait px-3 py-1.5 text-[13px] hover:bg-creme">Corriger la lumière</button>
+          <button type="button" class="ed-forme rounded-full border border-gris-trait px-3 py-1.5 text-[13px]" data-photo-forme="rond" aria-pressed="true">Ronde</button>
+          <button type="button" class="ed-forme rounded-full border border-gris-trait px-3 py-1.5 text-[13px]" data-photo-forme="carre" aria-pressed="false">Carrée</button>
+        </div>
+        <p class="ed-aide">Conseil : fond uni et clair, visage centré, tenue professionnelle. La forme finale dépend du modèle.</p>
+      </div>
+    </div>
+    <div class="mt-5 flex justify-end gap-2">
+      <button type="button" class="rounded-full border border-gris-trait px-4 py-2 text-[14px]" data-fermer-photo>Annuler</button>
+      <button type="button" id="ed-photo-enregistrer" class="rounded-full px-4 py-2 text-[14px] font-medium text-white" style="background:var(--a)">Utiliser cette photo</button>
+    </div>
+  </div>
+</dialog>
+{{ atelier_donnees|json_script:"ed-pro-donnees" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/vignettes.js' %}" defer></script>
+<script src="{% static 'js/galerie-modeles.js' %}" defer></script>
+<script src="{% static 'js/contenu-ia.js' %}" defer></script>
+<script src="{% static 'js/editeur-cv.js' %}?v={{ version_css }}" defer></script>
+<script src="{% static 'js/editeur-pro.js' %}?v={{ version_css }}" defer></script>
+{% endblock %}

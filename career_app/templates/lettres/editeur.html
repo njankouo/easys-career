@@ -1,0 +1,575 @@
+{% extends 'espace.html' %}
+{% load static %}
+{% block titre %}{{ lettre.objet|default:"Lettre de motivation" }}{% endblock %}
+{% block titre_page %}Lettre de motivation{% endblock %}
+
+{% block styles %}
+<style>
+  /* Ajout : galerie des mises en page */
+  .lm-grille { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+  .lm-choix { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 6px; width: 100%; padding: 6px; border-radius: 14px; box-shadow: inset 0 0 0 1.5px #E6DFD3; font-size: 12.5px; line-height: 1.3; }
+  .lm-choix:hover { box-shadow: inset 0 0 0 1.5px var(--a); }
+  .lm-choix[aria-pressed="true"] { box-shadow: inset 0 0 0 2.5px var(--a); }
+  .lm-choix:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+  .lm-vig { aspect-ratio: 210 / 297; border-radius: 8px; overflow: hidden; background: #F2ECE2; display: grid; place-items: center; color: #8A9496; font-size: 11px; text-align: center; }
+  .lm-vig img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .lm-choix b { font-weight: 600; }
+  .lm-choix small { color: #6B7476; }
+</style>
+<style>
+  .le-grille { display: grid; gap: 20px; }
+  @media (min-width: 1024px) { .le-grille { grid-template-columns: minmax(0, 1fr) minmax(0, 500px); align-items: start; } }
+  .le-carte { border-radius: 24px; background: #FFFDF9; padding: 20px; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 10px 30px -22px rgba(23,38,42,.25); }
+  .le-etiquette { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
+  .le-champ { width: 100%; border-radius: 14px; border: 1px solid #E2DCD1; background: #fff; padding: 10px 13px; font-size: 14.5px; line-height: 1.55; color: #17262A; }
+  .le-champ:focus { outline: none; border-color: var(--a); box-shadow: 0 0 0 4px rgba(18,63,71,.1); }
+  textarea.le-champ { resize: vertical; min-height: 92px; }
+  .le-para { position: relative; border-radius: 18px; background: #F6F2EA; padding: 12px; }
+  .le-para-tete { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .le-role { border: 0; background: transparent; font-size: 12.5px; font-weight: 600; color: var(--a); padding: 2px 0; }
+  .le-outil { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; color: #7A8587; }
+  .le-outil:hover { background: #EAE4D9; color: #17262A; }
+  .le-compte { font-size: 12px; color: #7A8587; }
+  .le-apercu { position: relative; border-radius: 22px; background: #E9E4DA; padding: 18px; }
+  .le-page { width: 100%; aspect-ratio: 210 / 297; background: #fff; box-shadow: 0 16px 40px -18px rgba(23,38,42,.45); }
+  .le-etat { font-size: 12.5px; color: #7A8587; }
+  .le-etat[data-etat="erreur"] { color: #C2553F; }
+  /* ---- Ajouts : outils de la lettre ---- */
+  .le-barre-outils { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 0 16px; }
+  .le-btn { display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; border: 1px solid #E2DCD1; background: #FFFDF9; padding: 7px 14px; font-size: 13.5px; color: #17262A; }
+  .le-btn:hover { background: #F6F2EA; }
+  .le-btn.fort { border-color: transparent; background: var(--as); color: var(--ink); font-weight: 500; }
+  .le-btn svg { width: 16px; height: 16px; }
+  .le-btn[hidden] { display: none; }
+  .le-ia { position: relative; }
+  .le-ia > button { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 4px 10px; font-size: 12.5px; font-weight: 500; color: var(--a); }
+  .le-ia > button:hover { background: #EAE4D9; }
+  .le-ia-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 230px; border-radius: 16px; background: #fff; padding: 6px; box-shadow: 0 18px 40px -16px rgba(23,38,42,.35); }
+  .le-ia-menu[hidden] { display: none; }
+  .le-ia-menu button { display: block; width: 100%; border-radius: 10px; padding: 8px 10px; text-align: left; font-size: 13.5px; }
+  .le-ia-menu button:hover, .le-ia-menu button:focus-visible { background: #F6F2EA; outline: none; }
+  .le-proposition { margin-top: 8px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--a) 25%, transparent); background: #fff; padding: 12px; font-size: 14px; line-height: 1.55; }
+  .le-proposition p.expl { margin-top: 6px; font-size: 12.5px; color: #6B7476; }
+  .le-proposition .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .le-proposition .actions button { border-radius: 999px; padding: 6px 13px; font-size: 13px; border: 1px solid #E2DCD1; }
+  .le-proposition .actions button.ok { border-color: transparent; background: var(--a); color: #fff; }
+  .le-attente-ia { display: inline-block; width: 14px; height: 14px; border-radius: 999px; border: 2px solid var(--as); border-top-color: var(--a); animation: tourne .8s linear infinite; vertical-align: -2px; }
+  .le-formules { display: block; width: auto; max-width: 100%; margin-top: 6px; border: 0; background: transparent; font-size: 12.5px; color: var(--a); padding: 0; cursor: pointer; }
+  .le-alerte { border-radius: 16px; padding: 12px 14px; font-size: 14px; background: #FBF1E1; color: #7A5A2E; }
+  .le-crochets { color: #B9763F; font-weight: 500; }
+  .le-dialogue { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); border: 0; border-radius: 26px; padding: 0; background: #FFFDF9; color: #17262A; box-shadow: 0 40px 90px -30px rgba(0,0,0,.5); }
+  .le-dialogue::backdrop { background: rgba(18,32,36,.45); backdrop-filter: blur(2px); }
+  .le-dialogue-tete { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 12px; padding: 18px 22px; background: #FFFDF9; border-bottom: 1px solid #EFE9DF; }
+  .le-dialogue-corps { padding: 18px 22px 22px; }
+  .le-fermer { margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; }
+  .le-fermer:hover { background: #F2ECE2; }
+  .le-note { position: relative; width: 84px; height: 84px; flex-shrink: 0; }
+  .le-note svg { width: 84px; height: 84px; transform: rotate(-90deg); }
+  .le-note b { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font-titre, inherit); font-size: 24px; }
+  .le-critere { display: grid; grid-template-columns: 170px 1fr 38px; align-items: center; gap: 10px; padding: 6px 0; font-size: 13.5px; }
+  .le-critere-barre { height: 7px; border-radius: 999px; background: #EFE9DF; overflow: hidden; }
+  .le-critere-barre i { display: block; height: 100%; border-radius: inherit; }
+  .le-critere small { grid-column: 1 / -1; margin-top: -2px; color: #6B7476; font-size: 12.5px; }
+  @media (max-width: 560px) { .le-critere { grid-template-columns: 1fr 38px; } .le-critere-barre { grid-column: 1 / -1; grid-row: 2; } }
+  .le-remarque { border-radius: 16px; background: #F6F2EA; padding: 12px 14px; margin-top: 8px; font-size: 13.5px; }
+  .le-remarque q { display: block; font-style: italic; color: #4A5658; quotes: "« " " »"; }
+  .le-remarque .sugg { margin-top: 6px; border-left: 3px solid var(--a); padding-left: 10px; }
+  .le-gravite { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 600; margin-right: 6px; }
+  .le-gravite.haute { background: #FBEAE5; color: #9E3D2B; } .le-gravite.moyenne { background: #FBF1E1; color: #8A6A3E; } .le-gravite.basse { background: #EEF1EF; color: #4A5658; }
+  .le-version { display: flex; gap: 12px; align-items: flex-start; border-top: 1px solid #EFE9DF; padding: 12px 0; }
+  .le-version:first-child { border-top: 0; }
+  .le-signature-apercu { display: grid; place-items: center; height: 70px; border-radius: 14px; border: 1px dashed #D6CFC2; background: #fff; }
+  .le-signature-apercu img { max-height: 60px; max-width: 90%; }
+  @media (prefers-reduced-motion: reduce) { .le-attente-ia { animation: none; } }
+</style>
+{% endblock %}
+
+{% block main %}
+<main class="mx-auto max-w-[1240px] px-4 pb-10 sm:px-6">
+  {% csrf_token %}
+  <div id="lettre-editeur" data-enregistrer="{% url 'lettre-enregistrer' lettre.pk %}" data-apercu="{% url 'lettre-apercu' lettre.pk %}"
+       data-ia="{% url 'lettre-ia' lettre.pk %}" data-relire="{% url 'lettre-relire' lettre.pk %}" data-email="{% url 'lettre-email' lettre.pk %}"
+       data-versions="{% url 'lettre-versions' lettre.pk %}" data-restaurer="{% url 'lettre-version-restaurer' lettre.pk 0 %}"
+       data-dupliquer="{% url 'lettre-dupliquer' lettre.pk %}" data-effacer="{% url 'lettre-supprimer' lettre.pk %}"
+       data-signature="{% url 'lettre-signature' lettre.pk %}" data-langue="{{ lettre.langue }}">
+    <div class="mb-4 flex flex-wrap items-center gap-3 rounded-[22px] bg-papier p-2.5 pl-4 shadow-carte">
+      <div class="min-w-0 flex-1">
+        <p class="truncate font-titre text-[18px] font-semibold">{{ lettre.poste_vise }}{% if lettre.entreprise %}, {{ lettre.entreprise }}{% endif %}</p>
+        <p class="le-etat" id="le-etat" data-etat="ok" aria-live="polite">Enregistrée</p>
+      </div>
+      {% if candidature and candidature.analyse %}<a href="{% url 'candidature' candidature.analyse.pk %}" class="rounded-full border border-gris-trait px-4 py-2 text-[14px] hover:bg-creme">Rapport de l'offre</a>{% endif %}
+      {% if lettre.cv %}<a href="{% url 'editeur-cv' lettre.cv.pk %}" class="rounded-full border border-gris-trait px-4 py-2 text-[14px] hover:bg-creme">CV assorti</a>{% endif %}
+      <a href="{% url 'lettre-pdf' lettre.pk %}" class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[14px] font-medium text-white" style="background:var(--a)">
+        <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>Télécharger en PDF
+      </a>
+    </div>
+
+    <div class="le-barre-outils" role="toolbar" aria-label="Outils de la lettre">
+      <button type="button" class="le-btn fort" id="le-relire"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Relire ma lettre</button>
+      <button type="button" class="le-btn" id="le-email-btn"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>E-mail d'envoi</button>
+      <button type="button" class="le-btn" data-partage-whatsapp data-fichier="{% url 'lettre-pdf' lettre.pk %}?leger=1" data-nom="Lettre-{{ lettre.entreprise|default:lettre.poste_vise|slugify|default:'motivation' }}.pdf" data-texte="Bonjour, voici ma lettre de motivation."><svg fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4 5.2 5.2 0 0 0 3.1.6 2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .2-1.2c-.1-.1-.3-.2-.5-.3Z"/></svg>WhatsApp</button>
+      <a href="{% url 'lettre-word' lettre.pk %}" class="le-btn"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 1.5 6L12 10l2.5 5L16 9"/></svg>Word</a>
+      <button type="button" class="le-btn" id="le-copier"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copier le texte</button>
+      <button type="button" class="le-btn" id="le-versions-btn"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>Versions</button>
+      <button type="button" class="le-btn" id="le-dupliquer-btn">Dupliquer</button>
+      <button type="button" class="le-btn" id="le-supprimer-btn" style="color:#9E3D2B">Supprimer</button>
+    </div>
+    {% if nouvelle %}<p class="le-alerte mb-4" id="le-alerte-crochets">Premier jet prêt. Remplacez les passages <span class="le-crochets">[entre crochets]</span> par vos informations, puis lancez « Relire ma lettre ».</p>{% endif %}
+
+    <div class="le-grille">
+      <form id="le-form" class="space-y-4" onsubmit="return false">
+        <section class="le-carte grid gap-3 sm:grid-cols-2">
+          <h2 class="sm:col-span-2 text-[16px] font-semibold">Poste et réglages</h2>
+          <label><span class="le-etiquette">Poste visé</span><input class="le-champ" name="poste_vise" value="{{ lettre.poste_vise }}"></label>
+          <label><span class="le-etiquette">Organisation</span><input class="le-champ" name="entreprise" value="{{ lettre.entreprise }}"></label>
+          <label><span class="le-etiquette">Statut</span><select class="le-champ" name="statut">{% for v, l in statuts %}<option value="{{ v }}" {% if v == lettre.statut %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+          <label><span class="le-etiquette">CV assorti</span><select class="le-champ" name="cv"><option value="">Aucun (style par défaut)</option>{% for c in cvs %}<option value="{{ c.pk }}" {% if c.pk == lettre.cv_id %}selected{% endif %}>{{ c.titre_interne|default:c.titre_affiche }}</option>{% endfor %}</select></label>
+          <label><span class="le-etiquette">Langue</span><select class="le-champ" name="langue"><option value="fr" {% if lettre.langue != 'en' %}selected{% endif %}>Français</option><option value="en" {% if lettre.langue == 'en' %}selected{% endif %}>Anglais</option></select></label>
+          <label><span class="le-etiquette">Date de la lettre</span><input type="date" class="le-champ" name="date_lettre" value="{{ lettre.date_lettre|date:'Y-m-d' }}"></label>
+          <label class="sm:col-span-2"><span class="le-etiquette">Nom interne <span class="font-normal text-gris">pour la retrouver</span></span><input class="le-champ" name="titre" value="{{ lettre.titre }}"></label>
+        </section>
+
+        <section class="le-carte grid gap-3 sm:grid-cols-2">
+          <h2 class="sm:col-span-2 text-[16px] font-semibold">Destinataire</h2>
+          <label><span class="le-etiquette">Nom</span><input class="le-champ" name="destinataire_nom" value="{{ lettre.destinataire_nom }}" placeholder="Si l'offre l'indique"></label>
+          <label><span class="le-etiquette">Fonction</span><input class="le-champ" name="destinataire_fonction" value="{{ lettre.destinataire_fonction }}" placeholder="Ex. : Responsable des ressources humaines"></label>
+          <label class="sm:col-span-2"><span class="le-etiquette">Adresse</span><textarea class="le-champ" name="destinataire_adresse" rows="2" style="min-height:64px">{{ lettre.destinataire_adresse }}</textarea></label>
+          <label><span class="le-etiquette">Fait à</span><input class="le-champ" name="lieu_redaction" value="{{ lettre.lieu_redaction }}"></label>
+          <label><span class="le-etiquette">Référence de l'offre</span><input class="le-champ" name="reference_offre" value="{{ lettre.reference_offre }}"></label>
+        </section>
+
+        <section class="le-carte space-y-3">
+          <label class="block"><span class="le-etiquette">Objet</span><input class="le-champ" name="objet" value="{{ lettre.objet }}"></label>
+          <label class="block"><span class="le-etiquette">Formule d'appel</span><input class="le-champ" name="formule_appel" value="{{ lettre.formule_appel }}"></label>
+          <select class="le-formules" data-formules="formule_appel" aria-label="Choisir une formule d'appel"><option value="">Choisir une formule…</option></select>
+          <div class="flex items-center justify-between pt-1"><h2 class="text-[16px] font-semibold">Corps de la lettre</h2><span class="le-compte" id="le-mots"></span></div>
+          <div id="le-paragraphes" class="space-y-3">
+            {% for p in paragraphes %}
+            <div class="le-para" data-para>
+              <div class="le-para-tete">
+                <select class="le-role" aria-label="Rôle du paragraphe">{% for v, l in roles %}<option value="{{ v }}" {% if v == p.role %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+                <span class="ml-auto"></span>
+                <span class="le-ia"><button type="button" data-ouvrir-ia aria-haspopup="menu" aria-expanded="false"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>Assistant</button></span>
+                <button type="button" class="le-outil" data-monter aria-label="Monter ce paragraphe"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+                <button type="button" class="le-outil" data-supprimer aria-label="Supprimer ce paragraphe"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+              </div>
+              <textarea class="le-champ" rows="4">{{ p.contenu }}</textarea>
+            </div>
+            {% endfor %}
+          </div>
+          <button type="button" id="le-ajouter" class="rounded-full border border-gris-trait px-4 py-2 text-[13.5px] font-medium hover:bg-creme">+ Ajouter un paragraphe</button>
+          <label class="block"><span class="le-etiquette">Formule de politesse</span><textarea class="le-champ" name="formule_politesse" rows="2" style="min-height:64px">{{ lettre.formule_politesse }}</textarea></label>
+          <select class="le-formules" data-formules="formule_politesse" aria-label="Choisir une formule de politesse"><option value="">Choisir une formule…</option></select>
+          <label class="block"><span class="le-etiquette">Pièces jointes</span><input class="le-champ" name="pieces_jointes" value="{{ lettre.pieces_jointes }}" placeholder="Ex. : CV, copies des diplômes"></label>
+        </section>
+
+        <!-- Ajout : mise en page conçue dans le studio des lettres -->
+        <section class="le-carte" id="le-mises-en-page" data-liste="{% url 'lettres-mises-en-page' %}?lettre={{ lettre.pk }}" data-choisir="{% url 'lettre-mise-en-page' lettre.pk %}" hidden>
+          <h2 class="text-[16px] font-semibold">Mise en page</h2>
+          <p class="mt-1 text-[13px] text-gris">Le texte reste le même ; seule la présentation change, en aperçu et dans le PDF.</p>
+          <ul class="lm-grille" id="lm-grille"></ul>
+          <a href="{% url 'lettres-modeles' %}?lettre={{ lettre.pk }}" class="mt-3 inline-block text-[13.5px] underline-offset-4 hover:underline" style="color:var(--a)">Voir tous les modèles en grand</a>
+        </section>
+
+        <section class="le-carte">
+          <h2 class="text-[16px] font-semibold">Signature <span class="text-[13px] font-normal text-gris">facultatif</span></h2>
+          <p class="mt-1 text-[13px] text-gris">Signez sur papier blanc, photographiez, puis déposez l'image : elle apparaît au bas de la lettre, en PDF et à l'impression.</p>
+          <div class="mt-3 grid items-center gap-3 sm:grid-cols-[1fr,auto]">
+            <div class="le-signature-apercu" id="le-signature-apercu">{% if lettre.signature %}<img src="{{ lettre.signature.url }}" alt="Votre signature">{% else %}<span class="text-[13px] text-gris">Aucune signature</span>{% endif %}</div>
+            <div class="flex gap-2">
+              <label class="le-btn cursor-pointer">Déposer une image<input type="file" id="le-signature-fichier" accept="image/png,image/jpeg,image/webp" class="sr-only"></label>
+              <button type="button" class="le-btn" id="le-signature-retirer" {% if not lettre.signature %}hidden{% endif %}>Retirer</button>
+            </div>
+          </div>
+        </section>
+      </form>
+
+      <div class="lg:sticky lg:top-[88px] lg:self-start">
+        <div class="le-apercu"><div class="le-page" id="le-page" data-vignette="{% url 'lettre-apercu' lettre.pk %}?v={{ lettre.date_modification|date:'U' }}"></div></div>
+      </div>
+    </div>
+
+    <template id="le-modele-para">
+      <div class="le-para" data-para>
+        <div class="le-para-tete">
+          <select class="le-role" aria-label="Rôle du paragraphe">{% for v, l in roles %}<option value="{{ v }}" {% if v == "libre" %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+          <span class="ml-auto"></span>
+          <span class="le-ia"><button type="button" data-ouvrir-ia aria-haspopup="menu" aria-expanded="false"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg>Assistant</button></span>
+          <button type="button" class="le-outil" data-monter aria-label="Monter ce paragraphe"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+          <button type="button" class="le-outil" data-supprimer aria-label="Supprimer ce paragraphe"><svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <textarea class="le-champ" rows="4"></textarea>
+      </div>
+    </template>
+
+    <dialog class="le-dialogue" id="le-dlg-relecture" aria-labelledby="le-dlg-relecture-titre">
+      <div class="le-dialogue-tete"><h2 id="le-dlg-relecture-titre" class="font-titre text-[20px] font-semibold">Relecture de votre lettre</h2><button type="button" class="le-fermer" data-fermer aria-label="Fermer"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="le-dialogue-corps" id="le-relecture-corps"></div>
+    </dialog>
+    <dialog class="le-dialogue" id="le-dlg-versions" aria-labelledby="le-dlg-versions-titre">
+      <div class="le-dialogue-tete"><h2 id="le-dlg-versions-titre" class="font-titre text-[20px] font-semibold">Versions de la lettre</h2><button type="button" class="le-fermer" data-fermer aria-label="Fermer"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="le-dialogue-corps">
+        <form class="flex flex-wrap gap-2" id="le-version-form"><input class="le-champ flex-1" style="min-width:200px" name="commentaire_version" placeholder="Note facultative, ex. : version pour l'UNICEF"><button type="submit" class="le-btn fort">Enregistrer cette version</button></form>
+        <div id="le-versions-liste" class="mt-4"></div>
+      </div>
+    </dialog>
+    <dialog class="le-dialogue" id="le-dlg-email" aria-labelledby="le-dlg-email-titre">
+      <div class="le-dialogue-tete"><h2 id="le-dlg-email-titre" class="font-titre text-[20px] font-semibold">E-mail d'envoi</h2><button type="button" class="le-fermer" data-fermer aria-label="Fermer"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <div class="le-dialogue-corps space-y-3">
+        <label class="block"><span class="le-etiquette">Destinataire</span><input class="le-champ" id="le-email-a" type="email" placeholder="recrutement@organisation.org"></label>
+        <label class="block"><span class="le-etiquette">Objet</span><input class="le-champ" id="le-email-objet"></label>
+        <label class="block"><span class="le-etiquette">Message</span><textarea class="le-champ" id="le-email-corps" rows="9"></textarea></label>
+        <p class="text-[13px] text-gris">Joignez votre CV et cette lettre en PDF (un seul fichier si l'offre le demande).</p>
+        <div class="flex flex-wrap gap-2"><a class="le-btn fort" id="le-email-ouvrir" href="#">Ouvrir dans ma messagerie</a><button type="button" class="le-btn" id="le-email-copier">Copier le message</button><a href="{% url 'lettre-pdf' lettre.pk %}" class="le-btn">Télécharger la lettre en PDF</a>{% if lettre.cv %}<a href="{% url 'cv-pdf' lettre.cv.pk %}" class="le-btn">Télécharger le CV en PDF</a>{% endif %}</div>
+      </div>
+    </dialog>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var racine = document.getElementById("lettre-editeur");
+  if (!racine) return;
+  var form = document.getElementById("le-form"), liste = document.getElementById("le-paragraphes"), etat = document.getElementById("le-etat");
+  var jeton = (document.querySelector("[name=csrfmiddlewaretoken]") || {}).value || "", minuterie = null, enVol = false, aRefaire = false;
+
+  function compterMots() {
+    var n = 0;
+    liste.querySelectorAll("textarea").forEach(function (t) { n += (t.value.trim().match(/\S+/g) || []).length; });
+    document.getElementById("le-mots").textContent = n + " mots, idéal entre 250 et 400";
+  }
+  function donnees() {
+    var d = {};
+    form.querySelectorAll("[name]").forEach(function (c) { d[c.name] = c.value; });
+    d.paragraphes = [].map.call(liste.querySelectorAll("[data-para]"), function (p) { return { role: p.querySelector(".le-role").value, contenu: p.querySelector("textarea").value }; });
+    return d;
+  }
+  function afficher(type, texte) { etat.dataset.etat = type; etat.textContent = texte; }
+  function programmer(delai) { afficher("attente", "Modifications en cours…"); clearTimeout(minuterie); minuterie = setTimeout(enregistrer, delai || 700); }
+  function enregistrer() {
+    if (enVol) { aRefaire = true; return; }
+    enVol = true;
+    fetch(racine.dataset.enregistrer, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRFToken": jeton }, body: JSON.stringify(donnees()) })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) throw new Error();
+        afficher("ok", "Enregistrée à " + j.modifie.replace(":", " h "));
+        var page = document.getElementById("le-page");
+        page.dataset.vignette = racine.dataset.apercu + "?v=" + Date.now();
+        if (window.ECVignettes) window.ECVignettes.charger(page);
+      })
+      .catch(function () { afficher("erreur", "Non enregistrée : vérifiez votre connexion."); })
+      .then(function () { enVol = false; if (aRefaire) { aRefaire = false; enregistrer(); } });
+  }
+
+  form.addEventListener("input", function () { compterMots(); programmer(800); });
+  form.addEventListener("change", function (e) { if (e.target.matches("select")) programmer(200); });
+  liste.addEventListener("click", function (e) {
+    var p = e.target.closest("[data-para]");
+    if (!p) return;
+    if (e.target.closest("[data-supprimer]")) { p.remove(); compterMots(); programmer(200); }
+    if (e.target.closest("[data-monter]") && p.previousElementSibling) { liste.insertBefore(p, p.previousElementSibling); programmer(200); }
+  });
+  document.getElementById("le-ajouter").addEventListener("click", function () {
+    var n = document.getElementById("le-modele-para").content.cloneNode(true);
+    liste.appendChild(n);
+    liste.lastElementChild.querySelector("textarea").focus();
+  });
+  addEventListener("beforeunload", function (e) { if (etat.dataset.etat === "attente") { e.preventDefault(); e.returnValue = ""; } });
+  compterMots();
+})();
+</script>
+{{ actions_ia|json_script:"le-actions-ia" }}
+<script>
+/* Ajouts : assistant par paragraphe, relecture, versions, e-mail, signature, formules.
+   S'appuie sur le script ci-dessus sans le modifier (événements « input » pour l'enregistrement). */
+(function () {
+  "use strict";
+  var racine = document.getElementById("lettre-editeur");
+  if (!racine) return;
+  var D = racine.dataset, liste = document.getElementById("le-paragraphes"), form = document.getElementById("le-form");
+  var jeton = (document.querySelector("[name=csrfmiddlewaretoken]") || {}).value || "";
+  var ACTIONS = JSON.parse((document.getElementById("le-actions-ia") || {}).textContent || "[]");
+  var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  function poster(url, corps, brut) {
+    return fetch(url, { method: "POST", credentials: "same-origin", headers: brut ? { "X-CSRFToken": jeton } : { "Content-Type": "application/json", "X-CSRFToken": jeton }, body: brut || JSON.stringify(corps || {}) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.erreur || "L'action n'a pas abouti. Réessayez."); return j; }); });
+  }
+  function signaler(texte) {
+    var etat = document.getElementById("le-etat");
+    etat.dataset.etat = "ok"; etat.textContent = texte;
+  }
+  function modifie(champ) { champ.dispatchEvent(new Event("input", { bubbles: true })); }
+
+  // ---- Repères selon le rôle du paragraphe, et passages [à compléter]
+  var AIDES = {
+    accroche: "Le poste visé et une première phrase qui donne envie de lire la suite.",
+    vous: "Ce que vous savez de l'organisation : sa mission, un projet, ses besoins pour ce poste.",
+    moi: "Deux ou trois réalisations concrètes, chiffrées si possible, qui répondent à ces besoins.",
+    nous: "Ce que vous ferez dans le poste, dès les premiers mois.",
+    conclusion: "Votre disponibilité et la demande d'entretien.",
+    libre: "Votre texte."
+  };
+  function majAides() {
+    liste.querySelectorAll("[data-para]").forEach(function (p) {
+      p.querySelector("textarea").placeholder = AIDES[p.querySelector(".le-role").value] || "";
+    });
+    var reste = [].reduce.call(form.querySelectorAll("textarea, input.le-champ"), function (n, c) { return n + ((c.value || "").match(/\[[^\]]{1,80}\]/g) || []).length; }, 0);
+    var alerte = document.getElementById("le-alerte-crochets");
+    if (alerte) alerte.hidden = reste === 0;
+    var m = document.getElementById("le-mots");
+    if (m && reste) m.innerHTML = esc(m.textContent.split(" · ")[0]) + ' · <span class="le-crochets">' + reste + " passage" + (reste > 1 ? "s" : "") + " à compléter</span>";
+  }
+  form.addEventListener("input", function () { setTimeout(majAides, 0); });
+  liste.addEventListener("change", majAides);
+  new MutationObserver(majAides).observe(liste, { childList: true });
+  majAides();
+
+  // ---- Assistant par paragraphe
+  var menu = document.createElement("div");
+  menu.className = "le-ia-menu"; menu.hidden = true; menu.setAttribute("role", "menu");
+  menu.innerHTML = ACTIONS.filter(function (a) { return a[0] !== (D.langue === "en" ? "anglais" : "francais"); })
+    .map(function (a) { return '<button type="button" role="menuitem" data-action="' + a[0] + '">' + esc(a[1]) + "</button>"; }).join("");
+  var ouvert = null;
+  function fermerMenu() { menu.hidden = true; if (ouvert) ouvert.setAttribute("aria-expanded", "false"); ouvert = null; }
+  liste.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-ouvrir-ia]");
+    if (!b) return;
+    e.stopPropagation();
+    if (ouvert === b) return fermerMenu();
+    fermerMenu();
+    b.parentNode.appendChild(menu); menu.hidden = false; ouvert = b; b.setAttribute("aria-expanded", "true");
+    menu.querySelector("button").focus();
+  });
+  document.addEventListener("click", function (e) { if (!menu.contains(e.target)) fermerMenu(); });
+  menu.addEventListener("keydown", function (e) {
+    var items = [].slice.call(menu.querySelectorAll("button")), i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+    if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    if (e.key === "Escape") { var o = ouvert; fermerMenu(); if (o) o.focus(); }
+  });
+  menu.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-action]");
+    if (!a) return;
+    var para = a.closest("[data-para]"), zone = para.querySelector("textarea");
+    fermerMenu();
+    if (!zone.value.trim()) { zone.focus(); signaler("Écrivez d'abord quelques mots dans ce paragraphe."); return; }
+    var ancienne = para.querySelector(".le-proposition"); if (ancienne) ancienne.remove();
+    var boite = document.createElement("div");
+    boite.className = "le-proposition"; boite.setAttribute("aria-live", "polite");
+    boite.innerHTML = '<span class="le-attente-ia"></span> <span class="text-gris">' + esc(a.textContent) + "…</span>";
+    para.appendChild(boite);
+    poster(D.ia, { action: a.dataset.action, texte: zone.value })
+      .then(function (j) {
+        boite.innerHTML = "<div>" + esc(j.texte).replace(/\n/g, "<br>") + "</div>" + (j.explication ? '<p class="expl">' + esc(j.explication) + "</p>" : "") +
+          '<div class="actions"><button type="button" class="ok" data-p="remplacer">Remplacer</button><button type="button" data-p="ajouter">Ajouter à la suite</button><button type="button" data-p="ignorer">Ignorer</button></div>';
+        boite.addEventListener("click", function (ev) {
+          var c = ev.target.closest("[data-p]"); if (!c) return;
+          if (c.dataset.p === "remplacer") zone.value = j.texte;
+          if (c.dataset.p === "ajouter") zone.value = zone.value.trim() + "\n" + j.texte;
+          if (c.dataset.p !== "ignorer") modifie(zone);
+          boite.remove(); zone.focus();
+        });
+      })
+      .catch(function (err) { boite.innerHTML = '<span style="color:#9E3D2B">' + esc(err.message) + "</span>"; setTimeout(function () { boite.remove(); }, 5000); });
+  });
+
+  // ---- Formules d'appel et de politesse
+  var FORMULES = D.langue === "en" ? {
+    formule_appel: ["Dear Sir or Madam,", "Dear Hiring Manager,", "Dear Ms. [Name],", "Dear Mr. [Name],"],
+    formule_politesse: ["Yours faithfully,", "Yours sincerely,", "Kind regards,", "Thank you for your time and consideration. Yours sincerely,"]
+  } : {
+    formule_appel: ["Madame, Monsieur,", "Madame,", "Monsieur,", "Madame la Directrice,", "Monsieur le Directeur,", "Madame la Responsable des ressources humaines,", "Monsieur le Représentant,"],
+    formule_politesse: ["Je vous prie d'agréer, Madame, Monsieur, l'expression de mes salutations distinguées.",
+      "Dans l'attente de vous rencontrer, je vous prie d'agréer, Madame, Monsieur, l'expression de ma considération distinguée.",
+      "Je vous prie de recevoir, Madame, Monsieur, mes salutations respectueuses.",
+      "Veuillez agréer, Monsieur le Directeur, l'assurance de ma haute considération.",
+      "Je vous remercie de l'attention portée à ma candidature et vous prie d'agréer mes sincères salutations."]
+  };
+  document.querySelectorAll("[data-formules]").forEach(function (sel) {
+    (FORMULES[sel.dataset.formules] || []).forEach(function (f) { var o = document.createElement("option"); o.value = o.textContent = f; sel.appendChild(o); });
+    sel.addEventListener("change", function () {
+      if (!sel.value) return;
+      var champ = form.querySelector('[name="' + sel.dataset.formules + '"]');
+      champ.value = sel.value; sel.value = ""; modifie(champ);
+    });
+  });
+
+  // ---- Copier le texte
+  document.getElementById("le-copier").addEventListener("click", function () {
+    var t = [form.objet.value ? (D.langue === "en" ? "Subject: " : "Objet : ") + form.objet.value : "", form.formule_appel.value]
+      .concat([].map.call(liste.querySelectorAll("textarea"), function (z) { return z.value.trim(); }))
+      .concat([form.formule_politesse.value]).filter(Boolean).join("\n\n");
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { signaler("Texte copié"); }, function () { signaler("Copie impossible sur ce navigateur"); });
+  });
+
+  // ---- Dialogues
+  document.querySelectorAll(".le-dialogue").forEach(function (d) {
+    d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-fermer]")) d.close(); });
+  });
+
+  // ---- Relecture
+  function couleur(n) { return n >= 75 ? "#2F7A55" : n >= 50 ? "#C08A2B" : "#C2553F"; }
+  function trouverExtrait(extrait) {
+    var zones = [].slice.call(form.querySelectorAll("textarea, input.le-champ"));
+    for (var i = 0; i < zones.length; i++) { var k = zones[i].value.indexOf(extrait); if (k > -1) return { zone: zones[i], debut: k }; }
+    return null;
+  }
+  document.getElementById("le-relire").addEventListener("click", function () {
+    var b = this, dlg = document.getElementById("le-dlg-relecture"), corps = document.getElementById("le-relecture-corps");
+    corps.innerHTML = '<p class="py-10 text-center"><span class="le-attente-ia"></span> Lecture attentive de votre lettre…</p>';
+    dlg.showModal(); b.disabled = true;
+    poster(D.relire).then(function (r) {
+      var c = r.constats || {};
+      var arc = Math.round(2 * Math.PI * 36 * r.score / 100);
+      var html = '<div class="flex flex-wrap items-center gap-5"><div class="le-note"><svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="36" fill="none" stroke="#EFE9DF" stroke-width="8"/><circle cx="42" cy="42" r="36" fill="none" stroke="' + couleur(r.score) + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + arc + ' 999"/></svg><b>' + r.score + '</b></div>' +
+        '<div class="min-w-0 flex-1"><p class="text-[15px] font-medium">' + esc(r.verdict) + '</p><p class="mt-1 text-[13px] text-gris">' + (c.mots || 0) + " mots (" + ({ courte: "un peu court", longue: "trop long", bonne: "bonne longueur" }[c.longueur] || "") + "), " + (c.paragraphes || 0) + " paragraphes" + (c.part_je > 50 ? ", trop de phrases commencent par « Je »" : "") + "</p></div></div>";
+      html += '<div class="mt-5">' + (r.criteres_liste || []).map(function (k) {
+        return '<div class="le-critere"><span>' + esc(k.libelle) + '</span><span class="le-critere-barre"><i style="width:' + k.score + "%;background:" + couleur(k.score) + '"></i></span><b class="text-right">' + k.score + "</b><small>" + esc(k.commentaire) + "</small></div>";
+      }).join("") + "</div>";
+      if ((r.points_forts || []).length) html += '<h3 class="mt-5 text-[15px] font-semibold">Ce qui fonctionne</h3><ul class="mt-1 list-disc pl-5 text-[13.5px]">' + r.points_forts.map(function (p) { return "<li>" + esc(p) + "</li>"; }).join("") + "</ul>";
+      var rem = r.remarques || [];
+      html += '<h3 class="mt-5 text-[15px] font-semibold">' + (rem.length ? rem.length + " point" + (rem.length > 1 ? "s" : "") + " à revoir" : "Rien à corriger, bravo") + "</h3>";
+      html += rem.map(function (x, i) {
+        return '<div class="le-remarque" data-i="' + i + '"><p><span class="le-gravite ' + esc(x.gravite) + '">' + ({ haute: "Important", moyenne: "Conseillé", basse: "Détail" }[x.gravite] || "") + "</span>" + esc(x.probleme) + "</p>" +
+          (x.extrait ? "<q>" + esc(x.extrait) + "</q>" : "") + (x.suggestion ? '<p class="sugg">' + esc(x.suggestion) + "</p>" : "") +
+          '<div class="mt-2 flex gap-2">' + (x.suggestion && x.extrait ? '<button type="button" class="le-btn fort" data-r="appliquer">Appliquer</button>' : "") + (x.extrait ? '<button type="button" class="le-btn" data-r="voir">Voir dans la lettre</button>' : "") + "</div></div>";
+      }).join("");
+      if (r.source !== "ia") html += '<p class="mt-4 text-[12.5px] text-gris">Relecture par règles. Avec l\'assistant IA : fautes corrigées une à une et propositions de réécriture.</p>';
+      corps.innerHTML = html;
+      corps.onclick = function (e) {
+        var bt = e.target.closest("[data-r]"); if (!bt) return;
+        var x = rem[+bt.closest(".le-remarque").dataset.i], t = trouverExtrait(x.extrait);
+        if (!t) { bt.textContent = "Passage déjà modifié"; bt.disabled = true; return; }
+        if (bt.dataset.r === "appliquer") {
+          t.zone.value = t.zone.value.slice(0, t.debut) + x.suggestion + t.zone.value.slice(t.debut + x.extrait.length);
+          modifie(t.zone); bt.textContent = "Appliqué"; bt.disabled = true;
+        } else {
+          dlg.close(); t.zone.focus(); t.zone.setSelectionRange(t.debut, t.debut + x.extrait.length);
+          t.zone.scrollIntoView({ block: "center", behavior: "smooth" });
+        }
+      };
+    }).catch(function (err) { corps.innerHTML = '<p class="py-8 text-center" style="color:#9E3D2B">' + esc(err.message) + "</p>"; })
+      .then(function () { b.disabled = false; });
+  });
+
+  // ---- Versions
+  function chargerVersions() {
+    var zone = document.getElementById("le-versions-liste");
+    zone.innerHTML = '<p class="text-gris"><span class="le-attente-ia"></span> Chargement…</p>';
+    fetch(D.versions, { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
+      zone.innerHTML = j.versions.length ? j.versions.map(function (v) {
+        return '<div class="le-version"><b class="w-10 shrink-0 text-[14px]">v' + v.numero + '</b><div class="min-w-0 flex-1"><p class="text-[14px] font-medium">' + esc(v.commentaire || "Sans note") + ' <span class="font-normal text-gris">· ' + esc(v.quand) + " · " + v.mots + ' mots</span></p><p class="mt-1 line-clamp-2 text-[13px] text-gris">' + esc(v.extrait) + "</p></div>" +
+          (v.restaurable ? '<button type="button" class="le-btn" data-restaurer="' + v.numero + '">Restaurer</button>' : "") + "</div>";
+      }).join("") : '<p class="text-gris">Aucune version enregistrée. Enregistrez-en une avant de grosses modifications.</p>';
+    });
+  }
+  document.getElementById("le-versions-btn").addEventListener("click", function () { document.getElementById("le-dlg-versions").showModal(); chargerVersions(); });
+  document.getElementById("le-version-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var champ = this.commentaire_version;
+    poster(D.versions, { commentaire: champ.value }).then(function () { champ.value = ""; chargerVersions(); });
+  });
+  document.getElementById("le-versions-liste").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-restaurer]"); if (!b) return;
+    if (!confirm("Remplacer le texte actuel par la version " + b.dataset.restaurer + " ? Le texte actuel est gardé dans l'historique.")) return;
+    poster(D.restaurer.replace("/0/", "/" + b.dataset.restaurer + "/")).then(function (j) { location.href = j.url; }).catch(function (err) { alert(err.message); });
+  });
+
+  // ---- E-mail d'envoi
+  function majMailto() {
+    var a = document.getElementById("le-email-a").value, o = document.getElementById("le-email-objet").value, c = document.getElementById("le-email-corps").value;
+    document.getElementById("le-email-ouvrir").href = "mailto:" + encodeURIComponent(a) + "?subject=" + encodeURIComponent(o) + "&body=" + encodeURIComponent(c);
+  }
+  ["le-email-a", "le-email-objet", "le-email-corps"].forEach(function (id) { document.getElementById(id).addEventListener("input", majMailto); });
+  document.getElementById("le-email-btn").addEventListener("click", function () {
+    var dlg = document.getElementById("le-dlg-email"), corps = document.getElementById("le-email-corps");
+    dlg.showModal();
+    if (corps.value) return;
+    corps.value = "Rédaction…";
+    poster(D.email).then(function (j) {
+      document.getElementById("le-email-objet").value = j.objet; corps.value = j.corps;
+      if (j.destinataire) document.getElementById("le-email-a").value = j.destinataire;
+      majMailto();
+    }).catch(function (err) { corps.value = ""; alert(err.message); });
+  });
+  document.getElementById("le-email-copier").addEventListener("click", function () {
+    var t = document.getElementById("le-email-objet").value + "\n\n" + document.getElementById("le-email-corps").value;
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { signaler("Message copié"); });
+  });
+
+  // ---- Dupliquer, supprimer
+  document.getElementById("le-dupliquer-btn").addEventListener("click", function () {
+    poster(D.dupliquer).then(function (j) { location.href = j.url; }).catch(function (err) { alert(err.message); });
+  });
+  document.getElementById("le-supprimer-btn").addEventListener("click", function () {
+    if (!confirm("Supprimer définitivement cette lettre ?")) return;
+    poster(D.effacer).then(function (j) { location.href = j.url; }).catch(function (err) { alert(err.message); });
+  });
+
+  // ---- Signature
+  function rafraichirApercu() {
+    var page = document.getElementById("le-page");
+    page.dataset.vignette = D.apercu + "?v=" + Date.now();
+    if (window.ECVignettes) window.ECVignettes.charger(page);
+  }
+  document.getElementById("le-signature-fichier").addEventListener("change", function () {
+    var f = this.files[0]; if (!f) return;
+    var fd = new FormData(); fd.append("signature", f);
+    poster(D.signature, null, fd).then(function (j) {
+      document.getElementById("le-signature-apercu").innerHTML = '<img src="' + esc(j.url) + '?v=' + Date.now() + '" alt="Votre signature">';
+      document.getElementById("le-signature-retirer").hidden = false; signaler("Signature ajoutée"); rafraichirApercu();
+    }).catch(function (err) { alert(err.message); });
+    this.value = "";
+  });
+  document.getElementById("le-signature-retirer").addEventListener("click", function () {
+    var fd = new FormData(); fd.append("retirer", "1"); var b = this;
+    poster(D.signature, null, fd).then(function () {
+      document.getElementById("le-signature-apercu").innerHTML = '<span class="text-[13px] text-gris">Aucune signature</span>';
+      b.hidden = true; rafraichirApercu();
+    });
+  });
+})();
+</script>
+<script>
+/* Ajout : choisir une mise en page publiée dans le studio des lettres */
+(function () {
+  "use strict";
+  var zone = document.getElementById("le-mises-en-page");
+  if (!zone) return;
+  var grille = document.getElementById("lm-grille");
+  var jeton = (document.querySelector("[name=csrfmiddlewaretoken]") || {}).value || "";
+  function dire(m, ko) { if (window.ecToast) window.ecToast(m, ko ? "erreur" : undefined); else if (ko) alert(m); }
+  function carte(slug, nom, detail, vignette, actuelle) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "lm-choix"; b.dataset.theme = slug; b.setAttribute("aria-pressed", actuelle ? "true" : "false");
+    b.innerHTML = '<span class="lm-vig">' + (vignette ? '<img src="' + vignette + '" alt="" loading="lazy">' : "Assortie<br>au CV") + "</span><b></b><small></small>";
+    b.querySelector("b").textContent = nom; b.querySelector("small").textContent = detail || "";
+    var li = document.createElement("li"); li.appendChild(b); return li;
+  }
+  fetch(zone.dataset.liste, { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.mises_en_page || !j.mises_en_page.length) return;
+    grille.appendChild(carte("", "Assortie au CV", "Par défaut", "", !j.actuelle));
+    j.mises_en_page.forEach(function (m) { grille.appendChild(carte(m.slug, m.nom, (m.premium ? "Premium · " : "") + (m.usage || ""), m.vignette, j.actuelle === m.slug)); });
+    zone.hidden = false;
+  }).catch(function () {});
+  grille.addEventListener("click", function (e) {
+    var b = e.target.closest(".lm-choix"); if (!b || b.getAttribute("aria-pressed") === "true") return;
+    fetch(zone.dataset.choisir, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": jeton, "Content-Type": "application/json" }, body: JSON.stringify({ theme: b.dataset.theme }) })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        if (!j.ok) { if (j.premium && confirm(j.erreur + " Voir les offres ?")) location.href = j.premium; else dire(j.erreur || "Impossible.", true); return; }
+        grille.querySelectorAll(".lm-choix").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+        dire(j.message);
+        var page = document.getElementById("le-page");
+        if (page && page.dataset.vignette) {                 // aperçu rechargé avec la nouvelle mise en page
+          var frame = page.querySelector("iframe");
+          if (frame) frame.src = page.dataset.vignette.split("?")[0] + "?v=" + Date.now(); else location.reload();
+        }
+      }).catch(function () { dire("Pas de connexion.", true); });
+  });
+})();
+</script>
+{% endblock %}

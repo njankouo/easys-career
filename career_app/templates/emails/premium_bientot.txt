@@ -1,0 +1,7 @@
+Votre Premium se termine le {{ fin }}.
+
+{{ prenom }}, après cette date, vos documents restent à vous, mais vous perdrez les modèles Premium, l'assistant sans limite et les autres avantages de votre formule.
+
+Renouveler mon Premium : {{ lien_premium }}
+
+Paiement par Orange Money, MTN MoMo ou carte. Aucun renouvellement automatique : rien ne sera prélevé sans votre accord.

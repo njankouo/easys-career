@@ -1,0 +1,141 @@
+{% with cta_lien=portfolio.lien_appel_action %}
+
+{% if famille == "vitrine" %}
+<section class="h-vitrine">
+  <div class="env">
+    <h1>{{ portfolio.titre_accueil }}</h1>
+    <div class="h-vitrine-pied">
+      <p class="doux">{{ nom }}{% if profil.titre %} — {{ profil.titre }}{% endif %}{% if faits.lieu %}, {{ faits.lieu }}{% endif %}</p>
+      {% include "portfolio/public/_boutons.html" %}
+    </div>
+  </div>
+</section>
+
+{% elif famille == "code" %}
+<section class="h-code">
+  <div class="env">
+    <div>
+      <p class="h-code-chemin">~/{{ portfolio.slug }}</p>
+      <h1>{{ nom }}</h1>
+      <p class="h-code-titre">{{ profil.titre }}</p>
+      <p class="h-code-accroche">{{ portfolio.titre_accueil }}</p>
+      {% include "portfolio/public/_boutons.html" %}
+    </div>
+    <div class="h-code-fiche" aria-label="Fiche">
+      {% if visuel %}<img src="{{ visuel }}" alt="{{ nom }}">{% endif %}
+      <dl>
+        {% if faits.lieu %}<div><dt>lieu</dt><dd>{{ faits.lieu }}</dd></div>{% endif %}
+        {% if faits.annees %}<div><dt>expérience</dt><dd>{{ faits.annees }} ans</dd></div>{% endif %}
+        {% if profil.pseudo_github %}<div><dt>github</dt><dd><a href="https://github.com/{{ profil.pseudo_github }}" target="_blank" rel="noopener">@{{ profil.pseudo_github }}</a></dd></div>{% endif %}
+        {% if options_pf.disponibilite and t.disponible %}<div><dt>statut</dt><dd class="dispo">{{ t.disponible|lower }}</dd></div>{% endif %}
+        {% if faits.langues %}<div><dt>langues</dt><dd>{% for n, v in faits.langues %}{{ n|lower }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+      </dl>
+    </div>
+  </div>
+</section>
+
+{% elif famille == "academique" %}
+<section class="h-academique">
+  <div class="env etroit">
+    {% if visuel %}<img src="{{ visuel }}" alt="{{ nom }}" class="h-academique-photo">{% endif %}
+    <h1>{{ nom }}</h1>
+    <p class="h-academique-titre">{{ profil.titre }}{% if faits.lieu %} · {{ faits.lieu }}{% endif %}</p>
+    <p class="h-academique-accroche">{{ portfolio.titre_accueil }}</p>
+    {% if portfolio.sous_titre_accueil %}<p class="doux">{{ portfolio.sous_titre_accueil }}</p>{% endif %}
+    {% include "portfolio/public/_boutons.html" %}
+  </div>
+</section>
+
+{% elif famille == "atelier" %}
+<section class="h-atelier">
+  <div class="env">
+    <div class="h-atelier-texte">
+      <p class="h-atelier-qui">{{ nom }}<br><span>{{ profil.titre }}</span></p>
+      <h1>{{ portfolio.titre_accueil }}</h1>
+      {% if portfolio.sous_titre_accueil %}<p class="h-atelier-sous">{{ portfolio.sous_titre_accueil }}</p>{% endif %}
+      {% include "portfolio/public/_boutons.html" %}
+    </div>
+    <div class="h-atelier-photo">{% if visuel %}<img src="{{ visuel }}" alt="{{ nom }}" fetchpriority="high">{% endif %}</div>
+  </div>
+  <div class="env"><ul class="h-atelier-reperes">
+    {% if faits.projets %}<li><b>{{ faits.projets }}</b> {% if en %}projects shown{% else %}réalisations en photo{% endif %}</li>{% endif %}
+    {% if faits.annees %}<li><b>{{ faits.annees }} ans</b> {% if en %}of trade{% else %}de métier{% endif %}</li>{% endif %}
+    {% if faits.lieu %}<li><b>{{ faits.lieu }}</b>{% if faits.mobilite %} {% if en %}and beyond{% else %}et alentours{% endif %}{% endif %}</li>{% endif %}
+    {% if whatsapp %}<li><a href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener"><b>{% if en %}Quote on WhatsApp{% else %}Devis sur WhatsApp{% endif %}</b></a></li>{% endif %}
+  </ul></div>
+</section>
+
+{% elif famille == "cabinet" %}
+<section class="h-cabinet">
+  <div class="env">
+    <div>
+      <p class="h-cabinet-nom">{{ nom }}</p>
+      <p class="doux">{{ profil.titre }}</p>
+      <h1>{{ portfolio.titre_accueil }}</h1>
+      {% if portfolio.sous_titre_accueil %}<p class="h-cabinet-sous">{{ portfolio.sous_titre_accueil }}</p>{% endif %}
+      {% include "portfolio/public/_boutons.html" %}
+    </div>
+    {% if visuel %}<img src="{{ visuel }}" alt="{{ nom }}" class="h-cabinet-photo" fetchpriority="high">{% endif %}
+  </div>
+  <div class="env">{% include "portfolio/public/_faits.html" %}</div>
+</section>
+
+{% elif famille == "scene" %}
+<section class="h-scene"{% if visuel %} style="--image:url('{{ visuel }}')"{% endif %}>
+  <div class="env">
+    <p class="h-scene-titre">{{ profil.titre }}{% if faits.lieu %} — {{ faits.lieu }}{% endif %}</p>
+    <h1>{{ nom }}</h1>
+    <p class="h-scene-accroche">{{ portfolio.titre_accueil }}</p>
+    {% include "portfolio/public/_boutons.html" %}
+  </div>
+</section>
+
+{% elif famille == "impact" %}
+<section class="h-impact">
+  <div class="env">
+    <div class="h-impact-haut">
+      <div>
+        <p class="doux">{{ nom }} · {{ profil.titre }}</p>
+        <h1>{{ portfolio.titre_accueil }}</h1>
+        {% include "portfolio/public/_boutons.html" %}
+      </div>
+      {% if visuel %}<img src="{{ visuel }}" alt="{{ nom }}" class="h-impact-photo">{% endif %}
+    </div>
+    {% if chiffres %}
+    <div class="kpi h-impact-kpi">
+      {% for r in chiffres|slice:":4" %}<div><b>{{ r.valeur|floatformat:"-2" }}{% if r.unite %}<small>{{ r.unite }}</small>{% endif %}</b><span>{{ r.texte }}</span><em>{{ r.source }}</em></div>{% endfor %}
+    </div>
+    {% endif %}
+    {% if organisations %}<div class="h-impact-orgs"><p class="doux">{{ t.confiance }}</p><ul class="orgs">{% for o in organisations %}<li>{% if o.logo %}<img src="{{ o.logo }}" alt="{{ o.nom }}" loading="lazy">{% else %}{{ o.nom }}{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+  </div>
+</section>
+
+{% elif famille == "soin" %}
+<section class="h-soin">
+  <div class="env">
+    {% if visuel %}<img src="{{ visuel }}" alt="{{ nom }}" class="h-soin-photo" fetchpriority="high">{% endif %}
+    <div>
+      <p class="h-soin-bonjour">{% if en %}Hello, I'm{% else %}Bonjour, je suis{% endif %} {{ personne.first_name|default:nom }}</p>
+      <h1>{{ portfolio.titre_accueil }}</h1>
+      {% if portfolio.sous_titre_accueil %}<p class="doux">{{ portfolio.sous_titre_accueil }}</p>{% endif %}
+      {% include "portfolio/public/_boutons.html" %}
+      {% include "portfolio/public/_faits.html" %}
+    </div>
+  </div>
+</section>
+
+{% elif famille == "terrain" %}
+<section class="h-terrain"{% if visuel %} style="--image:url('{{ visuel }}')"{% endif %}>
+  <div class="h-terrain-bande">
+    <div class="env">
+      <p class="h-terrain-titre">{{ nom }} · {{ profil.titre }}</p>
+      <h1>{{ portfolio.titre_accueil }}</h1>
+    </div>
+  </div>
+  <div class="env h-terrain-bas">
+    {% include "portfolio/public/_faits.html" %}
+    {% include "portfolio/public/_boutons.html" %}
+  </div>
+</section>
+{% endif %}
+{% endwith %}

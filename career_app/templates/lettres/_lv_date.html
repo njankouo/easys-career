@@ -1,0 +1,1 @@
+{% if lettre.lieu_redaction %}{% if en %}{{ lettre.lieu_redaction }}, {% else %}{{ t.fait_a }} {{ lettre.lieu_redaction }}, {{ t.le }} {% endif %}{% endif %}{{ date_affichee|date:"j F Y" }}

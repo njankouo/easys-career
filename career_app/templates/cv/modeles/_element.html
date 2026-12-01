@@ -1,0 +1,16 @@
+{% comment %}
+  Un élément daté : expérience, formation, projet, bénévolat, publication, section personnalisée…
+  Paramètres : titre, sous, lieu, extra, debut, fin, en_cours, date (date unique), texte, puces (réalisations).
+  La mise en forme (dates à droite, en colonne, frise, compacte) vient de la classe v-… de la page.
+{% endcomment %}
+<article class="el">
+  <div class="el-tete">
+    <h3 class="el-titre">{{ titre }}{% if aff == 'compacte' and sous %}<span class="el-sous-ligne">, {{ sous }}{% if lieu %} ({{ lieu }}){% endif %}</span>{% endif %}</h3>
+    {% if debut or date %}<span class="el-dates">{% if debut %}{{ debut|date:o.fmt_date }}{% if fin %} – {{ fin|date:o.fmt_date }}{% elif en_cours %} – aujourd'hui{% endif %}{% else %}{{ date|date:o.fmt_date }}{% endif %}</span>{% endif %}
+  </div>
+  {% if aff != 'compacte' and sous or extra %}
+  <p class="el-sous">{% if aff != 'compacte' %}{{ sous }}{% if lieu %}, {{ lieu }}{% endif %}{% endif %}{% if extra %}{% if aff != 'compacte' and sous %} · {% endif %}{{ extra }}{% endif %}</p>
+  {% endif %}
+  {% if texte %}<p class="texte">{{ texte }}</p>{% endif %}
+  {% if puces %}<ul>{% for r in puces %}<li>{{ r.affiche.texte|default:r.texte }}</li>{% endfor %}</ul>{% endif %}
+</article>

@@ -1,0 +1,178 @@
+{% extends 'admin.html' %}
+{% load static %}
+
+{% block titre %}Studio des modèles{% endblock %}
+{% block rubrique %}modeles{% endblock %}
+{% block fil_groupe %}Documents{% endblock %}
+{% block titre_page %}Studio des modèles de CV{% endblock %}
+
+{% block styles %}
+{% include "cv/modeles/_miniature_css.html" %}
+{% include "cv/_vignette_css.html" %}
+<style>
+  /* Vrai rendu du modèle : même présentation que la galerie de l'éditeur utilisateur */
+  #studio-liste .st-carte .st-scene { padding: 26px 0 0; overflow: hidden; }
+  #studio-liste .st-mini-cadre[data-vignette] { width: 66%; aspect-ratio: 210 / 297; background: #fff; border-radius: 3px 3px 0 0;
+    box-shadow: 0 12px 30px -12px rgba(23,38,42,.5); transform: translateY(14%); transition: transform .4s cubic-bezier(.22,.61,.36,1); }
+  #studio-liste .st-mini-cadre[data-vignette] .mi-page { box-shadow: none; border-radius: 0; }
+  #studio-liste .st-carte:hover .st-mini-cadre[data-vignette] { transform: translateY(6%); }
+  #studio-liste .st-score, #studio-liste .st-etiquette { z-index: 3; }
+  @media (prefers-reduced-motion: reduce) { #studio-liste .st-mini-cadre[data-vignette] { transition: none; } }
+</style>
+<style>
+  .st-mini-cadre { display: block; width: 132px; transition: transform .3s cubic-bezier(.22,.61,.36,1); }
+  .st-carte:hover .st-mini-cadre { transform: translateY(-4px); }
+  .st-carte .st-scene { padding: 22px 0 18px; }
+  .st-filtre { border-radius: 999px; padding: 7px 14px; font-size: 13.5px; color: #5D6B6D; white-space: nowrap; transition: background-color .2s, color .2s; }
+  .st-filtre:hover { background: #EFEAE1; color: #17262A; }
+  .st-filtre[aria-current="true"] { background: #17262A; color: #fff; }
+
+  .st-carte { display: flex; flex-direction: column; border-radius: 22px; background: #FFFDF9; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 8px 24px -16px rgba(23,38,42,.18); overflow: hidden; }
+  .st-carte.inactif .st-scene { filter: grayscale(.85); opacity: .7; }
+  .st-scene { position: relative; display: grid; place-items: center; padding: 22px 0 0; background: #EEEAE2; }
+
+  /* Miniature schématique : dessinée avec les couleurs et options du modèle */
+  .st-mini { position: relative; width: 132px; aspect-ratio: 210 / 297; background: #fff; border-radius: 3px 3px 0 0; box-shadow: 0 10px 26px -12px rgba(23,38,42,.45); display: flex; flex-direction: column; transition: transform .3s cubic-bezier(.22,.61,.36,1); }
+  .st-carte:hover .st-mini { transform: translateY(-4px); }
+  .st-mini .en { height: 22%; display: flex; align-items: center; gap: 6px; padding: 0 10px; }
+  .st-mini .en.bandeau { background: var(--m1); }
+  .st-mini .en.sobre { margin: 0 10px; padding: 0; border-bottom: 1.5px solid var(--m1); }
+  .st-mini .en.centre { flex-direction: column; justify-content: center; gap: 3px; }
+  .st-mini .rond { width: 17px; height: 17px; border-radius: 50%; background: var(--m2); flex-shrink: 0; }
+  .st-mini .nom { height: 5px; width: 46px; border-radius: 2px; background: var(--m1); }
+  .st-mini .en.bandeau .nom { background: #fff; }
+  .st-mini .sous { height: 3px; width: 30px; margin-top: 3px; border-radius: 2px; background: var(--m2); }
+  .st-mini .co { flex: 1; display: grid; gap: 6px; padding: 8px 10px; }
+  .st-mini .co.deux { grid-template-columns: 1fr 34%; }
+  .st-mini .co.barre { grid-template-columns: 36% 1fr; padding-left: 0; padding-top: 0; }
+  .st-mini .co.barre .lat { order: -1; background: color-mix(in srgb, var(--m1) 9%, #fff); padding: 8px 5px 0 8px; }
+  .st-mini .co.barre .pri { padding-top: 8px; }
+  .st-mini .t { height: 3px; width: 50%; border-radius: 1px; background: var(--m1); margin: 0 0 3px; }
+  .st-mini .l { height: 2px; border-radius: 1px; background: #E2E5E4; margin-bottom: 2.5px; }
+  .st-mini .l:nth-child(3n) { width: 78%; }
+
+  .st-score { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; background: #FFFDF9; padding: 4px 10px 4px 6px; font-size: 12.5px; font-weight: 600; box-shadow: 0 2px 8px -4px rgba(23,38,42,.3); }
+  .st-score svg { width: 18px; height: 18px; transform: rotate(-90deg); }
+  .st-score[data-niveau="bon"] { color: #2F7A55; }
+  .st-score[data-niveau="moyen"] { color: #9C6B1E; }
+  .st-score[data-niveau="faible"] { color: #C2553F; }
+  .st-etiquette { position: absolute; top: 12px; left: 12px; border-radius: 999px; background: #17262A; color: #F0D9B5; padding: 3px 9px; font-size: 11.5px; font-weight: 500; }
+
+  .st-bouton-icone { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; color: #5D6B6D; transition: background-color .2s, color .2s; }
+  .st-bouton-icone:hover { background: #F0ECE4; color: #17262A; }
+  .st-bascule { position: relative; width: 36px; height: 21px; flex-shrink: 0; appearance: none; border-radius: 999px; background: #D9D4CA; cursor: pointer; transition: background-color .25s; }
+  .st-bascule::after { content: ""; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .3s cubic-bezier(.22,.61,.36,1); }
+  .st-bascule:checked { background: #2F7A55; }
+  .st-bascule:checked::after { transform: translateX(15px); }
+  .st-bascule:focus-visible, .st-filtre:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+
+  .st-nouveau { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 300px; border-radius: 22px; border: 1.5px dashed #CFC8BB; color: #5D6B6D; text-align: center; transition: border-color .2s, background-color .2s, color .2s; }
+  .st-nouveau:hover { border-color: var(--a); background: #FFFDF9; color: var(--a); }
+  @media (prefers-reduced-motion: reduce) { .st-mini, .st-bascule::after { transition: none; } }
+</style>
+{% endblock %}
+
+{% block main %}
+<div id="studio-liste">
+  {% csrf_token %}
+
+  <!-- En-tête -->
+  <div class="mb-5 flex flex-wrap items-end gap-4">
+    <div class="min-w-0 flex-1">
+      <p class="max-w-xl text-[14.5px] leading-relaxed text-gris">
+        Les modèles proposés aux utilisateurs dans l'éditeur. Chaque modèle est contrôlé pour la lecture par les logiciels de tri des recruteurs (ATS).
+      </p>
+      <p class="mt-2 text-[13.5px] text-gris">
+        <strong class="font-semibold text-encre">{{ nb_total }}</strong> modèle{{ nb_total|pluralize }},
+        <strong class="font-semibold text-encre">{{ nb_actifs }}</strong> visible{{ nb_actifs|pluralize }} par les utilisateurs,
+        <strong class="font-semibold text-ok">{{ nb_ats }}</strong> sûr{{ nb_ats|pluralize }} pour les ATS
+      </p>
+    </div>
+    <a href="{% url 'studio-modele-nouveau' %}" class="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-[14.5px] font-medium text-white" style="background:var(--a)">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Créer un modèle
+    </a>
+  </div>
+
+  <!-- Filtres par style -->
+  <nav class="-mx-1 mb-5 flex gap-1 overflow-x-auto px-1 pb-1" aria-label="Filtrer par style">
+    <a href="?" class="st-filtre" {% if not filtre %}aria-current="true"{% endif %}>Tous</a>
+    {% for valeur, libelle in styles %}
+      <a href="?style={{ valeur }}" class="st-filtre" {% if filtre == valeur %}aria-current="true"{% endif %}>{% if valeur == 'ats' %}Compatible ATS{% else %}{{ libelle }}{% endif %}</a>
+    {% endfor %}
+  </nav>
+
+  <!-- Grille des modèles -->
+  <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+    {% for m in modeles %}
+    <li class="st-carte {% if not m.actif %}inactif{% endif %}" data-modele="{{ m.pk }}">
+      <a href="{% url 'studio-modele' m.pk %}" class="st-scene" style="--m1:{{ m.couleur_defaut }};--m2:{{ m.couleur_secondaire_defaut }}" aria-label="Modifier le modèle {{ m.nom }}">
+        <span class="st-mini-cadre" data-vignette="{% url 'modele-vignette' m.pk %}">{% include "cv/modeles/_miniature.html" with mini=m.mini %}</span>
+        {% if m.est_premium %}<span class="st-etiquette">Premium</span>{% endif %}
+        <span class="st-score" data-niveau="{% if m.ats.bloquant %}faible{% elif m.ats.score >= 85 %}bon{% else %}moyen{% endif %}" title="Score de lecture par les logiciels de tri">
+          <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width="5"/><circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="{{ m.ats.score }} 100"/></svg>
+          ATS {{ m.ats.score }}
+        </span>
+      </a>
+      <div class="flex flex-1 flex-col p-4">
+        <div class="flex items-start gap-2">
+          <div class="min-w-0 flex-1">
+            <h2 class="truncate font-titre text-[16.5px] font-semibold">{{ m.nom }}</h2>
+            <p class="mt-0.5 text-[13px] text-gris">{{ m.get_style_display|cut:" (lecture par robots)" }}, {{ m.get_disposition_display|lower }}</p>
+          </div>
+          <label class="mt-1 flex items-center gap-2 text-[12.5px] text-gris" title="Visible dans l'éditeur des utilisateurs">
+            <span class="sr-only">Visible par les utilisateurs</span>
+            <input type="checkbox" class="st-bascule js-activer" data-url="{% url 'studio-modele-activer' m.pk %}" {% if m.actif %}checked{% endif %}>
+          </label>
+        </div>
+        <p class="mt-2 text-[13px] text-gris">
+          <span style="font-weight:600;color:#17262A">{{ m.police_titres_defaut }}</span> et {{ m.police_texte_defaut }}
+        </p>
+        <div class="mt-auto flex items-center gap-1 pt-3">
+          <span class="mr-auto text-[12.5px] text-gris-clair">{% if m.nb_cv %}Utilisé par {{ m.nb_cv }} CV{% else %}Pas encore utilisé{% endif %}</span>
+          <form method="post" action="{% url 'studio-modele-dupliquer' m.pk %}">{% csrf_token %}
+            <button class="st-bouton-icone" title="Dupliquer" aria-label="Dupliquer {{ m.nom }}">
+              <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>
+            </button>
+          </form>
+          <a href="{% url 'studio-modele' m.pk %}" class="st-bouton-icone" title="Modifier" aria-label="Modifier {{ m.nom }}">
+            <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4zM13.5 6.5l4 4"/></svg>
+          </a>
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+    <li>
+      <a href="{% url 'studio-modele-nouveau' %}" class="st-nouveau h-full">
+        <svg class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span class="text-[14.5px] font-medium">Créer un modèle</span>
+        <span class="max-w-[220px] text-[13px] text-gris">Partez d'une page sûre pour les ATS, puis ajustez couleurs, titres et colonnes.</span>
+      </a>
+    </li>
+  </ul>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/vignettes.js' %}" defer></script>
+<script>
+  // Afficher / masquer un modèle pour les utilisateurs, sans recharger la page
+  document.querySelectorAll('.js-activer').forEach((bascule) => {
+    bascule.addEventListener('change', async () => {
+      const carte = bascule.closest('.st-carte');
+      const csrf = document.querySelector('#studio-liste [name=csrfmiddlewaretoken]').value;
+      bascule.disabled = true;
+      try {
+        const rep = await fetch(bascule.dataset.url, { method: 'POST', headers: { 'X-CSRFToken': csrf, 'X-Requested-With': 'fetch' } });
+        const json = await rep.json();
+        bascule.checked = json.actif;
+        carte.classList.toggle('inactif', !json.actif);
+      } catch (e) {
+        bascule.checked = !bascule.checked;
+      } finally {
+        bascule.disabled = false;
+      }
+    });
+  });
+</script>
+{% endblock %}

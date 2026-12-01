@@ -1,0 +1,1173 @@
+{% extends 'espace.html' %}
+{% load static %}
+{% block titre %}Mon portfolio{% endblock %}
+{% block titre_page %}Mon portfolio{% endblock %}
+
+{% block styles %}
+<style>
+  .pg { --rond: 22px; }
+  .pg-tete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .pg-etat { display: inline-flex; align-items: center; gap: 7px; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 500; }
+  .pg-etat.oui { background: #E5F1EA; color: #2F7A55; }
+  .pg-etat.non { background: #F2ECE2; color: #6B5B44; }
+  .pg-etat i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .pg-adresse { display: flex; align-items: center; gap: 6px; margin-top: 10px; border-radius: 16px; background: #FFFDF9; padding: 5px 5px 5px 14px; font-size: 14px; box-shadow: 0 1px 2px rgba(23,38,42,.05); max-width: 560px; }
+  .pg-adresse span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #4A5658; }
+  .pg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; border: 0; cursor: pointer; border-radius: 999px; padding: 10px 18px; font: 500 14.5px inherit; font-family: inherit; color: #fff; background: var(--a); text-decoration: none; transition: background-color .2s, opacity .2s; white-space: nowrap; }
+  .pg-btn:hover { background: var(--a2); }
+  .pg-btn:disabled { opacity: .55; cursor: default; }
+  .pg-btn.sec { background: #FFFDF9; color: #17262A; box-shadow: inset 0 0 0 1.5px #E6DFD3; }
+  .pg-btn.sec:hover { background: #F7F2EA; }
+  .pg-btn.pt { padding: 7px 13px; font-size: 13.5px; }
+  .pg-btn.danger { background: #FBE7E4; color: #8E2E22; }
+  .pg-btn.wa { background: #1F9E55; }
+  .pg-carte { background: #FFFDF9; border-radius: var(--rond); box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 10px 30px -22px rgba(23,38,42,.25); }
+  .pg-score { display: grid; grid-template-columns: auto 1fr; gap: 18px; align-items: center; padding: 18px 20px; margin-bottom: 18px; }
+  .pg-anneau { --v: 0; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--a) calc(var(--v) * 1%), #EFE8DC 0); }
+  .pg-anneau b { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #FFFDF9; font-size: 15px; white-space: nowrap; }
+  .pg-controle { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); margin-top: 12px; list-style: none; padding: 0; }
+  .pg-controle li { display: flex; gap: 9px; font-size: 13.5px; line-height: 1.4; padding: 8px 10px; border-radius: 12px; }
+  .pg-controle li.fait { color: #6B7476; }
+  .pg-controle li:not(.fait) { background: #FBF6EE; }
+  .pg-controle li button { all: unset; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; color: var(--a); font-weight: 500; }
+  .pg-coche { flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; margin-top: 1px; }
+  .fait .pg-coche { background: #2F7A55; color: #fff; }
+  li:not(.fait) .pg-coche { box-shadow: inset 0 0 0 1.5px #C9BBA4; }
+  .pg-grille { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1180px) { .pg-grille { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); } .pg-apercu { position: sticky; top: 84px; } }
+  .pg-onglets { display: flex; gap: 4px; overflow-x: auto; padding: 6px; scrollbar-width: none; border-bottom: 1px solid #EFE8DC; }
+  .pg-onglets::-webkit-scrollbar { display: none; }
+  .pg-onglet { all: unset; cursor: pointer; white-space: nowrap; padding: 9px 14px; border-radius: 999px; font-size: 14px; color: #4A5658; display: inline-flex; align-items: center; gap: 6px; }
+  .pg-onglet:hover { background: #F5EFE6; }
+  .pg-onglet[aria-selected="true"] { background: var(--a); color: #fff; }
+  .pg-onglet:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+  .pg-pastille { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #C2410C; color: #fff; font-size: 11px; display: inline-grid; place-items: center; }
+  .pg-panneau { padding: 20px; }
+  .pg-panneau[hidden] { display: none; }
+  .pg-panneau h2 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+  .pg-aide { font-size: 13.5px; color: #6B7476; }
+  .pg-champ { display: grid; gap: 6px; margin-top: 16px; }
+  .pg-champ > label, .pg-label { font-size: 14px; font-weight: 500; }
+  .pg-champ input[type=text], .pg-champ input[type=email], .pg-champ input[type=url], .pg-champ input:not([type]), .pg-champ textarea, .pg-champ select { width: 100%; border: 1.5px solid #E6DFD3; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14.5px; background: #fff; color: #17262A; }
+  .pg-champ input:focus, .pg-champ textarea:focus, .pg-champ select:focus { outline: none; border-color: var(--a); }
+  .pg-compteur { font-size: 12px; color: #8A9496; text-align: right; }
+  .pg-erreur { font-size: 13px; color: #A3321F; }
+  .pg-deux { display: grid; gap: 0 14px; grid-template-columns: 1fr 1fr; }
+  @media (max-width: 640px) { .pg-deux { grid-template-columns: 1fr; } }
+  .pg-pied { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #EFE8DC; }
+  .pg-case { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; margin-top: 12px; }
+  .pg-case input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--a); flex-shrink: 0; }
+  .pg-image { display: flex; align-items: center; gap: 14px; }
+  .pg-image img, .pg-image .vide { width: 86px; height: 86px; border-radius: 14px; object-fit: cover; background: #F2ECE2; display: grid; place-items: center; color: #8A9496; font-size: 12px; text-align: center; }
+
+  /* Sections */
+  .pg-sections { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 8px; }
+  .pg-section { display: grid; grid-template-columns: auto auto 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; background: #FBF8F3; border: 1.5px solid transparent; }
+  .pg-section.glisse { opacity: .5; }
+  .pg-section.cible { border-color: var(--a); }
+  .pg-section.cachee { opacity: .62; }
+  .pg-poignee { cursor: grab; color: #A8A090; padding: 4px; touch-action: none; }
+  .pg-section input[type=text] { border: 0; background: transparent; font: 500 14.5px inherit; font-family: inherit; padding: 4px 6px; border-radius: 8px; width: 100%; color: #17262A; }
+  .pg-section input[type=text]:focus { outline: none; background: #fff; box-shadow: inset 0 0 0 1.5px var(--a); }
+  .pg-section select { border: 1px solid #E6DFD3; border-radius: 10px; padding: 5px 8px; font-size: 13px; background: #fff; }
+  .pg-section .outils { display: flex; align-items: center; gap: 6px; }
+  .pg-mini { all: unset; cursor: pointer; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 999px; color: #6B7476; }
+  .pg-mini:hover { background: #EFE8DC; color: #17262A; }
+  .pg-mini[aria-pressed="true"] { color: var(--a); }
+  .pg-mini.or[aria-pressed="true"] { color: #C58B1A; }
+  .pg-mini:focus-visible { outline: 2px solid var(--a); }
+  .pg-vide-badge { font-size: 11.5px; color: #8A6A3E; background: #FBF1E1; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .pg-bascule { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
+  .pg-bascule input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; z-index: 1; }
+  .pg-bascule span { position: absolute; inset: 0; border-radius: 999px; background: #D9D0C2; transition: background .2s; }
+  .pg-bascule span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .pg-bascule input:checked + span { background: var(--a); }
+  .pg-bascule input:checked + span::after { transform: translateX(16px); }
+  .pg-bascule input:focus-visible + span { outline: 2px solid var(--a); outline-offset: 2px; }
+
+  /* Projets */
+  .pg-projets { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; }
+  .pg-projet { display: grid; grid-template-columns: 74px 1fr auto; gap: 14px; align-items: center; padding: 10px; border-radius: 18px; background: #FBF8F3; }
+  .pg-projet.brouillon { opacity: .7; }
+  .pg-vignette { width: 74px; height: 56px; border-radius: 12px; object-fit: cover; background: #EFE8DC; display: grid; place-items: center; font: 600 20px var(--font-titre, Georgia); color: #A8A090; }
+  .pg-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; }
+  .pg-badge { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: #EFE8DC; color: #5B676A; }
+  .pg-badge.ok { background: #E5F1EA; color: #2F7A55; }
+  .pg-badge.av { background: #FBF1E1; color: #8A6A3E; }
+  @media (max-width: 560px) { .pg-projet { grid-template-columns: 56px 1fr; } .pg-projet .outils { grid-column: 1 / -1; justify-content: flex-end; } .pg-vignette { width: 56px; height: 44px; } }
+
+  /* Thèmes */
+  .pg-themes { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 10px; }
+  .pg-theme { position: relative; cursor: pointer; border-radius: 16px; padding: 10px; box-shadow: inset 0 0 0 1.5px #E6DFD3; }
+  .pg-theme input { position: absolute; opacity: 0; }
+  .pg-theme:has(input:checked) { box-shadow: inset 0 0 0 2.5px var(--a); }
+  .pg-theme:has(input:focus-visible) { outline: 2px solid var(--a); outline-offset: 2px; }
+  .pg-theme .ech { height: 64px; border-radius: 10px; padding: 9px; display: flex; flex-direction: column; gap: 5px; }
+  .pg-theme .ech i { display: block; height: 7px; border-radius: 4px; }
+  .pg-theme b { display: block; margin-top: 8px; font-size: 14px; }
+  .pg-theme small { display: block; font-size: 12px; color: #6B7476; line-height: 1.35; }
+  .pg-palettes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .pg-palette { all: unset; cursor: pointer; display: flex; border-radius: 999px; overflow: hidden; box-shadow: 0 0 0 1.5px #E6DFD3; }
+  .pg-palette i { width: 20px; height: 26px; }
+  .pg-palette:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+  .pg-couleur { display: flex; align-items: center; gap: 10px; }
+  .pg-couleur input[type=color] { width: 44px; height: 38px; padding: 2px; border: 1.5px solid #E6DFD3; border-radius: 10px; background: #fff; cursor: pointer; }
+
+  /* Messages */
+  .pg-messages { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+  .pg-message { border-radius: 16px; background: #FBF8F3; }
+  .pg-message summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 12px 14px; }
+  .pg-message summary::-webkit-details-marker { display: none; }
+  .pg-message.nouveau summary b { font-weight: 700; }
+  .pg-message .point { width: 9px; height: 9px; border-radius: 50%; background: transparent; }
+  .pg-message.nouveau .point { background: #C2410C; }
+  .pg-message .texte { padding: 0 14px 14px 33px; font-size: 14.5px; white-space: pre-line; }
+  .pg-message .actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 14px 33px; }
+  .pg-filtres { display: flex; gap: 6px; margin-top: 14px; }
+  .pg-filtre { all: unset; cursor: pointer; font-size: 13px; padding: 5px 12px; border-radius: 999px; background: #F2ECE2; }
+  .pg-filtre[aria-pressed="true"] { background: #17262A; color: #fff; }
+
+  /* Aperçu */
+  .pg-apercu { overflow: hidden; }
+  .pg-apercu-barre { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #EFE8DC; }
+  .pg-apercu-barre .titre { flex: 1; font-size: 13.5px; color: #6B7476; }
+  .pg-cadre { background: #ECE6DC; display: flex; justify-content: center; height: min(78vh, 860px); }
+  .pg-cadre iframe { width: 100%; height: 100%; border: 0; background: #fff; transition: width .3s; }
+  .pg-cadre.mobile iframe { width: 390px; border-radius: 26px; margin: 14px 0; height: calc(100% - 28px); box-shadow: 0 20px 40px -20px rgba(0,0,0,.4); }
+
+  /* Statistiques */
+  .pg-chiffres { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); margin-top: 14px; }
+  .pg-chiffre { padding: 14px; border-radius: 16px; background: #FBF8F3; }
+  .pg-chiffre b { display: block; font-size: 26px; font-weight: 600; line-height: 1.1; }
+  .pg-chiffre span { font-size: 12.5px; color: #6B7476; }
+  .pg-barres { display: flex; align-items: flex-end; gap: 3px; height: 120px; margin-top: 18px; padding-bottom: 2px; border-bottom: 1px solid #E6DFD3; }
+  .pg-barres div { flex: 1; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--a); opacity: .85; position: relative; }
+  .pg-barres div:hover { opacity: 1; }
+  .pg-barres div:hover::after { content: attr(data-info); position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11.5px; background: #17262A; color: #fff; padding: 3px 7px; border-radius: 6px; z-index: 2; }
+  .pg-repartition { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; font-size: 14px; }
+  .pg-repartition .jauge { height: 6px; border-radius: 999px; background: #EFE8DC; margin-top: 4px; overflow: hidden; }
+  .pg-repartition .jauge i { display: block; height: 100%; background: var(--a); border-radius: 999px; }
+
+  .pg-google { border-radius: 14px; padding: 14px 16px; background: #fff; box-shadow: inset 0 0 0 1px #E6DFD3; font-family: Arial, sans-serif; margin-top: 10px; }
+  .pg-google .u { font-size: 12.5px; color: #4D5156; }
+  .pg-google .t { font-size: 18px; color: #1A0DAB; line-height: 1.3; margin: 3px 0; }
+  .pg-google .d { font-size: 13.5px; color: #4D5156; }
+  .pg-qr { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .pg-qr svg { width: 120px; height: 120px; border-radius: 10px; box-shadow: inset 0 0 0 1px #E6DFD3; }
+  .pg-temoin { display: grid; gap: 6px; padding: 12px 14px; border-radius: 16px; background: #FBF8F3; }
+  .pg-temoin blockquote { margin: 0; font-size: 14.5px; }
+  .pg-lien-genere { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .pg-lien-genere input { flex: 1; min-width: 200px; border: 1.5px solid #E6DFD3; border-radius: 12px; padding: 8px 10px; font-size: 13px; background: #FBF8F3; }
+  .pg-sep { border: 0; border-top: 1px solid #EFE8DC; margin: 24px 0 18px; }
+  .mq-actuel { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; padding: 14px; border-radius: 18px; background: #FBF8F3; }
+  .mq-mode { display: flex; gap: 6px; margin-top: 8px; }
+  .mq-familles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .mq-grille { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .mq-carte { border-radius: 16px; background: #FBF8F3; padding: 10px; display: grid; gap: 8px; box-shadow: inset 0 0 0 1.5px transparent; }
+  .mq-carte.actif { box-shadow: inset 0 0 0 2px var(--a); }
+  .mq-carte.essai { box-shadow: inset 0 0 0 2px #C58B1A; }
+  .mq-infos p { line-height: 1.35; }
+  .mq-boutons { display: flex; gap: 6px; }
+  .mq-boutons .pg-btn { flex: 1; }
+  /* Miniatures : la structure de chaque famille en quelques blocs */
+  .mq-mini { position: relative; aspect-ratio: 16/11; border-radius: 10px; overflow: hidden; background: var(--f); box-shadow: inset 0 0 0 1px rgba(0,0,0,.07); }
+  .mq-mini i { position: absolute; display: block; border-radius: 2px; }
+  .mq-mini .e { background: var(--e); opacity: .85; }
+  .mq-mini .e2 { background: var(--e); opacity: .25; }
+  .mq-mini .p { background: var(--p); }
+  .mq-mini .s { background: var(--s); }
+  .mq-mini .img { background: color-mix(in srgb, var(--p) 30%, var(--f)); }
+  .mq-vignette { width: 100%; aspect-ratio: 16/11; object-fit: cover; object-position: top; border-radius: 10px; background: #EFE8DC; }
+  .mq-palettes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .mq-palettes label { position: relative; display: flex; cursor: pointer; border-radius: 999px; overflow: hidden; box-shadow: 0 0 0 1.5px #E6DFD3; }
+  .mq-palettes label:has(input:checked) { box-shadow: 0 0 0 2.5px var(--a); }
+  .mq-palettes input { position: absolute; opacity: 0; }
+  .mq-palettes i { width: 14px; height: 20px; }
+  .md-cvs { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+  .md-cvs li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: #FBF8F3; }
+  .md-cvs input[type=text] { border: 1.5px solid #E6DFD3; border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 13.5px; }
+  @media (max-width: 640px) { .md-cvs li { grid-template-columns: 1fr auto; } .md-cvs input[type=text] { grid-column: 1 / -1; grid-row: 2; } }
+  .md-pres video, .md-pres iframe { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 12px; background: #000; margin-top: 10px; }
+  .md-depot { display: grid; place-items: center; gap: 4px; text-align: center; padding: 20px; border: 2px dashed #DCD2C2; border-radius: 16px; cursor: pointer; margin-top: 12px; }
+  .md-galerie { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+  .md-galerie li { display: grid; gap: 4px; padding: 6px; border-radius: 14px; background: #FBF8F3; }
+  .md-galerie input { border: 1px solid #E6DFD3; border-radius: 8px; padding: 5px 8px; font-size: 12.5px; }
+  .md-vig { position: relative; aspect-ratio: 4/3; border-radius: 10px; overflow: hidden; background: #17262A; display: grid; place-items: center; color: #fff; }
+  .md-vig img { width: 100%; height: 100%; object-fit: cover; }
+  .md-play { position: absolute; font-size: 22px; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+  .kit-cartes { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .kit-apercu { border-radius: 10px; overflow: hidden; background: #EFE8DC; display: grid; place-items: center; height: 130px; }
+  .kit-apercu img { max-width: 100%; max-height: 130px; object-fit: contain; }
+  .kit-erreur::after { content: "Image en préparation"; font-size: 12px; color: #6B7476; }
+  .kit-erreur img { display: none; }
+  .kit-textes { display: grid; gap: 8px; }
+  .kit-texte { width: 100%; border: 1.5px solid #E6DFD3; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 13.5px; background: #fff; margin-top: 8px; resize: vertical; }
+  .kit-signature { padding: 14px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px #E6DFD3; overflow-x: auto; }
+  details.pg-plier > summary { cursor: pointer; font-weight: 500; font-size: 14.5px; color: var(--a); margin-top: 14px; }
+</style>
+{% endblock %}
+
+{% block main %}
+<main class="pg mx-auto max-w-[1400px] px-4 pb-10 sm:px-6">
+  {% csrf_token %}
+  {{ sections_json|json_script:"pg-sections-donnees" }}
+
+  <div class="pg-tete">
+    <div style="min-width:0;flex:1">
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <h1 class="font-titre text-[30px] font-semibold leading-tight tracking-tight sm:text-[34px]">Mon portfolio</h1>
+        <span class="pg-etat {% if portfolio.est_publie %}oui{% else %}non{% endif %}" id="pg-etat"><i></i>{% if portfolio.est_publie %}En ligne{% else %}Brouillon, visible par vous seul{% endif %}</span>
+      </div>
+      <div class="pg-adresse">
+        <span id="pg-url">{{ url_publique }}</span>
+        <button type="button" class="pg-btn sec pt" data-copier-texte="#pg-url">Copier</button>
+        <a class="pg-btn sec pt" id="pg-ouvrir" href="{{ url_publique }}" target="_blank" rel="noopener">Ouvrir</a>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="pg-btn sec" id="pg-partager" href="https://wa.me/?text={{ url_publique|urlencode }}" target="_blank" rel="noopener" {% if not portfolio.est_publie %}hidden{% endif %}>Partager sur WhatsApp</a>
+      <button type="button" class="pg-btn" id="pg-publier" data-publie="{% if portfolio.est_publie %}1{% else %}0{% endif %}">{% if portfolio.est_publie %}Retirer de la ligne{% else %}Publier mon portfolio{% endif %}</button>
+    </div>
+  </div>
+
+  <section class="pg-carte pg-score" aria-label="Liste de contrôle">
+    <div class="pg-anneau" id="pg-anneau" style="--v: {{ score }}"><b><span id="pg-score">{{ score }}</span>%</b></div>
+    <div>
+      <p style="font-weight:600">{% if score >= 85 %}Votre portfolio est prêt à convaincre.{% elif score >= 55 %}Bonne base : quelques points le rendront plus convaincant.{% else %}Commençons par l'essentiel pour qu'il donne envie de vous recruter.{% endif %}</p>
+      <details {% if score < 85 %}open{% endif %}>
+        <summary class="pg-aide" style="cursor:pointer;margin-top:2px">{% with n=controle|length %}Liste de contrôle{% endwith %}</summary>
+        <ul class="pg-controle" id="pg-controle">
+          {% for c in controle %}<li class="{% if c.fait %}fait{% endif %}" data-cle="{{ c.cle }}"><span class="pg-coche" aria-hidden="true">{% if c.fait %}✓{% endif %}</span><span><b style="font-weight:500">{{ c.libelle }}</b>{% if not c.fait %}<br><span class="pg-aide">{{ c.conseil }}</span> {% if c.onglet == "profil" %}<a href="{% url 'profil' %}" style="color:var(--a);font-weight:500">Compléter</a>{% else %}<button type="button" data-aller="{{ c.onglet }}">Faire</button>{% endif %}{% endif %}</span></li>{% endfor %}
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <div class="pg-grille">
+    <div class="pg-carte" style="min-width:0">
+      <div class="pg-onglets" role="tablist" aria-label="Réglages du portfolio">
+        <button class="pg-onglet" role="tab" id="o-modeles" aria-controls="p-modeles" aria-selected="true">Modèles</button>
+        <button class="pg-onglet" role="tab" id="o-contenu" aria-controls="p-contenu" aria-selected="false" tabindex="-1">Sections</button>
+        <button class="pg-onglet" role="tab" id="o-projets" aria-controls="p-projets" aria-selected="false" tabindex="-1">Projets <span class="pg-aide" style="color:inherit;opacity:.7">{{ projets|length }}</span></button>
+        <button class="pg-onglet" role="tab" id="o-accueil" aria-controls="p-accueil" aria-selected="false" tabindex="-1">Accueil</button>
+        <button class="pg-onglet" role="tab" id="o-medias" aria-controls="p-medias" aria-selected="false" tabindex="-1">CV, photos et vidéos</button>
+        <button class="pg-onglet" role="tab" id="o-apparence" aria-controls="p-apparence" aria-selected="false" tabindex="-1">Apparence</button>
+        <button class="pg-onglet" role="tab" id="o-contact" aria-controls="p-contact" aria-selected="false" tabindex="-1">Messages {% if nb_nouveaux %}<span class="pg-pastille">{{ nb_nouveaux }}</span>{% endif %}</button>
+        <button class="pg-onglet" role="tab" id="o-avis" aria-controls="p-avis" aria-selected="false" tabindex="-1">Témoignages et services</button>
+        <button class="pg-onglet" role="tab" id="o-partage" aria-controls="p-partage" aria-selected="false" tabindex="-1">Partage</button>
+        <button class="pg-onglet" role="tab" id="o-stats" aria-controls="p-stats" aria-selected="false" tabindex="-1">Statistiques</button>
+      </div>
+
+      <!-- ============ Sections ============ -->
+      <div class="pg-panneau" role="tabpanel" id="p-modeles" aria-labelledby="o-modeles">
+        <div class="mq-actuel">
+          <div class="mq-mini mq-{{ modele_actif.famille }}" style="--f:{{ modele_actif.jetons.fond }};--e:{{ modele_actif.jetons.encre }};--p:{{ portfolio.couleur_principale }};--s:{{ portfolio.couleur_secondaire }}" aria-hidden="true">{% include "portfolio/_mini.html" with fam=modele_actif.famille %}</div>
+          <div style="min-width:0">
+            <p class="pg-aide">{% if modele_actif.theme %}Thème actuel{% else %}Modèle actuel{% endif %}</p>
+            <p style="font-weight:600;font-size:17px">{{ modele_actif.nom }} <span class="pg-aide" style="font-weight:400">· {{ modele_actif.secteur }}</span></p>
+            <p class="pg-aide">{{ modele_actif.famille_info.idee }}</p>
+            <div class="mq-mode" role="group" aria-label="Ambiance">
+              <button type="button" class="pg-filtre" data-mode="clair" aria-pressed="{% if modele_actif.mode_actif == 'clair' %}true{% else %}false{% endif %}">Clair</button>
+              <button type="button" class="pg-filtre" data-mode="sombre" aria-pressed="{% if modele_actif.mode_actif == 'sombre' %}true{% else %}false{% endif %}">Sombre</button>
+            </div>
+          </div>
+        </div>
+        {% if modele_actif.conseil %}<p class="pg-aide" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:#FBF6EE">Conseil pour ce métier : {{ modele_actif.conseil }}</p>{% endif %}
+        {% if peut_concevoir %}<p style="margin-top:14px"><a class="pg-btn sec pt" href="{% url 'studio-themes' %}">Ouvrir le studio des thèmes</a> <span class="pg-aide">(réservé à l'équipe de conception)</span></p>{% endif %}
+        {% if themes_publies.liste %}
+        <h2 style="margin-top:22px">{{ themes_publies.liste|length }} thème{{ themes_publies.liste|length|pluralize }} pour tous les métiers</h2>
+        <p class="pg-aide">Votre contenu s'adapte automatiquement au thème choisi. « Essayer » montre le résultat dans l'aperçu sans rien changer.</p>
+        <div class="pg-champ" style="margin-top:12px"><input type="search" id="mq-recherche" placeholder="Votre métier ou secteur : couture, juriste, développeur, ONG…" aria-label="Chercher un thème"></div>
+        <div class="mq-familles" role="group" aria-label="Filtrer par famille">
+          <button type="button" class="pg-filtre" data-famille="" aria-pressed="true">Tous</button>
+          {% if themes_publies.recommandes %}<button type="button" class="pg-filtre" data-famille="recommande" aria-pressed="false">Recommandés pour vous</button>{% endif %}
+          {% for cle, f in familles.items %}<button type="button" class="pg-filtre" data-famille="{{ cle }}" aria-pressed="false" title="{{ f.pour }}">{{ f.nom }}</button>{% endfor %}
+        </div>
+        <ul class="mq-grille" id="mq-grille">
+          {% for t in themes_publies.liste %}
+          <li class="mq-carte{% if t.slug == themes_publies.actuel %} actif{% endif %}" data-famille="{{ t.famille }}" data-recommande="{% if t.recommande %}1{% endif %}" data-cherche="{{ t.nom|lower }} {{ t.secteur|lower }} {{ t.mots_cles|lower }}" data-theme="{{ t.slug }}">
+            {% if t.vignette %}<img class="mq-vignette" src="{{ t.vignette.url }}" alt="" loading="lazy">{% else %}<div class="mq-mini mq-{{ t.famille }}" style="--f:{{ t.r.jetons.fond }};--e:{{ t.r.jetons.encre }};--p:{{ t.r.palettes.0.0 }};--s:{{ t.r.palettes.0.1 }}" aria-hidden="true">{% include "portfolio/_mini.html" with fam=t.famille %}</div>{% endif %}
+            <div class="mq-infos">
+              <p><b>{{ t.nom }}</b>{% if t.slug == themes_publies.actuel %} <span class="pg-badge ok">Actuel</span>{% endif %}{% if t.recommande %} <span class="pg-badge av">Pour vous</span>{% endif %}{% if t.est_premium %} <span class="pg-badge">Premium</span>{% endif %}</p>
+              <p class="pg-aide">{{ t.secteur|default:t.description }}</p>
+            </div>
+            {% if t.r.palettes|length > 1 %}<div class="mq-palettes" role="radiogroup" aria-label="Couleurs du thème {{ t.nom }}">{% for p in t.r.palettes %}<label title="{{ p.0 }} / {{ p.1 }}"><input type="radio" name="pal-{{ t.slug }}" value="{{ forloop.counter0 }}" {% if forloop.first %}checked{% endif %}><i style="background:{{ p.0 }}"></i><i style="background:{{ p.1 }}"></i></label>{% endfor %}</div>{% endif %}
+            <div class="mq-boutons">
+              <button type="button" class="pg-btn sec pt" data-essayer-theme="{{ t.slug }}">Essayer</button>
+              <button type="button" class="pg-btn pt" data-utiliser-theme="{{ t.slug }}" data-nom="{{ t.nom }}">Utiliser</button>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <h2 style="margin-top:22px">{{ catalogue|length }} modèles, un par métier</h2>
+        <p class="pg-aide">Chaque famille a sa propre structure de page, pas seulement des couleurs. « Essayer » montre votre contenu dans l'aperçu sans rien changer.</p>
+        <div class="pg-champ" style="margin-top:12px"><input type="search" id="mq-recherche" placeholder="Votre métier ou secteur : couture, juriste, développeur, ONG…" aria-label="Chercher un modèle"></div>
+        <div class="mq-familles" role="group" aria-label="Filtrer par famille">
+          <button type="button" class="pg-filtre" data-famille="" aria-pressed="true">Toutes</button>
+          {% for cle, f in familles.items %}<button type="button" class="pg-filtre" data-famille="{{ cle }}" aria-pressed="false" title="{{ f.pour }}">{{ f.nom }}</button>{% endfor %}
+        </div>
+        <ul class="mq-grille" id="mq-grille">
+          {% for m in catalogue %}
+          <li class="mq-carte{% if m.slug == modele_actif.slug %} actif{% endif %}" data-famille="{{ m.famille }}" data-cherche="{{ m.nom|lower }} {{ m.secteur|lower }} {{ m.famille_nom|lower }} {{ m.accroche|lower }}">
+            <div class="mq-mini mq-{{ m.famille }}" style="--f:{{ m.fond }};--e:{{ m.encre }};--p:{{ m.principale }};--s:{{ m.secondaire }}" aria-hidden="true">{% include "portfolio/_mini.html" with fam=m.famille %}</div>
+            <div class="mq-infos">
+              <p><b>{{ m.nom }}</b>{% if m.slug == modele_actif.slug %} <span class="pg-badge ok">Actuel</span>{% endif %}</p>
+              <p class="pg-aide">{{ m.secteur }}</p>
+              <p class="pg-aide" style="font-size:12.5px">Famille {{ m.famille_nom }} · {{ m.police_titres }}</p>
+            </div>
+            <div class="mq-boutons">
+              <button type="button" class="pg-btn sec pt" data-essayer="{{ m.slug }}">Essayer</button>
+              <button type="button" class="pg-btn pt" data-utiliser="{{ m.slug }}" data-nom="{{ m.nom }}">Utiliser</button>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        <p class="pg-aide" id="mq-aucun" hidden style="margin-top:12px">Aucun modèle ne correspond. Essayez un mot plus général (« santé », « artisan », « finance »).</p>
+      </div>
+
+      <div class="pg-panneau" role="tabpanel" id="p-contenu" aria-labelledby="o-contenu" hidden>
+        <h2>Ordre et contenu des sections</h2>
+        <p class="pg-aide">Glissez pour réordonner. Le contenu vient de <a href="{% url 'profil' %}" style="color:var(--a)">Mon parcours</a> : une modification là-bas met à jour le portfolio et vos CV.</p>
+        <ul class="pg-sections" id="pg-sections">
+          {% for s in sections %}
+          <li class="pg-section{% if not s.visible %} cachee{% endif %}" draggable="true" data-id="{{ s.pk }}">
+            <span class="pg-poignee" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>
+            <label class="pg-bascule" title="Afficher la section"><input type="checkbox" data-champ="visible" {% if s.visible %}checked{% endif %} aria-label="Afficher {{ s.titre_defaut }}"><span></span></label>
+            <div style="min-width:0;display:flex;align-items:center;gap:8px">
+              <input type="text" data-champ="titre" value="{{ s.titre_personnalise }}" placeholder="{{ s.titre_defaut }}" maxlength="100" aria-label="Titre affiché pour {{ s.titre_defaut }}">
+              {% if not s.a_contenu %}<span class="pg-vide-badge" title="Rien à afficher : la section restera masquée">vide</span>{% endif %}
+            </div>
+            <div class="outils">
+              {% if s.type == "projets" or s.type == "experiences" or s.type == "temoignages" or s.type == "services" %}
+              <select data-champ="mise" aria-label="Présentation">{% for v, l in mises %}<option value="{{ v }}" {% if v == s.mise_en_page %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+              {% else %}<input type="hidden" data-champ="mise" value="{{ s.mise_en_page }}">{% endif %}
+              <button type="button" class="pg-mini" data-champ="menu" aria-pressed="{% if s.dans_menu %}true{% else %}false{% endif %}" title="Lien dans le menu du site"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/></svg></button>
+              <button type="button" class="pg-mini" data-deplacer="-1" title="Monter" aria-label="Monter"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+              <button type="button" class="pg-mini" data-deplacer="1" title="Descendre" aria-label="Descendre"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        <div class="pg-pied"><button type="button" class="pg-btn" id="pg-sections-enregistrer">Enregistrer les sections</button></div>
+      </div>
+
+      <!-- ============ Projets ============ -->
+      <div class="pg-panneau" role="tabpanel" id="p-projets" aria-labelledby="o-projets" hidden>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+          <div><h2>Vos projets</h2><p class="pg-aide">L'étoile met un projet à la une, l'œil le publie ou le masque. Un projet avec une étude de cas ouvre sa propre page.</p></div>
+          <a class="pg-btn" href="{% url 'portfolio-projet-nouveau' %}"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nouveau projet</a>
+        </div>
+        {% if projets %}
+        <ul class="pg-projets" id="pg-projets">
+          {% for x in projets %}{% with img=x.image_couverture %}
+          <li class="pg-projet{% if not x.est_publie %} brouillon{% endif %}" data-id="{{ x.pk }}">
+            {% if img %}<img class="pg-vignette" src="{{ img.image.url }}" alt="" loading="lazy">{% else %}<span class="pg-vignette">{{ x.nom|first|upper }}</span>{% endif %}
+            <div style="min-width:0">
+              <a href="{% url 'portfolio-projet' x.pk %}" style="font-weight:600;text-decoration:none">{{ x.nom }}</a>
+              <div class="pg-badges">
+                {% if not x.est_publie %}<span class="pg-badge">Masqué</span>{% endif %}
+                {% if x.a_etude %}<span class="pg-badge ok">Étude de cas</span>{% else %}<span class="pg-badge av">Sans étude de cas</span>{% endif %}
+                {% if not img %}<span class="pg-badge av">Sans image</span>{% endif %}
+                {% if x.vues %}<span class="pg-badge">{{ x.vues }} vue{{ x.vues|pluralize }}</span>{% endif %}
+              </div>
+            </div>
+            <div class="outils" style="display:flex;gap:2px">
+              <button type="button" class="pg-mini or" data-projet="phare" aria-pressed="{% if x.est_phare %}true{% else %}false{% endif %}" title="À la une"><svg width="18" height="18" viewBox="0 0 24 24" fill="{% if x.est_phare %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9L12 3Z"/></svg></button>
+              <button type="button" class="pg-mini" data-projet="publier" aria-pressed="{% if x.est_publie %}true{% else %}false{% endif %}" title="Publié / masqué"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
+              <a class="pg-mini" href="{% url 'portfolio-projet' x.pk %}" title="Modifier" aria-label="Modifier"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/></svg></a>
+              <button type="button" class="pg-mini" data-projet="dupliquer" title="Dupliquer" aria-label="Dupliquer"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+              <button type="button" class="pg-mini" data-projet-deplacer="-1" title="Monter" aria-label="Monter"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+              <button type="button" class="pg-mini" data-projet-deplacer="1" title="Descendre" aria-label="Descendre"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+              <button type="button" class="pg-mini" data-projet="supprimer" data-nom="{{ x.nom }}" title="Supprimer" aria-label="Supprimer"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+            </div>
+          </li>
+          {% endwith %}{% endfor %}
+        </ul>
+        {% else %}
+        <div style="text-align:center;padding:30px 10px">
+          <p style="font-weight:600;font-size:16px">Aucun projet pour l'instant</p>
+          <p class="pg-aide" style="max-width:420px;margin:6px auto 16px">Une enquête menée, un rapport rédigé, une application livrée, un événement organisé : tout ce que vous avez réalisé et pouvez montrer est un projet.</p>
+          <a class="pg-btn" href="{% url 'portfolio-projet-nouveau' %}">Ajouter mon premier projet</a>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- ============ CV, photos et vidéos ============ -->
+      <div class="pg-panneau" role="tabpanel" id="p-medias" aria-labelledby="o-medias" hidden>
+        <h2>Vos CV sur le portfolio</h2>
+        <p class="pg-aide">Cochez les CV à montrer : le visiteur voit la première page et ouvre le PDF, toujours dans sa dernière version.</p>
+        {% if cvs %}
+        <ul class="md-cvs" id="md-cvs">
+          {% for c in cvs %}
+          <li data-id="{{ c.pk }}">
+            <label class="pg-case" style="margin:0"><input type="checkbox" data-cv {% if c.pk in cvs_publies_ids %}checked{% endif %}> <b style="font-weight:500">{{ c.titre_interne|default:c }}</b></label>
+            <input type="text" data-libelle maxlength="80" placeholder="Libellé affiché, ex. : CV en anglais" value="{% for k, v in cvs_libelles.items %}{% if k == c.pk|stringformat:'s' %}{{ v }}{% endif %}{% endfor %}" aria-label="Libellé du CV">
+            <span><button type="button" class="pg-mini" data-cv-deplacer="-1" aria-label="Monter">▲</button><button type="button" class="pg-mini" data-cv-deplacer="1" aria-label="Descendre">▼</button></span>
+          </li>
+          {% endfor %}
+        </ul>
+        <div class="pg-deux">
+          <div class="pg-champ"><label for="md-position">Place sur la page</label><select id="md-position"><option value="apres_apropos" {% if options_pf.cv_position != "debut" and options_pf.cv_position != "fin" %}selected{% endif %}>Après « À propos »</option><option value="debut" {% if options_pf.cv_position == "debut" %}selected{% endif %}>En premier</option><option value="fin" {% if options_pf.cv_position == "fin" %}selected{% endif %}>Avant le contact</option></select></div>
+        </div>
+        <div class="pg-pied"><button type="button" class="pg-btn" id="md-cvs-enregistrer">Enregistrer les CV</button></div>
+        {% else %}<p class="pg-aide" style="margin-top:10px">Créez d'abord un CV dans l'éditeur.</p>{% endif %}
+
+        <hr class="pg-sep">
+        <h2>Vidéo de présentation</h2>
+        <p class="pg-aide">Une minute face caméra : qui vous êtes, ce que vous savez faire, ce que vous cherchez. Elle s'affiche en haut du portfolio.</p>
+        {% if medias.presentation %}
+        <div class="md-pres">
+          {% if medias.presentation.fichier %}<video src="{{ medias.presentation.fichier }}" controls preload="metadata"{% if medias.presentation.miniature %} poster="{{ medias.presentation.miniature }}"{% endif %}></video>
+          {% elif medias.presentation.embed %}<iframe src="{{ medias.presentation.embed }}" title="Vidéo de présentation" loading="lazy" allowfullscreen></iframe>
+          {% else %}<a href="{{ medias.presentation.lien }}" target="_blank" rel="noopener">{{ medias.presentation.lien }}</a>{% endif %}
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px"><label class="pg-case" style="margin:0"><input type="checkbox" id="md-video-visible" {% if options_pf.video_visible is not False %}checked{% endif %}> Afficher sur le portfolio</label><button type="button" class="pg-btn danger pt" data-media-suppr="{{ medias.presentation.id }}" style="margin-left:auto">Supprimer</button></div>
+        </div>
+        {% endif %}
+        <form class="md-ajout" data-emplacement="presentation">
+          <div class="pg-deux">
+            <div class="pg-champ"><label>Lien YouTube ou Vimeo</label><input type="url" name="lien" placeholder="https://youtu.be/…"></div>
+            <div class="pg-champ"><label>ou fichier vidéo (MP4, 80 Mo max.)</label><input type="file" name="fichiers" accept="video/mp4,video/webm,video/quicktime"></div>
+          </div>
+          <div class="pg-pied"><button class="pg-btn" type="submit">{% if medias.presentation %}Remplacer la vidéo{% else %}Ajouter la vidéo{% endif %}</button></div>
+        </form>
+
+        <hr class="pg-sep">
+        <h2>Galerie photos et vidéos</h2>
+        <p class="pg-aide">Ce qui ne rentre pas dans un projet : vous en action, sur le terrain, en formation, en conférence, sur scène…</p>
+        <form class="md-ajout" data-emplacement="galerie">
+          <label class="pj-depot md-depot"><input type="file" name="fichiers" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" multiple hidden><b style="font-weight:500">Choisir des photos ou des vidéos</b><span class="pg-aide">Plusieurs à la fois · photos allégées automatiquement</span></label>
+          <div class="pg-deux"><div class="pg-champ"><label>ou lien vidéo</label><input type="url" name="lien" placeholder="https://youtu.be/…"></div><div class="pg-champ"><label>Titre (facultatif)</label><input type="text" name="titre" maxlength="150"></div></div>
+          <div class="pg-pied"><button class="pg-btn" type="submit">Ajouter à la galerie</button></div>
+        </form>
+        <ul class="md-galerie" id="md-galerie">
+          {% for g in medias.galerie %}
+          <li data-id="{{ g.id }}">
+            <div class="md-vig">{% if g.genre == "photo" %}<img src="{{ g.fichier }}" alt="">{% elif g.miniature %}<img src="{{ g.miniature }}" alt=""><span class="md-play">▶</span>{% else %}<span class="md-play" style="position:static">▶ Vidéo</span>{% endif %}</div>
+            <input type="text" value="{{ g.titre }}" placeholder="Titre" data-titre maxlength="150" aria-label="Titre">
+            <input type="text" value="{{ g.legende }}" placeholder="Légende" data-legende maxlength="300" aria-label="Légende">
+            <div style="display:flex;justify-content:space-between"><span><button type="button" class="pg-mini" data-media="monter" aria-label="Avancer">‹</button><button type="button" class="pg-mini" data-media="descendre" aria-label="Reculer">›</button></span><button type="button" class="pg-mini" data-media="supprimer" aria-label="Supprimer">×</button></div>
+          </li>
+          {% empty %}<li class="pg-aide" style="grid-column:1/-1">Galerie vide.</li>{% endfor %}
+        </ul>
+      </div>
+
+      <!-- ============ Accueil ============ -->
+      <form class="pg-panneau" role="tabpanel" id="p-accueil" aria-labelledby="o-accueil" data-onglet="accueil" hidden enctype="multipart/form-data">
+        <h2>Le haut de votre page</h2>
+        <p class="pg-aide">Les 5 premières secondes : on doit comprendre qui vous êtes et ce que vous apportez.</p>
+        <div class="pg-champ">
+          <label for="f-titre">Accroche</label>
+          <textarea id="f-titre" name="titre_accueil" rows="2" maxlength="150" data-compteur required>{{ portfolio.titre_accueil }}</textarea>
+          <div style="display:flex;justify-content:space-between;gap:8px"><span class="pg-aide">Ex. : « J'aide les ONG à prouver l'impact de leurs projets, données à l'appui. »</span><span class="pg-compteur"></span></div>
+          <span class="pg-erreur" data-erreur="titre_accueil"></span>
+        </div>
+        <div class="pg-champ">
+          <label for="f-sous">Phrase d'introduction</label>
+          <textarea id="f-sous" name="sous_titre_accueil" rows="2" maxlength="250" data-compteur>{{ portfolio.sous_titre_accueil }}</textarea>
+          <span class="pg-compteur"></span>
+        </div>
+        <div class="pg-deux">
+          <div class="pg-champ"><label for="f-cta">Texte du bouton principal</label><input id="f-cta" name="texte_appel_action" maxlength="60" value="{{ portfolio.texte_appel_action }}"></div>
+          <div class="pg-champ"><label for="f-cta-lien">Le bouton mène vers</label>
+            <input id="f-cta-lien" name="lien_appel_action" maxlength="250" value="{{ portfolio.lien_appel_action }}" list="pg-liens-cta">
+            <datalist id="pg-liens-cta"><option value="#contact">Formulaire de contact</option><option value="#projets">Mes projets</option>{% if whatsapp %}<option value="https://wa.me/{{ whatsapp }}">WhatsApp</option>{% endif %}{% if profil_pf.linkedin %}<option value="{{ profil_pf.linkedin }}">LinkedIn</option>{% endif %}</datalist>
+            <span class="pg-erreur" data-erreur="lien_appel_action"></span></div>
+        </div>
+        <div class="pg-champ">
+          <label for="f-cv">CV téléchargeable</label>
+          <select id="f-cv" name="cv_telechargeable"><option value="">Aucun</option>{% for c in cvs %}<option value="{{ c.pk }}" {% if c.pk == portfolio.cv_telechargeable_id %}selected{% endif %}>{{ c.titre_interne|default:c }}</option>{% endfor %}</select>
+          <span class="pg-aide">{% if cvs %}Le visiteur télécharge toujours la dernière version de ce CV.{% else %}Créez d'abord un CV dans l'éditeur.{% endif %}</span>
+        </div>
+        <div class="pg-champ">
+          <span class="pg-label">Image d'accueil</span>
+          <div class="pg-image">
+            {% if portfolio.image_accueil %}<img src="{{ portfolio.image_accueil.url }}" alt="" data-voir-image="image_accueil">{% else %}<span class="vide" data-voir-image="image_accueil">{% if profil_pf.photo %}Votre photo de profil{% else %}Vos initiales{% endif %}</span>{% endif %}
+            <div style="display:grid;gap:6px">
+              <input type="file" name="image_accueil" accept="image/jpeg,image/png,image/webp" aria-label="Choisir l'image d'accueil">
+              {% if portfolio.image_accueil %}<label class="pg-case" style="margin:0"><input type="checkbox" name="effacer_image_accueil" value="1"> Revenir à ma photo de profil</label>{% endif %}
+              <span class="pg-aide">Facultatif : sinon, votre photo de profil est utilisée.</span>
+            </div>
+          </div>
+          <span class="pg-erreur" data-erreur="image_accueil"></span>
+        </div>
+        <div class="pg-pied"><button class="pg-btn" type="submit">Enregistrer</button></div>
+      </form>
+
+      <!-- ============ Apparence ============ -->
+      <form class="pg-panneau" role="tabpanel" id="p-apparence" aria-labelledby="o-apparence" data-onglet="apparence" hidden enctype="multipart/form-data">
+        <h2>Apparence</h2>
+        
+        <p class="pg-aide" style="margin-top:6px">La structure de la page vient du modèle (onglet Modèles). Ici, vous ajustez les couleurs et les polices.</p>
+        <div class="pg-champ"><span class="pg-label">Couleurs</span>
+          <div class="pg-palettes">{% for c1, c2 in palettes %}<button type="button" class="pg-palette" data-palette="{{ c1 }},{{ c2 }}" aria-label="Accord {{ c1 }} et {{ c2 }}"><i style="background:{{ c1 }}"></i><i style="background:{{ c2 }}"></i></button>{% endfor %}</div>
+          <div class="pg-deux" style="margin-top:6px">
+            <label class="pg-couleur"><input type="color" name="couleur_principale" value="{{ portfolio.couleur_principale }}"> <span><b style="font-weight:500;font-size:14px">Principale</b><br><span class="pg-aide">boutons, liens</span></span></label>
+            <label class="pg-couleur"><input type="color" name="couleur_secondaire" value="{{ portfolio.couleur_secondaire }}"> <span><b style="font-weight:500;font-size:14px">Accent</b><br><span class="pg-aide">détails, étoiles</span></span></label>
+          </div>
+          <span class="pg-erreur" data-erreur="couleur_principale"></span>
+        </div>
+        <div class="pg-deux">
+          <div class="pg-champ"><label for="f-pt">Police des titres</label><select id="f-pt" name="police_titres">{% for f in polices %}<option {% if f == portfolio.police_titres %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></div>
+          <div class="pg-champ"><label for="f-px">Police du texte</label><select id="f-px" name="police_texte">{% for f in polices %}<option {% if f == portfolio.police_texte %}selected{% endif %}>{{ f }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="pg-champ"><span class="pg-label">Icône d'onglet</span>
+          <div class="pg-image">{% if portfolio.favicon %}<img src="{{ portfolio.favicon.url }}" alt="" style="width:44px;height:44px">{% endif %}<input type="file" name="favicon" accept="image/png,image/jpeg,image/webp" aria-label="Choisir l'icône d'onglet">{% if portfolio.favicon %}<label class="pg-case" style="margin:0"><input type="checkbox" name="effacer_favicon" value="1"> Retirer</label>{% endif %}</div>
+          <span class="pg-aide">Image carrée, vos initiales ou votre logo.</span>
+        </div>
+        <div class="pg-pied"><button class="pg-btn" type="submit">Enregistrer</button></div>
+      </form>
+
+      <!-- ============ Messages et contact ============ -->
+      <div class="pg-panneau" role="tabpanel" id="p-contact" aria-labelledby="o-contact" hidden>
+        <h2>Messages reçus</h2>
+        <p class="pg-aide">Chaque message arrive aussi par e-mail et dans vos notifications. Répondez vite : un recruteur relance rarement.</p>
+        {% if messages_recus %}
+        <div class="pg-filtres" role="group" aria-label="Filtrer"><button type="button" class="pg-filtre" data-filtre="tous" aria-pressed="true">Tous</button><button type="button" class="pg-filtre" data-filtre="nouveau" aria-pressed="false">Non lus</button><button type="button" class="pg-filtre" data-filtre="spam" aria-pressed="false">Indésirables</button></div>
+        <ul class="pg-messages" id="pg-messages">
+          {% for m in messages_recus %}
+          <li><details class="pg-message {{ m.statut }}" data-id="{{ m.pk }}" data-statut="{{ m.statut }}">
+            <summary><span class="point" aria-hidden="true"></span><span style="min-width:0"><b>{{ m.nom }}</b>{% if m.entreprise %} <span class="pg-aide">· {{ m.entreprise }}</span>{% endif %}<br><span class="pg-aide" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{% if m.service %}{{ m.service.titre }} · {% endif %}{{ m.sujet|default:m.message|truncatechars:90 }}</span></span><span class="pg-aide">{{ m.date_reception|date:"j M, H:i" }}</span></summary>
+            <p class="texte">{{ m.message }}</p>
+            <p class="pg-aide" style="padding:0 14px 10px 33px">{{ m.email }}{% if m.telephone %} · {{ m.telephone }}{% endif %}{% if m.statut == "repondu" %} · <b>Répondu</b>{% endif %}</p>
+            <div class="actions">
+              <a class="pg-btn pt" href="mailto:{{ m.email }}?subject=Re%20%3A%20{{ m.sujet|default:'votre message'|urlencode }}" data-statut-apres="repondu">Répondre par e-mail</a>
+              {% if m.telephone %}<a class="pg-btn pt wa" href="https://wa.me/{{ m.telephone|cut:' '|cut:'+'|cut:'-' }}" target="_blank" rel="noopener" data-statut-apres="repondu">WhatsApp</a>{% endif %}
+              {% if m.statut == "spam" %}<button type="button" class="pg-btn pt sec" data-statut="lu">Pas indésirable</button>{% else %}<button type="button" class="pg-btn pt sec" data-statut="nouveau">Non lu</button><button type="button" class="pg-btn pt sec" data-statut="spam">Indésirable</button>{% endif %}
+              <button type="button" class="pg-btn pt sec" data-statut="archive">Archiver</button>
+              <button type="button" class="pg-btn pt danger" data-statut="supprimer">Supprimer</button>
+            </div>
+          </details></li>
+          {% endfor %}
+        </ul>
+        {% if nb_archives %}<p class="pg-aide" style="margin-top:10px">{{ nb_archives }} message{{ nb_archives|pluralize }} archivé{{ nb_archives|pluralize }} (gardé{{ nb_archives|pluralize }} dans l'administration).</p>{% endif %}
+        {% else %}
+        <p style="margin-top:14px;padding:18px;border-radius:16px;background:#FBF8F3;font-size:14.5px">Aucun message pour l'instant. Partagez votre lien : sur WhatsApp, dans votre signature d'e-mail, sur LinkedIn et en haut de votre CV.</p>
+        {% endif %}
+
+        <hr class="pg-sep">
+        <form data-onglet="contact">
+          <h2>Comment vous joindre</h2>
+          <label class="pg-case"><input type="checkbox" name="formulaire_contact_actif" value="on" {% if portfolio.formulaire_contact_actif %}checked{% endif %}> <span>Formulaire de contact sur le site <span class="pg-aide">(protégé contre les robots, sans captcha)</span></span></label>
+          <label class="pg-case"><input type="checkbox" name="opt_whatsapp" value="1" {% if options_pf.whatsapp %}checked{% endif %}> <span>Bouton WhatsApp {% if whatsapp %}<span class="pg-aide">(+{{ whatsapp }})</span>{% else %}<span class="pg-aide">: renseignez votre téléphone avec l'indicatif dans <a href="{% url 'profil' %}" style="color:var(--a)">Mon parcours</a></span>{% endif %}</span></label>
+          <label class="pg-case"><input type="checkbox" name="opt_email" value="1" {% if options_pf.email %}checked{% endif %}> <span>Afficher mon e-mail <span class="pg-aide">({{ profil_pf.email_public|default:user.email }})</span></span></label>
+          <label class="pg-case"><input type="checkbox" name="opt_telephone" value="1" {% if options_pf.telephone %}checked{% endif %}> <span>Afficher mon numéro de téléphone</span></label>
+          <label class="pg-case"><input type="checkbox" name="opt_disponibilite" value="1" {% if options_pf.disponibilite %}checked{% endif %}> <span>Afficher ma disponibilité <span class="pg-aide">(réglée dans Mon parcours)</span></span></label>
+          <label class="pg-case"><input type="checkbox" name="opt_qr" value="1" {% if options_pf.qr %}checked{% endif %}> <span>Code QR en bas de page <span class="pg-aide">(pratique quand le site est ouvert sur un ordinateur)</span></span></label>
+          <div class="pg-champ"><label for="f-notif">Recevoir les messages à l'adresse</label><input id="f-notif" type="email" name="email_notification" value="{{ portfolio.email_notification }}" placeholder="{{ user.email }}"><span class="pg-erreur" data-erreur="email_notification"></span></div>
+          <div class="pg-pied"><button class="pg-btn" type="submit">Enregistrer</button></div>
+        </form>
+      </div>
+
+      <!-- ============ Témoignages et services ============ -->
+      <div class="pg-panneau" role="tabpanel" id="p-avis" aria-labelledby="o-avis" hidden>
+        <h2>Témoignages</h2>
+        <p class="pg-aide">Un ancien chef, un client, un enseignant : trois avis concrets pèsent plus qu'une longue liste de qualités.</p>
+        <form class="pg-carte" id="pg-demande" style="padding:14px;margin-top:12px;background:#FBF8F3;box-shadow:none">
+          <p style="font-weight:600;font-size:14.5px">Demander un témoignage</p>
+          <div class="pg-deux">
+            <div class="pg-champ" style="margin-top:8px"><label for="d-nom">Prénom de la personne</label><input id="d-nom" name="nom" maxlength="150" placeholder="Ex. : Aïcha"></div>
+            <div class="pg-champ" style="margin-top:8px"><label for="d-projet">À propos du projet (facultatif)</label><select id="d-projet" name="projet"><option value="">Notre collaboration en général</option>{% for x in projets %}<option value="{{ x.pk }}">{{ x.nom }}</option>{% endfor %}</select></div>
+          </div>
+          <div style="margin-top:12px"><button type="submit" class="pg-btn pt">Créer le lien à envoyer</button></div>
+          <div id="pg-demande-resultat" hidden>
+            <div class="pg-lien-genere"><input readonly aria-label="Lien de témoignage"><button type="button" class="pg-btn pt sec" data-copier-champ>Copier</button></div>
+            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><a class="pg-btn pt wa" target="_blank" rel="noopener" data-envoi="wa">Envoyer par WhatsApp</a><a class="pg-btn pt sec" data-envoi="mail">Envoyer par e-mail</a></div>
+            <p class="pg-aide" style="margin-top:6px">Valable 45 jours. Vous relisez chaque témoignage avant qu'il apparaisse.</p>
+          </div>
+        </form>
+        <div style="display:grid;gap:8px;margin-top:14px" id="pg-temoins">
+          {% for a in temoignages %}
+          <div class="pg-temoin" data-id="{{ a.pk }}">
+            <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+              <div><b style="font-size:14.5px">{{ a.auteur_nom }}</b> <span class="pg-aide">{{ a.auteur_poste }}{% if a.auteur_entreprise %}, {{ a.auteur_entreprise }}{% endif %}{% if a.projet %} · {{ a.projet.nom }}{% endif %}</span>
+                <div class="pg-badges">{% if a.visible %}<span class="pg-badge ok">Affiché</span>{% elif not a.autorisation_publication %}<span class="pg-badge av">Accord de publication manquant</span>{% else %}<span class="pg-badge av">À relire</span>{% endif %}{% if a.note %}<span class="pg-badge">{{ a.note }}/5</span>{% endif %}</div>
+              </div>
+              <div style="display:flex;gap:4px;flex-shrink:0">
+                <button type="button" class="pg-btn pt {% if a.visible %}sec{% endif %}" data-temoin="basculer">{% if a.visible %}Masquer{% else %}Afficher{% endif %}</button>
+                <button type="button" class="pg-mini" data-temoin="supprimer" aria-label="Supprimer" title="Supprimer"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+              </div>
+            </div>
+            <blockquote>« {{ a.texte }} »</blockquote>
+          </div>
+          {% empty %}<p class="pg-aide">Aucun témoignage pour l'instant.</p>{% endfor %}
+        </div>
+        <details class="pg-plier">
+          <summary>Ajouter un témoignage reçu par écrit</summary>
+          <form id="pg-temoin-ajout" style="margin-top:6px">
+            <div class="pg-deux"><div class="pg-champ"><label for="ta-nom">Auteur</label><input id="ta-nom" name="auteur_nom" maxlength="150" required></div><div class="pg-champ"><label for="ta-poste">Poste</label><input id="ta-poste" name="auteur_poste" maxlength="150"></div></div>
+            <div class="pg-champ"><label for="ta-org">Organisation</label><input id="ta-org" name="auteur_entreprise" maxlength="150"></div>
+            <div class="pg-champ"><label for="ta-texte">Témoignage</label><textarea id="ta-texte" name="texte" rows="4" required minlength="20"></textarea></div>
+            <label class="pg-case"><input type="checkbox" name="autorisation_publication" value="1"> L'auteur a accepté que son avis soit publié</label>
+            <div class="pg-pied"><button type="submit" class="pg-btn">Ajouter</button></div>
+          </form>
+        </details>
+
+        <hr class="pg-sep">
+        <h2>Ce que vous proposez</h2>
+        <p class="pg-aide">Pour les consultants, freelances et formateurs : chaque service devient un choix dans le formulaire de contact.</p>
+        <div style="display:grid;gap:8px;margin-top:12px" id="pg-services">
+          {% for sv in services %}
+          <details class="pg-temoin" data-id="{{ sv.pk }}">
+            <summary style="cursor:pointer;display:flex;justify-content:space-between;gap:8px"><b style="font-size:14.5px">{{ sv.titre }}</b><span class="pg-aide">{% if sv.actif %}{{ sv.tarif_indicatif|default:"Actif" }}{% else %}Désactivé{% endif %}</span></summary>
+            <form data-service="{{ sv.pk }}">
+              <div class="pg-champ"><label>Service</label><input name="titre" value="{{ sv.titre }}" maxlength="150" required></div>
+              <div class="pg-champ"><label>Description</label><textarea name="description" rows="3" required>{{ sv.description }}</textarea></div>
+              <div class="pg-champ"><label>Tarif indicatif</label><input name="tarif_indicatif" value="{{ sv.tarif_indicatif }}" maxlength="100"></div>
+              <label class="pg-case"><input type="checkbox" name="actif" {% if sv.actif %}checked{% endif %}> Proposé sur le site</label>
+              <div class="pg-pied"><button type="button" class="pg-btn danger pt" data-service-supprimer="{{ sv.pk }}">Supprimer</button><button class="pg-btn pt" type="submit">Enregistrer</button></div>
+            </form>
+          </details>
+          {% endfor %}
+        </div>
+        <details class="pg-plier">
+          <summary>Ajouter un service</summary>
+          <form data-service="">
+            <div class="pg-champ"><label for="sv-t">Service</label><input id="sv-t" name="titre" maxlength="150" required placeholder="Ex. : Conception d'un système de suivi-évaluation"></div>
+            <div class="pg-champ"><label for="sv-d">Description</label><textarea id="sv-d" name="description" rows="3" required placeholder="Ce que le client obtient, en 2 ou 3 phrases."></textarea></div>
+            <div class="pg-champ"><label for="sv-p">Tarif indicatif (facultatif)</label><input id="sv-p" name="tarif_indicatif" maxlength="100" placeholder="Ex. : à partir de 150 000 FCFA, sur devis…"></div>
+            <input type="hidden" name="actif" value="on">
+            <div class="pg-pied"><button class="pg-btn" type="submit">Ajouter le service</button></div>
+          </form>
+        </details>
+      </div>
+
+      <!-- ============ Partage ============ -->
+      <form class="pg-panneau" role="tabpanel" id="p-partage" aria-labelledby="o-partage" data-onglet="partage" hidden enctype="multipart/form-data">
+        <h2>Adresse et partage</h2>
+        <div class="pg-champ">
+          <label for="f-slug">Adresse de votre portfolio</label>
+          <div style="display:flex;align-items:center;gap:0;border:1.5px solid #E6DFD3;border-radius:12px;background:#fff;overflow:hidden"><span class="pg-aide" style="padding:0 2px 0 12px;white-space:nowrap">{{ request.get_host }}/p/</span><input id="f-slug" name="slug" value="{{ portfolio.slug }}" maxlength="60" required pattern="[a-z0-9\-]+" style="border:0;padding:10px 12px 10px 0;flex:1;min-width:0;font:inherit;font-size:14.5px;outline:none"></div>
+          <span class="pg-aide">Lettres minuscules, chiffres et tirets. Attention : changer d'adresse rend les anciens liens partagés inutilisables.</span>
+          <span class="pg-erreur" data-erreur="slug"></span>
+        </div>
+        <div class="pg-champ"><span class="pg-label">Partager</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <a class="pg-btn pt wa" href="https://wa.me/?text={{ url_publique|urlencode }}" target="_blank" rel="noopener">WhatsApp</a>
+            <a class="pg-btn pt sec" href="https://www.linkedin.com/sharing/share-offsite/?url={{ url_publique|urlencode }}" target="_blank" rel="noopener">LinkedIn</a>
+            <a class="pg-btn pt sec" href="https://www.facebook.com/sharer/sharer.php?u={{ url_publique|urlencode }}" target="_blank" rel="noopener">Facebook</a>
+            <button type="button" class="pg-btn pt sec" data-copier-texte="#pg-url">Copier le lien</button>
+          </div>
+        </div>
+        <div class="pg-champ"><span class="pg-label">Code QR</span>
+          <div class="pg-qr">
+            {% if qr %}{{ qr|safe }}<div style="display:grid;gap:6px;max-width:280px"><span class="pg-aide">À imprimer sur votre CV papier, une carte de visite ou un badge de salon.</span><a class="pg-btn pt sec" href="{% url 'portfolio-qr' %}">Télécharger en PNG</a>{% if portfolio.est_publie %}<a class="pg-btn pt sec" href="{% url 'portfolio-vcard' portfolio.slug %}">Ma fiche contact (.vcf)</a>{% endif %}</div>
+            {% else %}<span class="pg-aide">Installez la bibliothèque segno sur le serveur (pip install segno) pour générer le code QR.</span>{% endif %}
+          </div>
+        </div>
+        <hr class="pg-sep">
+        <h2>Kit de partage</h2>
+        <p class="pg-aide">Des images prêtes pour chaque réseau, générées depuis votre portfolio et mises à jour à chaque modification.</p>
+        <ul class="kit-cartes">
+          {% for cle, f in formats_carte.items %}
+          <li>
+            <div class="kit-apercu kit-{{ cle }}"><img src="{% url 'portfolio-carte' portfolio.slug cle %}" alt="{{ f.nom }}" loading="lazy" onerror="this.parentNode.classList.add('kit-erreur')"></div>
+            <p style="font-weight:500;font-size:14px;margin-top:6px">{{ f.nom }}</p>
+            <p class="pg-aide" style="font-size:12.5px">{{ f.largeur }} × {{ f.hauteur }} px</p>
+            <a class="pg-btn sec pt" href="{% url 'portfolio-carte' portfolio.slug cle %}?telecharger=1" style="margin-top:6px">Télécharger</a>
+          </li>
+          {% endfor %}
+        </ul>
+        <div class="pg-champ"><span class="pg-label">Messages prêts à envoyer</span>
+          <div class="kit-textes">
+            {% for canal, lib in canaux_textes %}{% with tx=textes_partage %}
+            <details class="pg-temoin"><summary style="cursor:pointer;font-weight:500;font-size:14px">{{ lib }}</summary>
+              <textarea readonly rows="{% if canal == 'linkedin' or canal == 'email' %}8{% else %}3{% endif %}" class="kit-texte" id="kt-{{ canal }}">{% if canal == "whatsapp" %}{{ tx.whatsapp }}{% elif canal == "statut" %}{{ tx.statut }}{% elif canal == "linkedin" %}{{ tx.linkedin }}{% elif canal == "email" %}{{ tx.email }}{% elif canal == "sms" %}{{ tx.sms }}{% else %}{{ tx.cv }}{% endif %}</textarea>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+                <button type="button" class="pg-btn pt sec" data-copier-zone="kt-{{ canal }}">Copier</button>
+                {% if canal == "whatsapp" or canal == "statut" %}<a class="pg-btn pt wa" href="https://wa.me/?text={% if canal == 'whatsapp' %}{{ tx.whatsapp|urlencode }}{% else %}{{ tx.statut|urlencode }}{% endif %}" target="_blank" rel="noopener">Ouvrir WhatsApp</a>{% endif %}
+                {% if canal == "linkedin" %}<a class="pg-btn pt sec" href="https://www.linkedin.com/feed/?shareActive=true&text={{ tx.linkedin|urlencode }}" target="_blank" rel="noopener">Publier sur LinkedIn</a>{% endif %}
+                {% if canal == "email" %}<a class="pg-btn pt sec" href="mailto:?subject={{ 'Mon portfolio'|urlencode }}&body={{ tx.email|urlencode }}">Ouvrir ma messagerie</a>{% endif %}
+              </div>
+              {% if canal == "statut" %}<p class="pg-aide" style="margin-top:6px">Pour un statut WhatsApp : téléchargez l'image « Statut WhatsApp » ci-dessus, publiez-la, puis collez ce texte en légende.</p>{% endif %}
+              {% if canal == "cv" %}<p class="pg-aide" style="margin-top:6px">À écrire sous votre nom, en haut du CV et de la lettre. Les visites venant du CV sont comptées à part.</p>{% endif %}
+            </details>
+            {% endwith %}{% endfor %}
+          </div>
+        </div>
+        <div class="pg-champ"><span class="pg-label">Signature d'e-mail</span>
+          <div class="kit-signature" id="kit-signature"><table cellpadding="0" cellspacing="0" style="font-family:Arial,sans-serif;font-size:13px;color:#222"><tr>{% if profil_pf.photo %}<td style="padding-right:12px;vertical-align:top"><img src="{{ request.scheme }}://{{ request.get_host }}{{ profil_pf.photo.url }}" width="64" height="64" style="border-radius:50%;display:block" alt=""></td>{% endif %}<td style="vertical-align:top;border-left:3px solid {{ portfolio.couleur_principale }};padding-left:12px"><b style="font-size:15px">{{ user.get_full_name|default:user.username }}</b><br><span style="color:#555">{{ profil_pf.titre }}</span><br>{% if profil_pf.telephone %}{{ profil_pf.telephone }}<br>{% endif %}<a href="{{ url_publique }}?via=signature" style="color:{{ portfolio.couleur_principale }};font-weight:bold;text-decoration:none">Voir mon portfolio</a></td></tr></table></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="pg-btn pt sec" id="kit-copier-signature">Copier la signature</button><span class="pg-aide">Puis collez-la dans les réglages de Gmail ou Outlook (Signature).</span></div>
+        </div>
+        <div class="pg-champ"><span class="pg-label">Version PDF</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><a class="pg-btn pt sec" href="{% url 'portfolio-pdf' portfolio.slug %}" target="_blank" rel="noopener">Ouvrir le PDF</a><span class="pg-aide">À joindre aux candidatures envoyées par e-mail, en plus du CV.</span></div>
+        </div>
+        <hr class="pg-sep">
+        <h2>Dans Google et sur les réseaux</h2>
+        <div class="pg-champ"><label for="f-mt">Titre</label><input id="f-mt" name="meta_titre" maxlength="70" value="{{ portfolio.meta_titre }}" placeholder="{{ user.get_full_name|default:user.username }} · {{ profil_pf.titre }}" data-compteur data-apercu-google="t"><span class="pg-compteur"></span></div>
+        <div class="pg-champ"><label for="f-md">Description</label><textarea id="f-md" name="meta_description" rows="2" maxlength="160" data-compteur data-apercu-google="d" placeholder="Ex. : Chargée de suivi-évaluation à Yaoundé, 6 ans d'expérience avec l'UNICEF et des ONG. Découvrez mes projets.">{{ portfolio.meta_description }}</textarea><span class="pg-compteur"></span></div>
+        <div class="pg-google" aria-hidden="true"><div class="u">{{ request.get_host }} › p › {{ portfolio.slug }}</div><div class="t" data-google="t">{{ portfolio.meta_titre|default:user.get_full_name|default:user.username }}</div><div class="d" data-google="d">{{ portfolio.meta_description|default:portfolio.sous_titre_accueil|default:"Ajoutez une description pour donner envie de cliquer." }}</div></div>
+        <div class="pg-champ"><span class="pg-label">Image de partage</span>
+          <div class="pg-image">{% if portfolio.image_partage %}<img src="{{ portfolio.image_partage.url }}" alt="" style="width:140px;height:74px">{% else %}<span class="vide" style="width:140px;height:74px">{% if profil_pf.photo %}Photo de profil{% else %}Aucune{% endif %}</span>{% endif %}
+            <div style="display:grid;gap:6px"><input type="file" name="image_partage" accept="image/jpeg,image/png,image/webp" aria-label="Choisir l'image de partage">{% if portfolio.image_partage %}<label class="pg-case" style="margin:0"><input type="checkbox" name="effacer_image_partage" value="1"> Retirer</label>{% endif %}<span class="pg-aide">1200 × 630 px : c'est l'image qui accompagne le lien sur WhatsApp et LinkedIn.</span></div></div>
+        </div>
+        <label class="pg-case"><input type="checkbox" name="indexable" {% if portfolio.indexable %}checked{% endif %}> <span>Apparaître dans Google <span class="pg-aide">(décochez pour un portfolio accessible seulement à qui a le lien)</span></span></label>
+        <div class="pg-champ"><span class="pg-label">Langues du site</span>
+          <div style="display:flex;gap:16px">{% for code, lib in langues_choix %}<label class="pg-case" style="margin:0"><input type="checkbox" name="langues" value="{{ code }}" {% if code in portfolio.liste_langues %}checked{% endif %}> {{ lib }}</label>{% endfor %}</div>
+          <span class="pg-aide">Avec deux langues, un sélecteur FR / EN apparaît. Les textes traduits de votre parcours sont utilisés, sinon le texte d'origine.</span>
+          <span class="pg-erreur" data-erreur="langues_disponibles"></span>
+        </div>
+        <details class="pg-plier"><summary>Mesure d'audience avancée</summary>
+          <div class="pg-champ"><label for="f-an">Identifiant Google Analytics (G-…) ou domaine Plausible</label><input id="f-an" name="id_analytics" maxlength="50" value="{{ portfolio.id_analytics }}"><span class="pg-aide">Facultatif : les statistiques EasyCareer fonctionnent sans. Google Analytics ne se charge qu'après l'accord du visiteur.</span></div>
+        </details>
+        <div class="pg-pied"><button class="pg-btn" type="submit">Enregistrer</button></div>
+      </form>
+
+      <!-- ============ Statistiques ============ -->
+      <div class="pg-panneau" role="tabpanel" id="p-stats" aria-labelledby="o-stats" hidden>
+        <h2>Les 30 derniers jours</h2>
+        <p class="pg-aide">Sans cookie ni adresse IP enregistrée. Vos propres visites ne sont pas comptées.</p>
+        <div class="pg-chiffres">
+          <div class="pg-chiffre"><b>{{ stats.total }}</b><span>visite{{ stats.total|pluralize }}{% if stats.evolution is not None %} · {% if stats.evolution >= 0 %}+{% endif %}{{ stats.evolution }} % vs mois précédent{% endif %}</span></div>
+          <div class="pg-chiffre"><b>{{ stats.cv }}</b><span>CV téléchargé{{ stats.cv|pluralize }}{% if stats.total %} · {{ stats.taux_cv }} % des visites{% endif %}</span></div>
+          <div class="pg-chiffre"><b>{{ stats.messages }}</b><span>message{{ stats.messages|pluralize }} reçu{{ stats.messages|pluralize }}</span></div>
+        </div>
+        <div class="pg-barres" role="img" aria-label="Visites par jour sur 30 jours">
+          {% for j in stats.serie %}<div style="height:{% if j.n %}{{ j.h }}%{% else %}2px{% endif %};{% if not j.n %}opacity:.25{% endif %}" data-info="{{ j.jour|date:'j M' }} : {{ j.n }}"></div>{% endfor %}
+        </div>
+        <div style="display:flex;justify-content:space-between" class="pg-aide"><span>{{ stats.serie.0.jour|date:"j M" }}</span><span>aujourd'hui</span></div>
+        {% if stats.total %}
+        <div class="pg-deux" style="margin-top:18px;gap:18px">
+          <div><p style="font-weight:600;font-size:14.5px">D'où viennent vos visiteurs</p><ul class="pg-repartition">{% for s, n, pc in stats.sources %}<li><div style="display:flex;justify-content:space-between"><span>{{ s }}</span><span class="pg-aide">{{ n }}</span></div><div class="jauge"><i style="width:{{ pc }}%"></i></div></li>{% endfor %}</ul></div>
+          <div><p style="font-weight:600;font-size:14.5px">Appareils</p><ul class="pg-repartition">{% for a, n, pc in stats.appareils %}<li><div style="display:flex;justify-content:space-between"><span>{{ a }}</span><span class="pg-aide">{{ pc }} %</span></div><div class="jauge"><i style="width:{{ pc }}%"></i></div></li>{% endfor %}</ul>
+            {% if stats.projets %}<p style="font-weight:600;font-size:14.5px;margin-top:16px">Projets les plus consultés</p><ul class="pg-repartition">{% for nomp, n in stats.projets %}<li style="display:flex;justify-content:space-between"><span>{{ nomp }}</span><span class="pg-aide">{{ n }}</span></li>{% endfor %}</ul>{% endif %}
+          </div>
+        </div>
+        {% else %}<p style="margin-top:16px;padding:16px;border-radius:16px;background:#FBF8F3;font-size:14.5px">{% if portfolio.est_publie %}Pas encore de visite. Ajoutez le lien à votre CV, votre signature d'e-mail et votre profil LinkedIn.{% else %}Publiez votre portfolio pour commencer à recevoir des visites.{% endif %}</p>{% endif %}
+      </div>
+    </div>
+
+    <!-- ============ Aperçu ============ -->
+    <aside class="pg-carte pg-apercu" aria-label="Aperçu du portfolio">
+      <div class="pg-apercu-barre">
+        <span class="titre">Aperçu en direct</span>
+        <button type="button" class="pg-mini" data-appareil="ordinateur" aria-pressed="true" title="Ordinateur" aria-label="Aperçu ordinateur"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+        <button type="button" class="pg-mini" data-appareil="mobile" aria-pressed="false" title="Téléphone" aria-label="Aperçu téléphone"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></button>
+        <button type="button" class="pg-mini" id="pg-recharger" title="Actualiser" aria-label="Actualiser l'aperçu"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg></button>
+        <a class="pg-mini" href="{% url 'portfolio-apercu' %}" target="_blank" rel="noopener" title="Ouvrir l'aperçu en plein écran" aria-label="Plein écran"><svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg></a>
+      </div>
+      <div class="pg-cadre" id="pg-cadre"><iframe id="pg-iframe" src="{% url 'portfolio-apercu' %}" title="Aperçu de votre portfolio" loading="lazy"></iframe></div>
+    </aside>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var jeton = (document.querySelector("[name=csrfmiddlewaretoken]") || {}).value || "";
+  var URLS = {
+    enregistrer: "{% url 'portfolio-enregistrer' %}", sections: "{% url 'portfolio-sections' %}",
+    publier: "{% url 'portfolio-publier' %}", ordre: "{% url 'portfolio-projets-ordre' %}",
+    projet: "{% url 'portfolio-projet-action' 0 'X' %}", message: "{% url 'portfolio-message' 0 %}",
+    temoinLien: "{% url 'portfolio-temoignage' 'lien' %}", temoinAjout: "{% url 'portfolio-temoignage' 'ajouter' %}",
+    temoin: "{% url 'portfolio-temoignage-action' 0 'X' %}", service: "{% url 'portfolio-service' %}",
+    serviceModif: "{% url 'portfolio-service-modifier' 0 %}", serviceSuppr: "{% url 'portfolio-service-supprimer' 0 %}"
+  };
+  function url(modele, id, action) { return modele.replace("/0/", "/" + id + "/").replace("/X/", "/" + (action || "") + "/"); }
+  function dire(m, ko) { if (window.ecToast) window.ecToast(m, ko ? "erreur" : undefined); else if (ko) alert(m); }
+  function envoyer(adresse, corps) {
+    var opts = { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": jeton, "Accept": "application/json" } };
+    if (corps instanceof FormData) opts.body = corps;
+    else { opts.body = JSON.stringify(corps || {}); opts.headers["Content-Type"] = "application/json"; }
+    return fetch(adresse, opts).then(function (r) {
+      return r.json().catch(function () { return { ok: false, erreur: "Réponse inattendue du serveur (" + r.status + ")." }; });
+    });
+  }
+  var iframe = document.getElementById("pg-iframe");
+  function rafraichir() { try { iframe.contentWindow.location.reload(); } catch (e) { iframe.src = iframe.src; } }
+  document.getElementById("pg-recharger").addEventListener("click", rafraichir);
+
+  // ---- Onglets (clavier : flèches)
+  var onglets = Array.prototype.slice.call(document.querySelectorAll(".pg-onglet"));
+  function ouvrir(nom, focus) {
+    onglets.forEach(function (o) {
+      var actif = o.id === "o-" + nom;
+      o.setAttribute("aria-selected", actif); o.tabIndex = actif ? 0 : -1;
+      document.getElementById(o.getAttribute("aria-controls")).hidden = !actif;
+      if (actif && focus) o.focus();
+    });
+    try { history.replaceState(null, "", "#" + nom); } catch (e) {}
+  }
+  onglets.forEach(function (o, i) {
+    o.addEventListener("click", function () { ouvrir(o.id.slice(2)); });
+    o.addEventListener("keydown", function (e) {
+      var k = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+      if (k) { e.preventDefault(); ouvrir(onglets[(i + k + onglets.length) % onglets.length].id.slice(2), true); }
+    });
+  });
+  var alias = { messages: "contact", avis: "avis", modeles: "modeles", medias: "medias" };
+  var h = location.hash.slice(1); h = alias[h] || h;
+  if (document.getElementById("o-" + h)) ouvrir(h);
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest("[data-aller]");
+    if (a) { ouvrir(a.dataset.aller); document.querySelector(".pg-onglets").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  });
+
+  // ---- Compteurs de caractères et aperçu Google
+  document.querySelectorAll("[data-compteur]").forEach(function (c) {
+    var sortie = c.parentNode.querySelector(".pg-compteur");
+    function maj() {
+      if (sortie) sortie.textContent = c.value.length + " / " + c.maxLength;
+      if (c.dataset.apercuGoogle) { var g = document.querySelector('[data-google="' + c.dataset.apercuGoogle + '"]'); if (g && c.value) g.textContent = c.value; }
+    }
+    c.addEventListener("input", maj); maj();
+  });
+
+  // ---- Formulaires des onglets
+  function majControle(j) {
+    if (typeof j.score === "number") {
+      document.getElementById("pg-score").textContent = j.score;
+      document.getElementById("pg-anneau").style.setProperty("--v", j.score);
+    }
+    (j.controle || []).forEach(function (cle) {
+      var li = document.querySelector('#pg-controle [data-cle="' + cle + '"]');
+      if (li && !li.classList.contains("fait")) { li.classList.add("fait"); li.querySelector(".pg-coche").textContent = "✓"; var s = li.querySelector("span:last-child"); s.innerHTML = "<b style='font-weight:500'>" + s.querySelector("b").textContent + "</b>"; }
+    });
+  }
+  document.querySelectorAll("form[data-onglet]").forEach(function (f) {
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var fd = new FormData(f), b = f.querySelector("[type=submit]");
+      fd.append("onglet", f.dataset.onglet);
+      f.querySelectorAll("[data-erreur]").forEach(function (x) { x.textContent = ""; });
+      b.disabled = true;
+      envoyer(URLS.enregistrer, fd).then(function (j) {
+        if (!j.ok) {
+          var premier = null;
+          Object.keys(j.erreurs || {}).forEach(function (k) { var x = f.querySelector('[data-erreur="' + k + '"]'); if (x) { x.textContent = j.erreurs[k]; premier = premier || x; } });
+          dire(premier ? "Corrigez le champ signalé." : (j.erreur || Object.values(j.erreurs || {}).join(" ") || "Enregistrement impossible."), true);
+          if (premier) premier.scrollIntoView({ block: "center", behavior: "smooth" });
+          return;
+        }
+        dire(j.message); majControle(j); rafraichir();
+        if (j.url) { document.getElementById("pg-url").textContent = j.url; document.getElementById("pg-ouvrir").href = j.url; }
+        if (f.querySelector("input[type=file]")) setTimeout(function () { location.reload(); }, 600);
+      }).catch(function () { dire("Pas de connexion : rien n'a été enregistré.", true); })
+        .finally(function () { b.disabled = false; });
+    });
+  });
+
+  // ---- Palettes rapides
+  document.addEventListener("click", function (e) {
+    var p = e.target.closest("[data-palette]");
+    if (!p) return;
+    var c = p.dataset.palette.split(","), f = p.closest("form");
+    f.querySelector("[name=couleur_principale]").value = c[0];
+    f.querySelector("[name=couleur_secondaire]").value = c[1];
+  });
+
+  // ---- Sections : glisser-déposer, monter / descendre, enregistrer
+  var liste = document.getElementById("pg-sections"), glisse = null;
+  liste.addEventListener("dragstart", function (e) { glisse = e.target.closest(".pg-section"); if (glisse) { glisse.classList.add("glisse"); e.dataTransfer.effectAllowed = "move"; } });
+  liste.addEventListener("dragend", function () { if (glisse) glisse.classList.remove("glisse"); liste.querySelectorAll(".cible").forEach(function (x) { x.classList.remove("cible"); }); glisse = null; });
+  liste.addEventListener("dragover", function (e) {
+    e.preventDefault();
+    var cible = e.target.closest(".pg-section");
+    if (!cible || cible === glisse) return;
+    var r = cible.getBoundingClientRect();
+    liste.insertBefore(glisse, (e.clientY - r.top) > r.height / 2 ? cible.nextSibling : cible);
+  });
+  liste.addEventListener("click", function (e) {
+    var d = e.target.closest("[data-deplacer]"), m = e.target.closest('[data-champ="menu"]');
+    if (d) { var li = d.closest(".pg-section"), v = d.dataset.deplacer === "1" ? li.nextElementSibling : li.previousElementSibling; if (v) { liste.insertBefore(li, d.dataset.deplacer === "1" ? v.nextSibling : v); d.focus(); } }
+    if (m) m.setAttribute("aria-pressed", m.getAttribute("aria-pressed") !== "true");
+  });
+  liste.addEventListener("change", function (e) { if (e.target.dataset.champ === "visible") e.target.closest(".pg-section").classList.toggle("cachee", !e.target.checked); });
+  document.getElementById("pg-sections-enregistrer").addEventListener("click", function () {
+    var b = this, lignes = Array.prototype.map.call(liste.children, function (li) {
+      return { id: li.dataset.id, visible: li.querySelector('[data-champ="visible"]').checked, titre: li.querySelector('[data-champ="titre"]').value,
+               mise: li.querySelector('[data-champ="mise"]').value, dans_menu: li.querySelector('[data-champ="menu"]').getAttribute("aria-pressed") === "true" };
+    });
+    b.disabled = true;
+    envoyer(URLS.sections, { sections: lignes }).then(function (j) { dire(j.ok ? j.message : "Enregistrement impossible.", !j.ok); if (j.ok) rafraichir(); })
+      .catch(function () { dire("Pas de connexion.", true); }).finally(function () { b.disabled = false; });
+  });
+
+  // ---- Projets
+  var listeProjets = document.getElementById("pg-projets");
+  if (listeProjets) listeProjets.addEventListener("click", function (e) {
+    var li = e.target.closest(".pg-projet"); if (!li) return;
+    var dep = e.target.closest("[data-projet-deplacer]");
+    if (dep) {
+      var v = dep.dataset.projetDeplacer === "1" ? li.nextElementSibling : li.previousElementSibling;
+      if (!v) return;
+      listeProjets.insertBefore(li, dep.dataset.projetDeplacer === "1" ? v.nextSibling : v); dep.focus();
+      envoyer(URLS.ordre, { ids: Array.prototype.map.call(listeProjets.children, function (x) { return x.dataset.id; }) }).then(function (j) { if (j.ok) rafraichir(); });
+      return;
+    }
+    var b = e.target.closest("[data-projet]"); if (!b) return;
+    var action = b.dataset.projet;
+    if (action === "supprimer" && !confirm("Supprimer définitivement le projet « " + b.dataset.nom + " » et ses images ?")) return;
+    b.disabled = true;
+    envoyer(url(URLS.projet, li.dataset.id, action), {}).then(function (j) {
+      if (!j.ok) { dire(j.erreur || "Action impossible.", true); return; }
+      dire(j.message);
+      if (action === "supprimer") { li.style.transition = "opacity .25s"; li.style.opacity = 0; setTimeout(function () { li.remove(); }, 250); }
+      else if (action === "dupliquer") location.href = j.url;
+      else {
+        b.setAttribute("aria-pressed", j.etat);
+        if (action === "phare") b.querySelector("svg").setAttribute("fill", j.etat ? "currentColor" : "none");
+        if (action === "publier") li.classList.toggle("brouillon", !j.etat);
+      }
+      rafraichir();
+    }).catch(function () { dire("Pas de connexion.", true); }).finally(function () { b.disabled = false; });
+  });
+
+  // ---- Publier / retirer
+  var bPub = document.getElementById("pg-publier");
+  bPub.addEventListener("click", function () {
+    var publier = bPub.dataset.publie !== "1";
+    if (!publier && !confirm("Retirer votre portfolio ? Les personnes qui ont le lien verront une page introuvable.")) return;
+    bPub.disabled = true;
+    envoyer(URLS.publier, { publier: publier }).then(function (j) {
+      if (!j.ok) { dire(j.erreur || "Publication impossible.", true); return; }
+      dire(j.message);
+      bPub.dataset.publie = j.publie ? "1" : "0";
+      bPub.textContent = j.publie ? "Retirer de la ligne" : "Publier mon portfolio";
+      var et = document.getElementById("pg-etat");
+      et.className = "pg-etat " + (j.publie ? "oui" : "non"); et.innerHTML = "<i></i>" + (j.publie ? "En ligne" : "Brouillon, visible par vous seul");
+      document.getElementById("pg-partager").hidden = !j.publie;
+      rafraichir();
+    }).catch(function () { dire("Pas de connexion.", true); }).finally(function () { bPub.disabled = false; });
+  });
+
+  // ---- Copier
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-copier-texte], [data-copier-champ]"); if (!b) return;
+    var texte = b.dataset.copierTexte ? document.querySelector(b.dataset.copierTexte).textContent.trim() : b.parentNode.querySelector("input").value;
+    (navigator.clipboard ? navigator.clipboard.writeText(texte) : Promise.reject()).then(function () { dire("Lien copié"); }, function () { prompt("Copiez le lien :", texte); });
+  });
+
+  // ---- Messages
+  var boite = document.getElementById("pg-messages");
+  if (boite) {
+    boite.addEventListener("toggle", function (e) {
+      var d = e.target; if (!d.open || d.dataset.statut !== "nouveau") return;
+      envoyer(url(URLS.message, d.dataset.id), { statut: "lu" }).then(function (j) { if (j.ok) { d.dataset.statut = "lu"; d.classList.remove("nouveau"); } });
+    }, true);
+    boite.addEventListener("click", function (e) {
+      var d = e.target.closest(".pg-message"); if (!d) return;
+      var apres = e.target.closest("[data-statut-apres]");
+      if (apres) { envoyer(url(URLS.message, d.dataset.id), { statut: "repondu" }); return; }
+      var b = e.target.closest("[data-statut]"); if (!b) return;
+      var s = b.dataset.statut;
+      if (s === "supprimer" && !confirm("Supprimer ce message ?")) return;
+      envoyer(url(URLS.message, d.dataset.id), { statut: s }).then(function (j) {
+        if (!j.ok) return dire("Action impossible.", true);
+        dire(j.message);
+        if (s === "supprimer" || s === "archive") d.parentNode.remove();
+        else { d.dataset.statut = s; d.className = "pg-message " + s; if (s === "nouveau") d.open = false; }
+      });
+    });
+    document.querySelectorAll("[data-filtre]").forEach(function (f) {
+      f.addEventListener("click", function () {
+        document.querySelectorAll("[data-filtre]").forEach(function (x) { x.setAttribute("aria-pressed", x === f); });
+        boite.querySelectorAll(".pg-message").forEach(function (d) {
+          var s = d.dataset.statut, v = f.dataset.filtre;
+          d.parentNode.hidden = !(v === "tous" ? s !== "spam" : s === v);
+        });
+      });
+    });
+    boite.querySelectorAll('.pg-message[data-statut="spam"]').forEach(function (d) { d.parentNode.hidden = true; });
+  }
+
+  // ---- Témoignages
+  var demande = document.getElementById("pg-demande");
+  demande.addEventListener("submit", function (e) {
+    e.preventDefault();
+    envoyer(URLS.temoinLien, { nom: demande.nom.value, projet: demande.projet.value }).then(function (j) {
+      if (!j.ok) return dire("Lien impossible à créer.", true);
+      var r = document.getElementById("pg-demande-resultat"); r.hidden = false;
+      r.querySelector("input").value = j.url;
+      r.querySelector('[data-envoi="wa"]').href = "https://wa.me/?text=" + encodeURIComponent(j.texte);
+      r.querySelector('[data-envoi="mail"]').href = "mailto:?subject=" + encodeURIComponent("Un témoignage pour mon portfolio ?") + "&body=" + encodeURIComponent(j.texte);
+    });
+  });
+  document.getElementById("pg-temoins").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-temoin]"); if (!b) return;
+    var bloc = b.closest(".pg-temoin"), a = b.dataset.temoin;
+    if (a === "supprimer" && !confirm("Supprimer ce témoignage ?")) return;
+    envoyer(url(URLS.temoin, bloc.dataset.id, a), {}).then(function (j) {
+      if (!j.ok) return dire(j.erreur || "Action impossible.", true);
+      dire(j.message);
+      if (a === "supprimer") bloc.remove();
+      else { b.textContent = j.etat ? "Masquer" : "Afficher"; b.classList.toggle("sec", j.etat); var badge = bloc.querySelector(".pg-badge"); if (badge) { badge.className = "pg-badge " + (j.etat ? "ok" : "av"); badge.textContent = j.etat ? "Affiché" : "Masqué"; } }
+      rafraichir();
+    });
+  });
+  document.getElementById("pg-temoin-ajout").addEventListener("submit", function (e) {
+    e.preventDefault();
+    envoyer(URLS.temoinAjout, new FormData(this)).then(function (j) { dire(j.ok ? j.message : j.erreur, !j.ok); if (j.ok) setTimeout(function () { location.hash = "avis"; location.reload(); }, 500); });
+  });
+
+  // ---- Services
+  document.querySelectorAll("form[data-service]").forEach(function (f) {
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var adresse = f.dataset.service ? url(URLS.serviceModif, f.dataset.service) : URLS.service;
+      envoyer(adresse, new FormData(f)).then(function (j) {
+        if (!j.ok) return dire(Object.values(j.erreurs || {}).join(" ") || "Enregistrement impossible.", true);
+        dire(j.message); setTimeout(function () { location.hash = "avis"; location.reload(); }, 500);
+      });
+    });
+  });
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-service-supprimer]"); if (!b || !confirm("Supprimer ce service ?")) return;
+    envoyer(url(URLS.serviceSuppr, b.dataset.serviceSupprimer), {}).then(function (j) { if (j.ok) { dire(j.message); b.closest("details").remove(); rafraichir(); } });
+  });
+
+  // ---- Modèles : filtres, essai, application
+  var grille = document.getElementById("mq-grille"), famille = "", recherche = document.getElementById("mq-recherche");
+  function filtrer() {
+    var q = (recherche.value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""), vus = 0;
+    grille.querySelectorAll(".mq-carte").forEach(function (c) {
+      var texte = c.dataset.cherche.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      var ok = (!famille || c.dataset.famille === famille || (famille === "recommande" && c.dataset.recommande)) && (!q || q.split(/\s+/).every(function (m) { return texte.indexOf(m) >= 0; }));
+      c.hidden = !ok; if (ok) vus++;
+    });
+    document.getElementById("mq-aucun").hidden = vus > 0;
+  }
+  recherche.addEventListener("input", filtrer);
+  document.querySelectorAll("[data-famille]").forEach(function (b) {
+    if (b.tagName !== "BUTTON") return;
+    b.addEventListener("click", function () {
+      famille = b.dataset.famille;
+      document.querySelectorAll(".mq-familles [data-famille]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+      filtrer();
+    });
+  });
+  var URL_APERCU = "{% url 'portfolio-apercu' %}";
+  grille.addEventListener("click", function (e) {
+    var essai = e.target.closest("[data-essayer]"), util = e.target.closest("[data-utiliser]");
+    if (essai) {
+      grille.querySelectorAll(".essai").forEach(function (x) { x.classList.remove("essai"); });
+      essai.closest(".mq-carte").classList.add("essai");
+      iframe.src = URL_APERCU + "?modele=" + essai.dataset.essayer;
+      if (window.innerWidth < 1180) document.querySelector(".pg-apercu").scrollIntoView({ behavior: "smooth" });
+    }
+    if (util) {
+      if (!confirm("Utiliser le modèle « " + util.dataset.nom + " » ? Couleurs, polices, ordre et titres des sections seront remplacés (votre contenu ne change pas).")) return;
+      util.disabled = true;
+      envoyer("{% url 'portfolio-modele' %}", { modele: util.dataset.utiliser }).then(function (j) {
+        if (!j.ok) { util.disabled = false; return dire(j.erreur || "Impossible d'appliquer ce modèle.", true); }
+        dire(j.message); setTimeout(function () { location.hash = "modeles"; location.reload(); }, 400);
+      });
+    }
+  });
+  document.querySelectorAll("[data-mode]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      envoyer("{% url 'portfolio-modele' %}", {% if modele_actif.theme %}{ theme: "{{ modele_actif.slug }}", mode: b.dataset.mode, palette: {{ options_pf.palette|default:0 }}, garder_sections: true }{% else %}{ modele: "{{ modele_actif.slug }}", mode: b.dataset.mode }{% endif %}).then(function (j) {
+        if (j.ok) { dire(b.dataset.mode === "sombre" ? "Ambiance sombre appliquée" : "Ambiance claire appliquée"); setTimeout(function () { location.hash = "modeles"; location.reload(); }, 400); }
+      });
+    });
+  });
+
+  // ---- Thèmes du studio : essayer / utiliser avec la palette choisie
+  function paletteDe(slug) { var r = document.querySelector('input[name="pal-' + slug + '"]:checked'); return r ? r.value : 0; }
+  document.addEventListener("click", function (e) {
+    var es = e.target.closest("[data-essayer-theme]"), ut = e.target.closest("[data-utiliser-theme]");
+    if (es) {
+      document.querySelectorAll(".mq-carte.essai").forEach(function (x) { x.classList.remove("essai"); });
+      es.closest(".mq-carte").classList.add("essai");
+      iframe.src = URL_APERCU + "?theme=" + es.dataset.essayerTheme + "&palette=" + paletteDe(es.dataset.essayerTheme);
+      if (window.innerWidth < 1180) document.querySelector(".pg-apercu").scrollIntoView({ behavior: "smooth" });
+    }
+    if (ut) {
+      if (!confirm("Utiliser le thème « " + ut.dataset.nom + " » ? Votre contenu ne change pas.")) return;
+      ut.disabled = true;
+      envoyer("{% url 'portfolio-modele' %}", { theme: ut.dataset.utiliserTheme, palette: paletteDe(ut.dataset.utiliserTheme) }).then(function (j) {
+        if (!j.ok) { ut.disabled = false; if (j.premium && confirm(j.erreur + " Voir les offres ?")) location.href = j.premium; else dire(j.erreur || "Impossible.", true); return; }
+        dire(j.message); setTimeout(function () { location.hash = "modeles"; location.reload(); }, 400);
+      });
+    }
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.name && e.target.name.indexOf("pal-") === 0) {
+      var c = e.target.closest(".mq-carte"); if (c && c.classList.contains("essai")) c.querySelector("[data-essayer-theme]").click();
+    }
+  });
+
+  // ---- CV publiés
+  var listeCV = document.getElementById("md-cvs");
+  if (listeCV) {
+    listeCV.addEventListener("click", function (e) {
+      var d = e.target.closest("[data-cv-deplacer]"); if (!d) return;
+      var li = d.closest("li"), v = d.dataset.cvDeplacer === "1" ? li.nextElementSibling : li.previousElementSibling;
+      if (v) listeCV.insertBefore(li, d.dataset.cvDeplacer === "1" ? v.nextSibling : v);
+    });
+    document.getElementById("md-cvs-enregistrer").addEventListener("click", function () {
+      var cvs = []; listeCV.querySelectorAll("li").forEach(function (li) { if (li.querySelector("[data-cv]").checked) cvs.push({ id: li.dataset.id, libelle: li.querySelector("[data-libelle]").value }); });
+      var vv = document.getElementById("md-video-visible");
+      envoyer("{% url 'portfolio-cvs' %}", { cvs: cvs, position: document.getElementById("md-position").value, video_visible: vv ? vv.checked : true })
+        .then(function (j) { dire(j.ok ? j.message : "Enregistrement impossible.", !j.ok); if (j.ok) rafraichir(); });
+    });
+  }
+  var vv = document.getElementById("md-video-visible");
+  if (vv) vv.addEventListener("change", function () { var b = document.getElementById("md-cvs-enregistrer"); if (b) b.click(); else envoyer("{% url 'portfolio-cvs' %}", { cvs: [], video_visible: vv.checked }).then(function () { rafraichir(); }); });
+
+  // ---- Médias : ajout, légendes, ordre, suppression
+  document.querySelectorAll("form.md-ajout").forEach(function (f) {
+    var entree = f.querySelector(".md-depot input");
+    if (entree) entree.addEventListener("change", function () { if (entree.files.length) f.requestSubmit(); });
+    f.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var fd = new FormData(f); fd.append("emplacement", f.dataset.emplacement);
+      var b = f.querySelector("[type=submit]"); b.disabled = true; b.textContent = "Envoi en cours…";
+      envoyer("{% url 'portfolio-media-ajouter' %}", fd).then(function (j) {
+        (j.erreurs || []).forEach(function (m) { dire(m, true); });
+        if (j.ok) { dire(j.message); setTimeout(function () { location.hash = "medias"; location.reload(); }, 500); }
+        else { b.disabled = false; b.textContent = "Réessayer"; }
+      }).catch(function () { dire("Envoi interrompu. Vérifiez votre connexion.", true); b.disabled = false; });
+    });
+  });
+  var modeleMedia = "{% url 'portfolio-media-action' 0 'X' %}";
+  function urlMedia(id, a) { return modeleMedia.replace("/0/", "/" + id + "/").replace("/X/", "/" + a + "/"); }
+  document.addEventListener("click", function (e) {
+    var s = e.target.closest("[data-media-suppr]");
+    if (s && confirm("Supprimer la vidéo de présentation ?")) envoyer(urlMedia(s.dataset.mediaSuppr, "supprimer"), {}).then(function () { location.hash = "medias"; location.reload(); });
+    var b = e.target.closest("[data-media]"); if (!b) return;
+    var li = b.closest("li"), a = b.dataset.media;
+    if (a === "supprimer" && !confirm("Supprimer ce média ?")) return;
+    envoyer(urlMedia(li.dataset.id, a), {}).then(function (j) {
+      if (!j.ok) return dire("Action impossible.", true);
+      if (a === "supprimer") li.remove();
+      else { var v = a === "monter" ? li.previousElementSibling : li.nextElementSibling; if (v) li.parentNode.insertBefore(li, a === "monter" ? v : v.nextSibling); }
+      rafraichir();
+    });
+  });
+  var galerieG = document.getElementById("md-galerie");
+  if (galerieG) galerieG.addEventListener("change", function (e) {
+    var li = e.target.closest("li[data-id]"); if (!li) return;
+    envoyer(urlMedia(li.dataset.id, "legende"), { titre: li.querySelector("[data-titre]").value, legende: li.querySelector("[data-legende]").value }).then(function (j) { if (j.ok) { dire(j.message); rafraichir(); } });
+  });
+
+  // ---- Kit de partage : copier textes et signature
+  document.addEventListener("click", function (e) {
+    var z = e.target.closest("[data-copier-zone]"); if (!z) return;
+    var t = document.getElementById(z.dataset.copierZone); t.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(function () { dire("Texte copié"); }, function () { document.execCommand("copy"); dire("Texte copié"); });
+  });
+  var bSig = document.getElementById("kit-copier-signature");
+  if (bSig) bSig.addEventListener("click", function () {
+    var bloc = document.getElementById("kit-signature");
+    try {
+      var item = new ClipboardItem({ "text/html": new Blob([bloc.innerHTML], { type: "text/html" }), "text/plain": new Blob([bloc.innerText], { type: "text/plain" }) });
+      navigator.clipboard.write([item]).then(function () { dire("Signature copiée"); });
+    } catch (x) {
+      var r = document.createRange(); r.selectNodeContents(bloc); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); document.execCommand("copy"); sel.removeAllRanges(); dire("Signature copiée");
+    }
+  });
+
+  // ---- Aperçu ordinateur / téléphone
+  document.querySelectorAll("[data-appareil]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("[data-appareil]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); });
+      document.getElementById("pg-cadre").classList.toggle("mobile", b.dataset.appareil === "mobile");
+    });
+  });
+})();
+</script>
+{% endblock %}

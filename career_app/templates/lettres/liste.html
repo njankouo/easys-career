@@ -1,0 +1,114 @@
+{% extends 'espace.html' %}
+{% load static %}
+{% block titre %}Mes lettres de motivation{% endblock %}
+{% block titre_page %}Mes lettres{% endblock %}
+
+{% block styles %}
+<style>
+  .ll-tete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+  .ll-bouton { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 12px 22px; font-size: 15px; font-weight: 500; color: #fff; background: var(--a); transition: background-color .2s; }
+  .ll-bouton:hover { background: var(--a2); }
+  .ll-filtres { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .ll-filtre { border-radius: 999px; padding: 7px 14px; font-size: 13.5px; background: #FFFDF9; color: #4A5658; box-shadow: 0 1px 2px rgba(23,38,42,.05); }
+  .ll-filtre[aria-current="true"] { background: var(--a); color: #fff; }
+  .ll-filtre b { margin-left: 4px; font-weight: 600; opacity: .7; }
+  .ll-grille { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .ll-carte { position: relative; display: flex; flex-direction: column; border-radius: 24px; background: #FFFDF9; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 10px 30px -22px rgba(23,38,42,.25); transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; }
+  .ll-carte:hover { transform: translateY(-3px); box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 22px 40px -24px rgba(23,38,42,.35); }
+  .ll-fond { display: block; padding: 16px 16px 0; border-radius: 24px 24px 0 0; background: #F2ECE2; }
+  .ll-page { display: block; position: relative; overflow: hidden; aspect-ratio: 210 / 297; max-height: 250px; margin: 0 auto; border-radius: 6px 6px 0 0; background: #fff; box-shadow: 0 10px 24px -14px rgba(23,38,42,.4); }
+  .ll-corps { padding: 14px 16px 12px; }
+  .ll-statut { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 500; }
+  .ll-statut.brouillon { background: #FBF1E1; color: #8A6A3E; }
+  .ll-statut.finalisee { background: #E5F1EA; color: #2F7A55; }
+  .ll-statut.envoyee { background: var(--as); color: var(--ink); }
+  .ll-statut.archivee { background: #EEE; color: #6B7476; }
+  .ll-actions { display: flex; gap: 2px; padding: 0 10px 10px; margin-top: auto; }
+  .ll-action { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; color: #6B7476; }
+  .ll-action:hover { background: #F2ECE2; color: #17262A; }
+  .ll-vide { border-radius: 30px; background: #FFFDF9; padding: 40px 28px; text-align: center; box-shadow: 0 10px 30px -22px rgba(23,38,42,.25); }
+</style>
+{% endblock %}
+
+{% block main %}
+<main class="mx-auto max-w-[1240px] px-4 pb-10 sm:px-6">
+  {% csrf_token %}
+  <div class="ll-tete">
+    <div>
+      <h1 class="font-titre text-[30px] font-semibold leading-tight tracking-tight sm:text-[36px]">Mes lettres de motivation</h1>
+      <p class="mt-1 text-[14.5px] text-gris">{% if total %}{{ total }} lettre{{ total|pluralize }}. Chacune s'assortit au CV de votre choix.{% else %}Une lettre par candidature, assortie à votre CV.{% endif %}</p>
+    </div>
+    <div class="flex flex-wrap items-center gap-3">
+    <a href="{% url 'lettres-modeles' %}" class="ll-bouton" style="background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px #E2DACB">Choisir un modèle</a>
+    <a href="{% url 'lettre-nouvelle' %}" class="ll-bouton">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Nouvelle lettre
+    </a>
+    </div>
+  </div>
+
+  {% if total %}
+  <nav class="ll-filtres" aria-label="Filtrer par statut">
+    <a href="{% url 'lettres-liste' %}" class="ll-filtre" aria-current="{% if not statut %}true{% else %}false{% endif %}">Toutes<b>{{ total }}</b></a>
+    {% for s, lib, n in filtres %}{% if n %}<a href="?statut={{ s }}" class="ll-filtre" aria-current="{% if statut == s %}true{% else %}false{% endif %}">{{ lib }}<b>{{ n }}</b></a>{% endif %}{% endfor %}
+  </nav>
+
+  <ul class="ll-grille">
+    {% for l in lettres %}
+    <li class="ll-carte" data-lettre="{{ l.pk }}">
+      <a href="{% url 'lettre' l.pk %}" class="ll-fond" aria-label="Ouvrir la lettre {{ l.titre }}">
+        <span class="ll-page" data-vignette="{% url 'lettre-apercu' l.pk %}?v={{ l.date_modification|date:'U' }}"></span>
+      </a>
+      <div class="ll-corps">
+        <span class="ll-statut {{ l.statut }}">{{ l.get_statut_display }}</span>
+        <p class="mt-2 line-clamp-2 font-medium leading-snug">{{ l.poste_vise }}</p>
+        <p class="truncate text-[13px] text-gris">{{ l.entreprise|default:"Organisation à préciser" }} · {{ l.date_modification|date:"j M Y" }}</p>
+      </div>
+      <div class="ll-actions">
+        <a href="{% url 'lettre' l.pk %}" class="ll-action" title="Modifier" aria-label="Modifier"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/></svg></a>
+        <a href="{% url 'lettre-pdf' l.pk %}" class="ll-action" title="Télécharger en PDF" aria-label="Télécharger en PDF"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></a>
+        <a href="{% url 'lettre-word' l.pk %}" class="ll-action" title="Télécharger en Word" aria-label="Télécharger en Word"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="m8 9 1.5 6L12 10l2.5 5L16 9"/></svg></a>
+        <button type="button" class="ll-action" data-url="{% url 'lettre-dupliquer' l.pk %}" data-faire="dupliquer" title="Dupliquer" aria-label="Dupliquer"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+        <button type="button" class="ll-action ml-auto" data-url="{% url 'lettre-supprimer' l.pk %}" data-faire="supprimer" data-titre="{{ l.titre }}" title="Supprimer" aria-label="Supprimer"><svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
+      </div>
+    </li>
+    {% empty %}
+    <li class="text-gris">Aucune lettre avec ce statut.</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="ll-vide">
+    <svg class="mx-auto h-12 w-12" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true" style="stroke:var(--a)"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg>
+    <h2 class="mt-4 font-titre text-[22px] font-semibold">Votre première lettre en quelques minutes</h2>
+    <p class="mx-auto mt-2 max-w-md text-[14.5px] text-gris">Réponse à une offre, candidature spontanée, stage, relance ou remerciement après entretien : l'assistant part de votre parcours, vous gardez la main sur chaque phrase.</p>
+    <div class="mt-6 flex flex-wrap justify-center gap-3">
+      <a href="{% url 'lettre-nouvelle' %}" class="ll-bouton">Écrire une lettre</a>
+      <a href="{% url 'candidature-nouvelle' %}" class="rounded-full border border-gris-trait px-5 py-3 text-[15px] hover:bg-creme">Partir d'une offre (CV + lettre)</a>
+    </div>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var jeton = (document.querySelector("[name=csrfmiddlewaretoken]") || {}).value || "";
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-faire]");
+    if (!b) return;
+    if (b.dataset.faire === "supprimer" && !confirm("Supprimer définitivement « " + b.dataset.titre + " » ?")) return;
+    b.disabled = true;
+    fetch(b.dataset.url, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": jeton } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j.ok) throw new Error();
+        if (b.dataset.faire === "supprimer") { var carte = b.closest(".ll-carte"); carte.style.opacity = "0"; setTimeout(function () { carte.remove(); }, 250); }
+        else location.href = j.url;
+      })
+      .catch(function () { b.disabled = false; alert("L'action n'a pas abouti. Vérifiez votre connexion."); });
+  });
+})();
+</script>
+{% endblock %}

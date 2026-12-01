@@ -1,0 +1,86 @@
+{% comment %}
+  Contenu d'exemple et assistant de rédaction (éditeur de CV).
+  À inclure en haut du panneau « Contenu » : {% include "cv/_contenu_ia.html" %}
+  Contexte : cv, exemple_etat, niveaux_exemple, assistant_restant, assistant_quota.
+  Le comportement est dans js/contenu-ia.js.
+{% endcomment %}
+<style>
+  /* Bandeau */
+  .ci-bandeau { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; border-radius: 20px; padding: 14px 16px;
+                background: #FBF3E4; border: 1px solid #EBD9B8; }
+  .ci-bandeau[hidden] { display: none; }
+  .ci-bandeau .ci-icone { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 12px; background: #F0D9B5; color: #5A3F12; }
+  .ci-inspiration { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; border-radius: 20px; padding: 12px 14px; border: 1.5px dashed #D9D1C3; }
+  .ci-inspiration[hidden] { display: none; }
+  .ci-niveaux { display: inline-flex; padding: 3px; border-radius: 999px; background: #EFE9DF; }
+  .ci-niveaux button { border-radius: 999px; padding: 5px 11px; font-size: 12.5px; color: #5D6B6D; transition: background-color .2s, color .2s; }
+  .ci-niveaux button:hover { color: #17262A; }
+  .ci-niveaux button[aria-pressed="true"] { background: #FFFDF9; color: #17262A; font-weight: 500; box-shadow: 0 1px 3px rgba(23,38,42,.12); }
+  .ci-btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 500; transition: background-color .2s, opacity .2s; }
+  .ci-btn:disabled { opacity: .5; pointer-events: none; }
+  .ci-btn-plein { background: var(--a); color: #fff; }
+  .ci-btn-trait { border: 1px solid #DCCFB8; color: #5A3F12; background: #FFFDF9; }
+  .ci-btn-trait:hover { background: #fff; }
+
+  /* Éléments d'exemple dans les listes */
+  .ci-ex-pastille { flex-shrink: 0; border-radius: 999px; padding: 2px 7px; font-size: 10.5px; font-weight: 600; background: #F0D9B5; color: #5A3F12; }
+  .ci-ex-actions { gap: 2px; flex-wrap: wrap; }
+  .ci-ex-actions button { border-radius: 999px; padding: 3px 8px; font-size: 11.5px; color: #5D6B6D; }
+  .ci-ex-actions button:hover { background: #F1ECE3; color: #17262A; }
+  .ci-ex-actions .ci-effacer:hover { background: #FBEAE5; color: #C2553F; }
+  li.ci-exemple > .ed-ligne { background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(240,217,181,.22) 8px 16px); border-radius: 14px; }
+  .ed-puce.ci-exemple { border-style: dashed !important; border-color: #D6B67F !important; background: #FBF3E4 !important; }
+  .ci-puce-x { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 4px; border-radius: 999px; color: #9C6B1E; }
+  .ci-puce-x:hover { background: #F0D9B5; color: #5A3F12; }
+  .ci-champ-exemple { border-style: dashed !important; border-color: #D6B67F !important; background: #FFFBF3 !important; }
+  .ci-etiquette { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ci-outils { display: inline-flex; align-items: center; gap: 4px; }
+  .ci-lien { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 3px 9px; font-size: 12px; font-weight: 500; color: #5D6B6D; white-space: nowrap; }
+  .ci-lien:hover { background: #F1ECE3; color: #17262A; }
+  .ci-lien.ci-ia { color: #7A4F0E; background: #FBF3E4; }
+  .ci-lien.ci-ia:hover { background: #F5E5C8; }
+  .ci-lien:disabled { opacity: .5; pointer-events: none; }
+
+  /* Propositions de l'assistant */
+  .ci-propositions { margin-top: 8px; border-radius: 16px; background: #FFFDF9; border: 1px solid #EBD9B8; box-shadow: 0 10px 24px -18px rgba(23,38,42,.35); overflow: hidden; animation: ci-entree .25s ease; }
+  @keyframes ci-entree { from { opacity: 0; transform: translateY(-4px); } }
+  .ci-propositions header { display: flex; align-items: center; gap: 8px; padding: 9px 12px; font-size: 12.5px; color: #7A4F0E; background: #FBF3E4; }
+  .ci-proposition { display: block; width: 100%; padding: 10px 12px; border-top: 1px solid #F1EBE0; text-align: left; font-size: 13.5px; line-height: 1.45; white-space: pre-line; transition: background-color .15s; }
+  .ci-proposition:hover, .ci-proposition:focus-visible { background: #FBF6EC; outline: none; }
+  .ci-proposition span { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; color: var(--a); }
+  .ci-propositions footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border-top: 1px solid #F1EBE0; font-size: 12px; color: #7A8587; }
+  .ci-chargement { display: flex; align-items: center; gap: 8px; padding: 14px 12px; font-size: 13px; color: #7A8587; }
+  .ci-chargement i { width: 14px; height: 14px; border-radius: 999px; border: 2px solid #E8D7B6; border-top-color: #9C6B1E; animation: ci-tourne .8s linear infinite; }
+  @keyframes ci-tourne { to { transform: rotate(360deg); } }
+  .ci-puces-ia { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-top: 1px solid #F1EBE0; }
+  .ci-puces-ia button { border-radius: 999px; border: 1px solid #E2DCD1; padding: 5px 10px; font-size: 12.5px; transition: background-color .15s, border-color .15s; }
+  .ci-puces-ia button[aria-pressed="true"] { background: var(--a); border-color: var(--a); color: #fff; }
+  .ci-erreur { padding: 12px; font-size: 13px; color: #C2553F; }
+  @media (prefers-reduced-motion: reduce) { .ci-propositions { animation: none; } .ci-chargement i { animation-duration: 2s; } }
+</style>
+
+{{ exemple_etat|json_script:"ci-etat" }}
+<div id="ci-config" hidden
+     data-url-exemple="{% url 'cv-exemple' cv.pk %}"
+     data-url-assistant="{% url 'cv-assistant' cv.pk %}"
+     data-restant="{% if assistant_restant is None %}illimite{% else %}{{ assistant_restant }}{% endif %}"
+     data-quota="{{ assistant_quota }}"></div>
+
+<!-- Le CV contient un exemple -->
+<div class="ci-bandeau" id="ci-bandeau" role="status" {% if not exemple_etat.total %}hidden{% endif %}>
+  <span class="ci-icone" aria-hidden="true"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></span>
+  <div class="min-w-0 flex-1">
+    <p class="text-[14.5px] font-medium">Votre CV contient un exemple</p>
+    <p class="text-[13px] text-gris">{{ exemple_etat.total }} élément{{ exemple_etat.total|pluralize }} d'exemple à remplacer par les vôtres : modifiez, gardez ou effacez.</p>
+  </div>
+  <button type="button" class="ci-btn ci-btn-trait" data-ci-effacer-tout>Effacer tout l'exemple</button>
+</div>
+
+<!-- Besoin d'inspiration : remplir avec un exemple -->
+<div class="ci-inspiration" id="ci-inspiration" {% if exemple_etat.total %}hidden{% endif %}>
+  <p class="min-w-0 flex-1 text-[13.5px]"><span class="font-medium">Page blanche ?</span> <span class="text-gris">Partez d'un exemple rédigé, puis remplacez-le par votre parcours.</span></p>
+  <div class="ci-niveaux" role="group" aria-label="Niveau de l'exemple">
+    {% for valeur, libelle in niveaux_exemple %}<button type="button" data-niveau="{{ valeur }}" aria-pressed="{% if valeur == 'confirme' %}true{% else %}false{% endif %}">{{ libelle }}</button>{% endfor %}
+  </div>
+  <button type="button" class="ci-btn ci-btn-plein" data-ci-remplir>Remplir avec l'exemple</button>
+</div>

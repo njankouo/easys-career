@@ -1,0 +1,46 @@
+{% comment %}
+  Palette de recherche (Ctrl K, ou clic sur la recherche). Le contenu est construit par js/espace.js :
+  pages de la barre latérale, documents de l'utilisateur, actions.
+{% endcomment %}
+<style>
+  #palette { width: min(640px, calc(100vw - 24px)); max-height: min(560px, calc(100dvh - 120px)); margin: 12vh auto auto; padding: 0; border: 0;
+             border-radius: 22px; background: #FFFDF9; color: #17262A; box-shadow: 0 40px 90px -30px rgba(8,26,30,.55), 0 0 0 1px rgba(23,38,42,.06); overflow: hidden; }
+  #palette[open] { display: flex; flex-direction: column; animation: pa-entree .22s cubic-bezier(.22,.61,.36,1); }
+  #palette::backdrop { background: rgba(18,32,36,.38); backdrop-filter: blur(2px); }
+  @keyframes pa-entree { from { opacity: 0; transform: translateY(-8px) scale(.985); } }
+  .pa-champ { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid #EFE9DF; }
+  .pa-champ input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 16.5px; color: #17262A; }
+  .pa-champ input:focus { outline: none; }
+  .pa-champ input::placeholder { color: #9AA3A4; }
+  .pa-kbd { border-radius: 6px; border: 1px solid #E2DCD1; background: #F6F2EA; padding: 1px 6px; font-size: 11px; color: #5D6B6D; font-family: inherit; }
+  #pa-liste { flex: 1; overflow-y: auto; padding: 6px 8px 10px; }
+  .pa-groupe { padding: 10px 10px 4px; font-size: 12px; color: #9AA3A4; }
+  .pa-item { display: flex; align-items: center; gap: 12px; border-radius: 12px; padding: 10px; cursor: pointer; }
+  .pa-item[aria-selected="true"] { background: var(--as); color: var(--ink); }
+  .pa-item .pa-ic { display: grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0; border-radius: 10px; background: #F1ECE3; color: var(--a); }
+  .pa-item[aria-selected="true"] .pa-ic { background: #FFFDF9; }
+  .pa-item .pa-ic svg { width: 18px; height: 18px; }
+  .pa-item .pa-sous { display: block; font-size: 12.5px; color: #7A8587; }
+  .pa-item[aria-selected="true"] .pa-sous { color: inherit; opacity: .75; }
+  .pa-item mark { background: transparent; color: inherit; font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--a) 40%, transparent); text-underline-offset: 3px; }
+  .pa-vide { padding: 28px 16px; text-align: center; font-size: 14px; color: #7A8587; }
+  .pa-pied { display: flex; gap: 16px; padding: 10px 18px; border-top: 1px solid #EFE9DF; font-size: 12px; color: #7A8587; }
+  @media (max-width: 640px) { #palette { margin-top: 10px; max-height: calc(100dvh - 20px); } .pa-pied { display: none; } }
+  @media (prefers-reduced-motion: reduce) { #palette[open] { animation: none; } }
+</style>
+<dialog id="palette" aria-label="Rechercher dans votre espace"
+        data-nouveau-cv="{% url 'editeur-cv-principal' %}"
+        data-modeles="{% url 'editeur-cv-principal' %}#modeles"
+        data-parcours="{% url 'profil' %}#parcours"
+        data-adapter="{% url 'candidature-nouvelle' %}"
+        data-lettre="{% url 'lettre-nouvelle' %}" data-importer="{% url 'cv-importer' %}"
+        {% if user.is_staff %}data-studio="{% url 'studio-modeles' %}"{% endif %}>
+  <div class="pa-champ">
+    <svg class="h-5 w-5 shrink-0 text-gris" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="pa-recherche" type="text" autocomplete="off" spellcheck="false" placeholder="Aller à une page, ouvrir un CV, lancer une action"
+           role="combobox" aria-expanded="true" aria-controls="pa-liste" aria-autocomplete="list">
+    <kbd class="pa-kbd">Échap</kbd>
+  </div>
+  <div id="pa-liste" role="listbox" aria-label="Résultats"></div>
+  <div class="pa-pied"><span><kbd class="pa-kbd">↑</kbd> <kbd class="pa-kbd">↓</kbd> pour choisir</span><span><kbd class="pa-kbd">Entrée</kbd> pour ouvrir</span><span class="ml-auto"><kbd class="pa-kbd">Ctrl</kbd> <kbd class="pa-kbd">K</kbd> partout dans l'espace</span></div>
+</dialog>

@@ -1,0 +1,143 @@
+{% comment %}
+  Une section du CV. Paramètres : s (section : type, titre_affiche, section_personnalisee),
+  sst (style : titre, affichage, niveaux, colonnes, icone…), classes et style_sec (calculés par structure_cv.composer).
+  Une section sans contenu n'est pas affichée.
+{% endcomment %}
+{% if s.type == "a_propos" %}{% if cv.resume_final %}
+<section class="{{ classes }}" style="{{ style_sec }}" data-section="a_propos">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps"><p class="texte">{{ cv.resume_final }}</p></div>
+</section>
+{% endif %}
+
+{% elif s.type == "experiences" %}
+<section class="{{ classes }}" style="{{ style_sec }}" data-section="experiences">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps grille">
+    {% for e in cv.experiences_affichees %}
+      {% include "cv/modeles/_element.html" with aff=sst.affichage titre=e.affiche.poste|default:e.poste sous=e.entreprise lieu=e.affiche.lieu debut=e.date_debut fin=e.date_fin en_cours=e.en_cours texte=e.affiche.missions puces=e.realisations_affichees date=None extra=None %}
+    {% empty %}<p class="vide">Ajoutez une expérience dans votre profil.</p>{% endfor %}
+  </div>
+</section>
+
+{% elif s.type == "formations" %}
+<section class="{{ classes }}" style="{{ style_sec }}" data-section="formations">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps grille">
+    {% for f in cv.formations_affichees %}
+      {% include "cv/modeles/_element.html" with aff=sst.affichage titre=f.affiche.diplome|default:f.diplome sous=f.etablissement lieu=f.affiche.lieu extra=f.affiche.mention debut=f.date_debut fin=f.date_fin en_cours=f.en_cours texte=f.affiche.description puces=None date=None %}
+    {% empty %}<p class="vide">Ajoutez une formation dans votre profil.</p>{% endfor %}
+  </div>
+</section>
+
+{% elif s.type == "projets" %}{% with items=cv.projets_affiches %}{% if items %}
+<section class="{{ classes }}" style="{{ style_sec }}" data-section="projets">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps grille">
+    {% for pr in items %}
+      {% include "cv/modeles/_element.html" with aff=sst.affichage titre=pr.affiche.nom|default:pr.nom sous=pr.affiche.role lieu=None extra=None debut=pr.date_debut fin=pr.date_fin en_cours=False texte=pr.affiche.description|truncatewords:45 puces=pr.realisations_affichees date=None %}
+    {% endfor %}
+  </div>
+</section>
+{% endif %}{% endwith %}
+
+{% elif s.type == "competences" %}{% with comps=cv.competences_affichees %}
+<section class="{{ classes }}" style="{{ style_sec }}" data-section="competences">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps">
+    {% if not comps %}<p class="vide">Ajoutez vos compétences.</p>
+    {% elif sst.niveaux == "liste" %}
+      <ul class="liste-cat">
+        {% regroup comps|dictsort:"categorie" by get_categorie_display as groupes %}
+        {% for g in groupes %}<li><strong>{{ g.grouper }} :</strong> <span class="en-ligne">{% for c in g.list %}{{ c.affiche.nom|default:c.nom }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>{% endfor %}
+      </ul>
+    {% elif sst.niveaux == "etiquettes" or not cv.afficher_niveaux %}
+      <ul class="etiquettes">{% for c in comps %}<li>{{ c.affiche.nom|default:c.nom }}</li>{% endfor %}</ul>
+    {% else %}
+      <div class="grille">
+        {% for c in comps %}
+        <div class="ligne-niveau">
+          <span>{{ c.affiche.nom|default:c.nom }}</span>
+          {% if sst.niveaux == "texte" %}<span class="niveau-texte">{{ c.get_niveau_display }}</span>
+          {% else %}<span class="niveau" role="img" aria-label="Niveau : {{ c.get_niveau_display }}" title="{{ c.get_niveau_display }}"><i class="{% if c.niveau >= 1 %}plein{% endif %}"></i><i class="{% if c.niveau >= 2 %}plein{% endif %}"></i><i class="{% if c.niveau >= 3 %}plein{% endif %}"></i><i class="{% if c.niveau >= 4 %}plein{% endif %}"></i></span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endwith %}
+
+{% elif s.type == "langues" %}{% with langues=profil.langues.all %}{% if langues %}
+<section class="{{ classes }}" style="{{ style_sec }}" data-section="langues">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps">
+    {% if sst.niveaux == "liste" %}
+      <p class="en-ligne">{% for l in langues %}{{ l.nom }} ({% if l.niveau == "maternelle" %}langue maternelle{% else %}{{ l.niveau }}{% endif %}){% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    {% elif sst.niveaux == "etiquettes" %}
+      <ul class="etiquettes">{% for l in langues %}<li>{{ l.nom }} · {% if l.niveau == "maternelle" %}maternelle{% else %}{{ l.niveau }}{% endif %}</li>{% endfor %}</ul>
+    {% else %}
+      <div class="grille">{% for l in langues %}<div class="ligne-niveau"><span>{{ l.nom }}</span><span class="niveau-texte">{% if l.niveau == "maternelle" %}langue maternelle{% else %}{{ l.niveau }}{% endif %}</span></div>{% endfor %}</div>
+    {% endif %}
+  </div>
+</section>
+{% endif %}{% endwith %}
+
+{% elif s.type == "certifications" %}{% with items=cv.certifications_affichees %}{% if items %}
+<section class="{{ classes }}" style="{{ style_sec }}" data-section="certifications">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps grille">
+    {% for c in items %}{% include "cv/modeles/_element.html" with aff=sst.affichage titre=c.affiche.intitule|default:c.intitule sous=c.organisme lieu=None extra=None date=c.date_obtention debut=None texte=None puces=None %}{% endfor %}
+  </div>
+</section>
+{% endif %}{% endwith %}
+
+{% elif s.type == "distinctions" %}{% with items=profil.distinctions.all %}{% if items %}
+<section class="{{ classes }}" style="{{ style_sec }}" data-section="distinctions">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps grille">
+    {% for d in items %}{% include "cv/modeles/_element.html" with aff=sst.affichage titre=d.titre sous=d.decernee_par lieu=None extra=None date=d.date debut=None texte=d.description puces=None %}{% endfor %}
+  </div>
+</section>
+{% endif %}{% endwith %}
+
+{% elif s.type == "publications" %}{% with items=profil.publications.all %}{% if items %}
+<section class="{{ classes }}" style="{{ style_sec }}" data-section="publications">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps grille">
+    {% for pub in items %}{% include "cv/modeles/_element.html" with aff=sst.affichage titre=pub.titre sous=pub.editeur lieu=None extra=pub.get_type_display date=pub.date debut=None texte=pub.lien puces=None %}{% endfor %}
+  </div>
+</section>
+{% endif %}{% endwith %}
+
+{% elif s.type == "benevolats" %}{% with items=profil.benevolats.all %}{% if items %}
+<section class="{{ classes }}" style="{{ style_sec }}" data-section="benevolats">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps grille">
+    {% for b in items %}{% include "cv/modeles/_element.html" with aff=sst.affichage titre=b.role sous=b.organisation lieu=None extra=b.cause debut=b.date_debut fin=b.date_fin en_cours=b.en_cours date=None texte=b.description puces=None %}{% endfor %}
+  </div>
+</section>
+{% endif %}{% endwith %}
+
+{% elif s.type == "centres_interet" %}{% with items=profil.centres_interet.all %}{% if items %}
+<section class="{{ classes }}" style="{{ style_sec }}" data-section="centres_interet">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps">
+    {% if sst.niveaux == "etiquettes" %}<ul class="etiquettes">{% for c in items %}<li>{{ c.nom }}</li>{% endfor %}</ul>
+    {% else %}<p class="en-ligne">{% for c in items %}{{ c.nom }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  </div>
+</section>
+{% endif %}{% endwith %}
+
+{% elif s.type == "references" %}{% with items=profil.references.all %}{% if items %}
+<section class="{{ classes }}" style="{{ style_sec }}{% if sst.colonnes == 1 %};--cols:2{% endif %}" data-section="references">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps references">
+    {% for r in items %}
+    <div class="reference">
+      <strong>{{ r.nom_complet }}</strong>
+      {% if r.poste or r.entreprise %}<span>{{ r.poste }}{% if r.poste and r.entreprise %}, {% endif %}{{ r.entreprise }}</span>{% endif %}
+      {% if r.visible %}{% if r.email %}<span>{{ r.email }}</span>{% endif %}{% if r.telephone %}<span>{{ r.telephone }}</span>{% endif %}
+      {% else %}<span>Coordonnées sur demande</span>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}{% endwith %}
+
+{% elif s.type == "personnalisee" and s.section_personnalisee %}{% with items=s.section_personnalisee.elements.all %}{% if items %}
+<section class="{{ classes }}" style="{{ style_sec }}" data-section="personnalisee">{% include "cv/modeles/_sec_titre.html" %}
+  <div class="sec-corps grille">
+    {% for el in items %}{% include "cv/modeles/_element.html" with aff=sst.affichage titre=el.titre sous=el.sous_titre lieu=None extra=None debut=el.date_debut fin=el.date_fin en_cours=False date=None texte=el.description puces=None %}{% endfor %}
+  </div>
+</section>
+{% endif %}{% endwith %}
+{% endif %}

@@ -1,0 +1,132 @@
+{% extends "portfolio/public/_base.html" %}
+
+{% block titre %}{{ projet.nom }} · {{ nom }}{% endblock %}
+{% block description %}{{ projet.description|truncatechars:158 }}{% endblock %}
+{% block canonique %}{{ url_publique }}projets/{{ projet.slug }}/{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_titre %}{{ projet.nom }} · {{ nom }}{% endblock %}
+
+{% block styles %}
+  .tete-projet { padding: 56px 0 34px; }
+  .retour { display: inline-flex; gap: 6px; font-size: 14.5px; text-decoration: none; color: var(--doux); margin-bottom: 22px; }
+  .retour:hover { color: var(--encre); }
+  .tete-projet h1 { font-size: clamp(32px, 5vw, 54px); max-width: 18em; }
+  .tete-projet .resume { font-size: 19px; color: var(--doux); margin-top: 14px; max-width: 40em; }
+  .fiche { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--trait); list-style: none; padding-left: 0; }
+  .fiche dt { font-size: 13px; color: var(--doux); }
+  .fiche dd { margin: 2px 0 0; font-weight: 500; }
+  .couverture { border-radius: 6px; overflow: hidden; background: var(--surface); }
+  .couverture img { width: 100%; max-height: 620px; object-fit: cover; }
+  .chiffres { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 48px 0 8px; }
+  .chiffre { padding: 22px; border-radius: 6px; background: var(--surface); }
+  .chiffre b { display: block; font: 600 clamp(32px, 4vw, 44px)/1.05 var(--ft); color: var(--p); }
+  .th-sombre .chiffre b { color: var(--s); }
+  .etude { display: grid; gap: 40px; margin: 48px 0; }
+  .bloc { display: grid; grid-template-columns: 220px 1fr; gap: 28px; }
+  .bloc h2 { font-size: 24px; }
+  .bloc p { white-space: pre-line; font-size: 17.5px; max-width: 42em; }
+  @media (max-width: 720px) { .bloc { grid-template-columns: 1fr; gap: 8px; } }
+  .galerie { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin: 32px 0; padding: 0; list-style: none; }
+  .galerie button { padding: 0; border: 0; background: none; cursor: zoom-in; width: 100%; border-radius: 6px; overflow: hidden; display: block; }
+  .galerie img { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+  .galerie figcaption { font-size: 13.5px; color: var(--doux); margin-top: 6px; }
+  .video { position: relative; aspect-ratio: 16/9; border-radius: 6px; overflow: hidden; margin: 32px 0; background: #000; }
+  .video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  dialog.visionneuse { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 92vh; }
+  dialog.visionneuse::backdrop { background: rgba(10, 12, 14, .88); }
+  dialog.visionneuse img { max-width: 94vw; max-height: 86vh; border-radius: 8px; margin: auto; }
+  dialog.visionneuse p { color: #fff; text-align: center; font-size: 14px; margin-top: 10px; }
+  dialog.visionneuse .fermer { position: fixed; top: 14px; right: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; font-size: 22px; cursor: pointer; }
+  .suivant { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 32px 0 64px; border-top: 1px solid var(--trait); margin-top: 32px; text-decoration: none; }
+  .suivant b { font: 600 clamp(22px, 3vw, 32px) var(--ft); }
+{% endblock %}
+
+{% block contenu %}
+<article>
+  <header class="tete-projet">
+    <div class="env">
+      <a class="retour" href="{{ base }}{% if langues %}?lang={{ langue }}{% endif %}#projets">← {{ t.retour }}</a>
+      {% if projet.est_phare %}<p style="margin-bottom:12px"><span style="font-size:13px;font-weight:600;color:var(--p)">★ {% if en %}Featured{% else %}À la une{% endif %}</span></p>{% endif %}
+      <h1>{{ projet.nom }}</h1>
+      <p class="resume">{{ projet.description }}</p>
+      <dl class="fiche">
+        {% if projet.role %}<div><dt>{% if en %}Role{% else %}Rôle{% endif %}</dt><dd>{{ projet.role }}</dd></div>{% endif %}
+        {% if projet.client %}<div><dt>{% if en %}Client{% else %}Pour{% endif %}</dt><dd>{{ projet.client }}</dd></div>{% endif %}
+        {% if projet.date_debut %}<div><dt>{% if en %}Period{% else %}Période{% endif %}</dt><dd>{{ projet.date_debut|date:"M Y" }}{% if projet.date_fin %} – {{ projet.date_fin|date:"M Y" }}{% endif %}</dd></div>{% endif %}
+        {% with comps=projet.competences_utilisees.all %}{% if comps %}<div><dt>{% if en %}Tools & skills{% else %}Outils et compétences{% endif %}</dt><dd>{% for c in comps %}{{ c.nom }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}{% endwith %}
+      </dl>
+      {% if projet.lien_demo or projet.lien_code %}<div class="actions" style="margin-top:24px">
+        {% if projet.lien_demo %}<a class="btn" href="{{ projet.lien_demo }}" target="_blank" rel="noopener">{{ t.demo }} ↗</a>{% endif %}
+        {% if projet.lien_code %}<a class="btn ligne" href="{{ projet.lien_code }}" target="_blank" rel="noopener">{{ t.code }} ↗</a>{% endif %}
+      </div>{% endif %}
+    </div>
+  </header>
+
+  <div class="env">
+    {% with img=projet.image_couverture %}{% if img %}<figure class="couverture" style="margin:0"><img src="{{ img.image.url }}" alt="{{ img.texte_alternatif|default:projet.nom }}" fetchpriority="high"></figure>{% endif %}{% endwith %}
+
+    {% with reals=projet.realisations.all %}{% if reals %}
+    <div class="chiffres">
+      {% for r in reals %}<div class="chiffre">{% if r.valeur is not None %}<b>{{ r.valeur|floatformat:"-2" }}{% if r.unite %}<span style="font-size:.55em"> {{ r.unite }}</span>{% endif %}</b>{% endif %}<span>{{ r.texte }}</span></div>{% endfor %}
+    </div>
+    {% endif %}{% endwith %}
+
+    <div class="etude">
+      {% if projet.contexte %}<section class="bloc"><h2>{{ t.contexte }}</h2><p>{{ projet.contexte }}</p></section>{% endif %}
+      {% if projet.probleme %}<section class="bloc"><h2>{{ t.probleme }}</h2><p>{{ projet.probleme }}</p></section>{% endif %}
+      {% if projet.demarche %}<section class="bloc"><h2>{{ t.demarche }}</h2><p>{{ projet.demarche }}</p></section>{% endif %}
+      {% if projet.resultats %}<section class="bloc"><h2>{{ t.resultats }}</h2><p>{{ projet.resultats }}</p></section>{% endif %}
+    </div>
+
+    {% if medias_projet %}
+    <ul class="galerie-medias" style="margin:32px 0">
+      {% for g in medias_projet %}<li>
+        {% if g.genre == "photo" %}<button type="button" class="gm-ouvrir" data-voir="{{ g.fichier }}" data-legende="{{ g.legende|default:g.titre }}"><img src="{{ g.fichier }}" alt="{{ g.titre|default:projet.nom }}" loading="lazy"></button>
+        {% elif g.fichier %}<video src="{{ g.fichier }}" controls preload="metadata" playsinline{% if g.miniature %} poster="{{ g.miniature }}"{% endif %}></video>
+        {% elif g.embed %}<div class="gm-embed"><iframe src="{{ g.embed }}" title="{{ g.titre|default:projet.nom }}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+        {% else %}<a class="gm-lien" href="{{ g.lien }}" target="_blank" rel="noopener">{{ g.titre|default:"Voir la vidéo" }}</a>{% endif %}
+        {% if g.titre or g.legende %}<p class="gm-legende">{% if g.titre %}<b>{{ g.titre }}</b> {% endif %}{{ g.legende }}</p>{% endif %}
+      </li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% if video %}<div class="video"><iframe src="{{ video }}" title="{{ projet.nom }}" loading="lazy" allow="accelerometer; encrypted-media; picture-in-picture; fullscreen"></iframe></div>{% endif %}
+
+    {% if images|length > 1 or medias_projet %}
+    <ul class="galerie">
+      {% for im in images %}{% if not im.est_couverture %}
+      <li><figure style="margin:0"><button type="button" data-voir="{{ im.image.url }}" data-legende="{{ im.legende }}" aria-label="Agrandir : {{ im.texte_alternatif|default:projet.nom }}"><img src="{{ im.image.url }}" alt="{{ im.texte_alternatif|default:projet.nom }}" loading="lazy"></button>{% if im.legende %}<figcaption>{{ im.legende }}</figcaption>{% endif %}</figure></li>
+      {% endif %}{% endfor %}
+    </ul>
+    <dialog class="visionneuse" id="visionneuse"><button class="fermer" type="button" aria-label="Fermer">×</button><img alt=""><p></p></dialog>
+    {% endif %}
+
+    {% if temoins %}
+    <ul class="avis-liste" style="margin:40px 0">
+      {% for a in temoins %}<li class="avis"><blockquote>{{ a.texte }}</blockquote><div class="auteur"><span class="rond" aria-hidden="true">{{ a.auteur_nom|first|upper }}</span><div><b>{{ a.auteur_nom }}</b><br><span class="doux">{{ a.auteur_poste }}{% if a.auteur_entreprise %}, {{ a.auteur_entreprise }}{% endif %}</span></div></div></li>{% endfor %}
+    </ul>
+    {% endif %}
+
+    <div class="actions" style="margin:20px 0 40px">
+      <a class="btn" href="{{ base }}{% if langues %}?lang={{ langue }}{% endif %}#contact">{% if en %}Talk about a similar project{% else %}Parler d'un projet similaire{% endif %}</a>
+      {% if whatsapp %}<a class="btn wa" href="https://wa.me/{{ whatsapp }}?text={{ projet.nom|urlencode }}" target="_blank" rel="noopener">WhatsApp</a>{% endif %}
+    </div>
+
+    {% if suivant %}<a class="suivant" href="{{ lien_suivant }}{% if langues and not apercu %}?lang={{ langue }}{% endif %}"><span><span class="doux" style="font-size:14px">{{ t.suivant }}</span><br><b>{{ suivant.nom }}</b></span><span aria-hidden="true" style="font-size:28px">→</span></a>{% endif %}
+  </div>
+</article>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var d = document.getElementById("visionneuse");
+  if (!d) return;
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-voir]");
+    if (b && !document.getElementById("visionneuse")) return;
+    if (b) { d.querySelector("img").src = b.dataset.voir; d.querySelector("p").textContent = b.dataset.legende || ""; d.showModal(); }
+    else if (e.target === d || e.target.closest(".fermer")) d.close();
+  });
+})();
+</script>
+{% endblock %}

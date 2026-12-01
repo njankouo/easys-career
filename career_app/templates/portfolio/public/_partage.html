@@ -1,0 +1,19 @@
+{% with u=url_publique tx=textes_partage %}
+<dialog class="partage" id="partage" aria-labelledby="partage-titre" data-url="{{ u }}" data-texte="{{ portfolio.titre_accueil }}">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+    <h2 id="partage-titre" style="font-size:20px">{% if en %}Share this portfolio{% else %}Partager ce portfolio{% endif %}</h2>
+    <button type="button" class="icone-btn" data-fermer aria-label="Fermer"><svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="canaux-partage">
+    <a href="https://wa.me/?text={{ tx.whatsapp|urlencode }}" target="_blank" rel="noopener"><i style="background:#1F9E55"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z"/></svg></i>WhatsApp</a>
+    <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ u|add:'?via=linkedin'|urlencode }}" target="_blank" rel="noopener"><i style="background:#0A66C2"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.5h4V21H3V9.5Zm7 0h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.2c0-1.3 0-2.9-1.8-2.9s-2 1.4-2 2.8V21h-4V9.5Z"/></svg></i>LinkedIn</a>
+    <a href="https://www.facebook.com/sharer/sharer.php?u={{ u|add:'?via=facebook'|urlencode }}" target="_blank" rel="noopener"><i style="background:#1877F2"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8.5V6.8c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.1 15.6 2 14.4 2 11.8 2 10 3.6 10 6.5v2H7.3V12H10v10h4V12h2.8l.4-3.5H14Z"/></svg></i>Facebook</a>
+    <a href="https://t.me/share/url?url={{ u|add:'?via=telegram'|urlencode }}&text={{ portfolio.titre_accueil|urlencode }}" target="_blank" rel="noopener"><i style="background:#229ED9"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 4.3 2.9 11.5c-1.3.5-1.2 1.2-.2 1.5l4.8 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.8-1.4-1.5ZM9.4 14.3l9-5.7-7 6.6-.3 3.1-1.7-4Z"/></svg></i>Telegram</a>
+    <a href="https://twitter.com/intent/tweet?url={{ u|add:'?via=x'|urlencode }}&text={{ portfolio.titre_accueil|urlencode }}" target="_blank" rel="noopener"><i style="background:#14171A"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.8 3Z"/></svg></i>X</a>
+    <a href="mailto:?subject={{ nom|urlencode }}%20%C2%B7%20portfolio&body={{ tx.email|urlencode }}"><i style="background:#5A6575"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></i>E-mail</a>
+    <a href="sms:?&body={{ tx.sms|urlencode }}"><i style="background:#3D9A6A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5Z"/></svg></i>SMS</a>
+    <a href="{% url 'portfolio-pdf' portfolio.slug %}?telecharger=1"><i style="background:var(--p);color:var(--sur-p)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></i>PDF</a>
+  </div>
+  <div class="copie"><input id="partage-lien" value="{{ u }}" readonly aria-label="Lien"><button type="button" class="btn" data-copier="partage-lien" style="padding:10px 14px">{% if en %}Copy{% else %}Copier{% endif %}</button></div>
+</dialog>
+{% endwith %}

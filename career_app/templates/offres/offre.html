@@ -1,0 +1,264 @@
+{% extends 'espace.html' %}
+{% load static %}
+{% block titre %}{{ cand.poste }} · adéquation{% endblock %}
+{% block titre_page %}Adapter à une offre{% endblock %}
+
+{% block styles %}
+<style>
+  .of-carte { border-radius: 26px; background: #FFFDF9; padding: 22px; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 10px 30px -22px rgba(23,38,42,.25); }
+  .of-titre { font-family: var(--font-titre, inherit); font-size: 18px; font-weight: 600; }
+  .of-anneau { position: relative; width: 132px; height: 132px; flex-shrink: 0; }
+  .of-anneau svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .of-anneau .arc { transition: stroke-dasharray 1.3s cubic-bezier(.2,.8,.2,1); }
+  .of-anneau b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 36px; font-weight: 600; letter-spacing: -.03em; }
+  .of-anneau .of-nombre { display: inline-flex; align-items: baseline; }
+  .of-anneau b small { font-size: 15px; font-weight: 500; margin-left: 1px; }
+  [data-niveau="bon"] { color: #2F7A55; } [data-niveau="moyen"] { color: #9C6B1E; } [data-niveau="faible"] { color: #C2553F; }
+  .of-puce { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 6px 12px; font-size: 13.5px; }
+  .of-puce.ok { background: #E5F1EA; color: #245E43; }
+  .of-puce.manque { border: 1.5px dashed #D9B9A9; color: #8A3F2C; background: #FFF8F4; }
+  .of-exi { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid #EFE9DF; }
+  .of-exi:first-child { border-top: 0; }
+  .of-exi svg { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+  .of-action { display: flex; width: 100%; align-items: center; gap: 12px; border-radius: 18px; padding: 14px; text-align: left; transition: background-color .2s; }
+  .of-action:hover { background: #F6F2EA; }
+  .of-action:disabled { opacity: .5; pointer-events: none; }
+  .of-action .ic { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; background: var(--as); color: var(--a); }
+  .of-action.principal { background: var(--a); color: #fff; }
+  .of-action.principal:hover { background: var(--a2); }
+  .of-action.principal .ic { background: rgba(255,255,255,.14); color: #fff; }
+  .of-action .sous { display: block; font-size: 12.5px; opacity: .72; }
+  .of-attente { display: inline-block; width: 16px; height: 16px; border-radius: 999px; border: 2px solid currentColor; border-top-color: transparent; animation: tourne .8s linear infinite; vertical-align: -3px; }
+  .of-verdict { display: inline-flex; border-radius: 999px; padding: 4px 11px; font-size: 12.5px; font-weight: 600; }
+  .of-verdict.entretien { background: #E5F1EA; color: #245E43; } .of-verdict.a_revoir { background: #FBF1E1; color: #8A6A3E; } .of-verdict.ecarte { background: #FBEAE5; color: #9E3D2B; }
+  .of-q { border-top: 1px solid #EFE9DF; }
+  .of-q summary { display: flex; cursor: pointer; list-style: none; align-items: flex-start; gap: 10px; padding: 14px 0; font-weight: 500; }
+  .of-q summary::-webkit-details-marker { display: none; }
+  .of-q summary::after { content: "+"; margin-left: auto; font-size: 20px; line-height: 1; color: #9AA3A4; transition: transform .2s; }
+  .of-q[open] summary::after { transform: rotate(45deg); }
+  .of-star { display: grid; gap: 8px; padding: 0 0 16px; }
+  .of-star div { border-radius: 14px; background: #F6F2EA; padding: 10px 12px; font-size: 13.5px; line-height: 1.5; }
+  .of-star b { display: block; font-size: 12px; font-weight: 600; color: var(--a); }
+  .of-offre { white-space: pre-wrap; font-size: 13.5px; line-height: 1.6; color: #3E4A4C; max-height: 360px; overflow: auto; }
+  @media (min-width: 640px) { .of-star { grid-template-columns: 1fr 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .of-anneau .arc { transition: none; } }
+</style>
+{% endblock %}
+
+{% block main %}
+<main class="mx-auto max-w-[1240px] px-4 pb-10 sm:px-6">
+  {% csrf_token %}
+  <div id="offre" data-actions="{% url 'offre-action' analyse.pk 'ACTION' %}">
+    <!-- En-tête -->
+    <a href="{% url 'espace-utilisateur' %}#adapter" class="mb-3 inline-flex items-center gap-1.5 text-[13.5px] text-gris hover:text-encre">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Analyser une autre offre
+    </a>
+    <div class="mb-5">
+      <h1 class="font-titre text-[28px] font-semibold leading-tight tracking-tight sm:text-[34px]">{{ cand.poste }}</h1>
+      <p class="mt-1 text-[14.5px] text-gris">{% if cand.entreprise %}{{ cand.entreprise }}, {% endif %}analysée le {{ analyse.date_creation|date:"j F Y" }}{% if cand.lien_offre %}, <a href="{{ cand.lien_offre }}" target="_blank" rel="noopener" class="underline underline-offset-4">voir l'annonce</a>{% endif %}</p>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr),340px]">
+      <div class="space-y-5">
+        <!-- Score -->
+        <section class="of-carte flex flex-wrap items-center gap-6">
+          <div class="of-anneau" data-niveau="{{ niveau }}" role="img" aria-label="Adéquation : {{ analyse.score }} sur 100">
+            <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-opacity=".14" stroke-width="3"/><circle class="arc" cx="18" cy="18" r="15.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" data-cible="{{ analyse.score }}"/></svg>
+            <b><span class="of-nombre"><span data-compteur="{{ analyse.score }}">{{ analyse.score }}</span><small>%</small></span></b>
+          </div>
+          <div class="min-w-0 flex-1">
+            <h2 class="of-titre">{% if niveau == "bon" %}Votre CV correspond bien à cette offre{% elif niveau == "moyen" %}Une base solide, à ajuster{% else %}Le lien avec l'offre n'apparaît pas encore{% endif %}</h2>
+            <p class="mt-1 text-[14px] text-gris">{{ presents|length }} mot{{ presents|length|pluralize }}-clé{{ presents|length|pluralize }} de l'offre sur {{ nb_mots }} retrouvé{{ presents|length|pluralize }} dans votre CV{% if exigences %}, {{ nb_couvertes }} exigence{{ nb_couvertes|pluralize }} couverte{{ nb_couvertes|pluralize }} sur {{ exigences|length }}{% endif %}. C'est ainsi qu'un logiciel de tri lit votre candidature.</p>
+            <label class="mt-3 flex flex-wrap items-center gap-2 text-[13.5px] text-gris">Analysé avec
+              <select id="of-cv" class="rounded-full border border-gris-trait bg-papier px-3 py-1.5 text-[13.5px] text-encre">
+                {% for c in mes_cvs %}<option value="{{ c.pk }}" {% if c.pk == analyse.cv_source_id %}selected{% endif %}>{{ c.titre_interne }}</option>{% endfor %}
+              </select>
+            </label>
+            {% if res.source == "regles" and not ia %}<p class="mt-2 text-[12.5px] text-gris-clair">Analyse par mots-clés. Avec l'assistant IA activé, elle devient plus fine.</p>{% endif %}
+          </div>
+        </section>
+
+        <!-- Mots-clés -->
+        <section class="of-carte">
+          <h2 class="of-titre">Mots-clés de l'offre</h2>
+          {% if presents %}<p class="mt-3 text-[13px] text-gris">Déjà dans votre CV</p>
+          <div class="mt-2 flex flex-wrap gap-2">{% for m in presents %}<span class="of-puce ok"><svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>{{ m.terme }}</span>{% endfor %}</div>{% endif %}
+          {% if manquants %}<p class="mt-4 text-[13px] text-gris">Absents de votre CV</p>
+          <div class="mt-2 flex flex-wrap gap-2">{% for m in manquants %}<span class="of-puce manque">{{ m.terme }}</span>{% endfor %}</div>{% endif %}
+          {% if not presents and not manquants %}<p class="mt-2 text-[14px] text-gris">Aucun mot-clé reconnu : l'annonce est peut-être trop courte.</p>{% endif %}
+        </section>
+
+        <!-- Exigences -->
+        {% if exigences %}
+        <section class="of-carte">
+          <h2 class="of-titre">Exigences du poste</h2>
+          <ul class="mt-2">
+            {% for e in exigences %}
+            <li class="of-exi">
+              {% if e.couvert %}<svg viewBox="0 0 24 24" fill="none" stroke="#2F7A55" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="Couverte"><circle cx="12" cy="12" r="9"/><path d="m8 12 2.8 2.8L16 9.5"/></svg>
+              {% else %}<svg viewBox="0 0 24 24" fill="none" stroke="#C2553F" stroke-width="2.2" stroke-linecap="round" aria-label="Non couverte"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>{% endif %}
+              <span class="min-w-0"><span class="block text-[14.5px]">{{ e.texte }}</span>{% if e.preuve %}<span class="block text-[12.5px] text-gris">{{ e.preuve }}</span>{% endif %}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </section>
+        {% endif %}
+
+        <!-- Conseils -->
+        {% if conseils %}
+        <section class="of-carte">
+          <h2 class="of-titre">Pour augmenter vos chances</h2>
+          <ul class="mt-3 space-y-2.5">{% for c in conseils %}<li class="flex gap-3 text-[14.5px] leading-relaxed"><span class="mt-2 h-1.5 w-1.5 shrink-0 rounded-full" style="background:var(--a)"></span>{{ c }}</li>{% endfor %}</ul>
+        </section>
+        {% endif %}
+
+        <!-- Recruteur -->
+        <section class="of-carte" id="of-recruteur">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="of-titre">Ce qu'un recruteur retient en 7 secondes</h2><p class="text-[13.5px] text-gris">Le premier coup d'œil décide souvent de la suite.</p></div>
+            <button type="button" class="rounded-full border border-gris-trait px-4 py-2 text-[13.5px] font-medium hover:bg-creme" data-action="recruteur">{% if analyse.recruteur %}Relire à nouveau{% else %}Lancer la relecture{% endif %}</button>
+          </div>
+          <div class="of-zone mt-4">{{ analyse.recruteur|json_script:"of-donnees-recruteur" }}</div>
+        </section>
+
+        <!-- Entretien -->
+        <section class="of-carte" id="of-entretien">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div><h2 class="of-titre">Préparer l'entretien</h2><p class="text-[13.5px] text-gris">Questions probables, avec une piste de réponse tirée de vos réalisations.</p></div>
+            <button type="button" class="rounded-full border border-gris-trait px-4 py-2 text-[13.5px] font-medium hover:bg-creme" data-action="entretien">{% if analyse.entretien %}Nouvelles questions{% else %}Préparer mes réponses{% endif %}</button>
+          </div>
+          <div class="of-zone mt-2">{{ analyse.entretien|json_script:"of-donnees-entretien" }}</div>
+        </section>
+
+        <details class="of-carte">
+          <summary class="cursor-pointer of-titre">Texte de l'offre</summary>
+          <p class="of-offre mt-3">{{ cand.texte_offre }}</p>
+        </details>
+      </div>
+
+      <!-- Actions -->
+      <aside class="space-y-4 lg:sticky lg:top-[88px] lg:self-start">
+        <div class="of-carte space-y-1.5 !p-3">
+          <button type="button" class="of-action principal" data-action="adapter" data-redirige>
+            <span class="ic"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/></svg></span>
+            <span><span class="block font-medium">{% if cand.cv %}Refaire ma version adaptée{% else %}Créer ma version adaptée{% endif %}</span><span class="sous">Une copie de votre CV, réordonnée et réécrite pour ce poste</span></span>
+          </button>
+          {% if cand.cv %}
+          <a href="{% url 'editeur-cv' cand.cv.pk %}" class="of-action">
+            <span class="ic"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/></svg></span>
+            <span><span class="block font-medium">Ouvrir ma version adaptée</span><span class="sous">{{ cand.cv.titre_interne }}</span></span>
+          </a>
+          {% endif %}
+          <button type="button" class="of-action" data-action="anglais" data-redirige {% if not ia %}disabled title="Demande l'assistant IA"{% endif %}>
+            <span class="ic" style="font-weight:600;font-size:13px">EN</span>
+            <span><span class="block font-medium">{% if analyse.cv_anglais %}Refaire la version anglaise{% else %}Version anglaise{% endif %}</span><span class="sous">{% if ia %}Traduction professionnelle, termes métier conservés{% else %}Demande l'assistant IA{% endif %}</span></span>
+          </button>
+          {% if analyse.cv_anglais %}<a href="{% url 'editeur-cv' analyse.cv_anglais.pk %}" class="of-action"><span class="ic" style="font-weight:600;font-size:13px">EN</span><span><span class="block font-medium">Ouvrir la version anglaise</span><span class="sous">{{ analyse.cv_anglais.titre_interne }}</span></span></a>{% endif %}
+          <button type="button" class="of-action" data-bientot="La lettre assortie">
+            <span class="ic"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></span>
+            <span><span class="block font-medium">Lettre assortie</span><span class="sous">Bientôt : même modèle, contenu tiré de l'offre</span></span>
+          </button>
+          <p class="of-message px-2 pb-1 text-[13px]" role="status" aria-live="polite"></p>
+        </div>
+
+        {% if autres_offres %}
+        <div class="of-carte">
+          <h2 class="text-[14px] font-medium text-gris">Vos autres offres</h2>
+          <ul class="mt-2 space-y-1">
+            {% for a in autres_offres %}<li><a href="{% url 'offre' a.pk %}" class="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-creme"><span class="w-10 shrink-0 text-right text-[14px] font-semibold" data-niveau="{% if a.score >= 75 %}bon{% elif a.score >= 50 %}moyen{% else %}faible{% endif %}">{{ a.score }}&nbsp;%</span><span class="min-w-0"><span class="block truncate text-[14px]">{{ a.candidature.poste }}</span><span class="block truncate text-[12px] text-gris">{{ a.candidature.entreprise|default:a.date_creation|date:"j M" }}</span></span></a></li>{% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </aside>
+    </div>
+  </div>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var racine = document.getElementById("offre");
+  if (!racine) return;
+  var jeton = (document.querySelector("[name=csrfmiddlewaretoken]") || {}).value || "";
+  var message = racine.querySelector(".of-message");
+  var calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
+
+  // Le score se dessine une fois
+  var arc = racine.querySelector(".arc"), compteur = racine.querySelector("[data-compteur]");
+  var cible = +arc.dataset.cible;
+  requestAnimationFrame(function () { requestAnimationFrame(function () { arc.setAttribute("stroke-dasharray", cible + " 100"); }); });
+  if (!calme && cible) {
+    var t0 = performance.now();
+    (function pas(t) { var k = Math.min(1, (t - t0) / 1300); compteur.textContent = Math.round(cible * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(pas); })(t0);
+  }
+
+  function envoyer(action, donnees) {
+    return fetch(racine.dataset.actions.replace("ACTION", action), {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": jeton }, body: JSON.stringify(donnees || {})
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+      if (!r.ok || !j.ok) throw new Error(j.erreur || "Le serveur n'a pas répondu. Réessayez.");
+      return j;
+    }); });
+  }
+
+  var VERDICTS = { entretien: "Appelé en entretien", a_revoir: "À retravailler", ecarte: "Écarté au premier tri" };
+  function afficherRecruteur(r) {
+    var zone = document.querySelector("#of-recruteur .of-zone");
+    if (!r || !r.impression) { zone.innerHTML = ""; return; }
+    zone.innerHTML = '<div class="flex flex-wrap items-center gap-3"><span class="of-verdict ' + esc(r.verdict) + '">' + esc(VERDICTS[r.verdict] || r.verdict) + "</span>"
+      + '<p class="text-[15px] font-medium">' + esc(r.impression) + "</p></div>"
+      + '<div class="mt-4 grid gap-4 sm:grid-cols-2"><div><p class="text-[13px] text-gris">Ce qui saute aux yeux</p><ul class="mt-2 space-y-1.5 text-[14px]">'
+      + (r.retenu || []).map(function (x) { return '<li class="flex gap-2"><span style="color:#2F7A55">+</span>' + esc(x) + "</li>"; }).join("")
+      + '</ul></div><div><p class="text-[13px] text-gris">Ce qui fait hésiter</p><ul class="mt-2 space-y-1.5 text-[14px]">'
+      + (r.freins || []).map(function (x) { return '<li class="flex gap-2"><span style="color:#C2553F">–</span>' + esc(x) + "</li>"; }).join("")
+      + "</ul></div></div>"
+      + (r.conseil ? '<p class="mt-4 rounded-2xl px-4 py-3 text-[14px]" style="background:var(--as);color:var(--ink)"><b>À faire avant d\'envoyer :</b> ' + esc(r.conseil) + "</p>" : "");
+  }
+  function afficherEntretien(e) {
+    var zone = document.querySelector("#of-entretien .of-zone");
+    if (!e || !e.questions) { zone.innerHTML = ""; return; }
+    var noms = { situation: "Situation", tache: "Tâche", action: "Action", resultat: "Résultat" };
+    zone.innerHTML = e.questions.map(function (q) {
+      return '<details class="of-q"><summary><span>' + esc(q.question) + "</span></summary>"
+        + (q.pourquoi ? '<p class="-mt-1 mb-3 text-[13px] text-gris">' + esc(q.pourquoi) + "</p>" : "")
+        + '<div class="of-star">' + Object.keys(noms).map(function (k) { return "<div><b>" + noms[k] + "</b>" + esc((q.star || {})[k]) + "</div>"; }).join("") + "</div></details>";
+    }).join("") + ((e.a_demander || []).length ? '<p class="mt-4 text-[13px] text-gris">À demander au recruteur</p><ul class="mt-1.5 space-y-1 text-[14px]">'
+      + e.a_demander.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : "");
+  }
+  try { afficherRecruteur(JSON.parse(document.getElementById("of-donnees-recruteur").textContent)); } catch (e) {}
+  try { afficherEntretien(JSON.parse(document.getElementById("of-donnees-entretien").textContent)); } catch (e) {}
+
+  var LIBELLES = { adapter: "Création de votre version adaptée…", anglais: "Traduction en cours…", recruteur: "Relecture en cours…", entretien: "Préparation des questions…" };
+  racine.addEventListener("click", function (ev) {
+    var b = ev.target.closest("[data-action]");
+    if (!b || b.disabled) return;
+    var action = b.dataset.action, avant = b.innerHTML;
+    b.disabled = true;
+    message.style.color = "";
+    message.innerHTML = '<span class="of-attente"></span> ' + LIBELLES[action];
+    envoyer(action).then(function (r) {
+      if (b.hasAttribute("data-redirige") && r.url) { message.textContent = "« " + r.titre + " » est prête. Ouverture de l'éditeur…"; location.href = r.url; return; }
+      if (r.recruteur) afficherRecruteur(r.recruteur);
+      if (r.entretien) afficherEntretien(r.entretien);
+      message.textContent = "";
+      b.disabled = false;
+    }).catch(function (err) {
+      message.style.color = "#C2553F";
+      message.textContent = err.message;
+      b.disabled = false;
+      b.innerHTML = avant;
+    });
+  });
+
+  document.getElementById("of-cv").addEventListener("change", function (e) {
+    message.innerHTML = '<span class="of-attente"></span> Nouvelle analyse…';
+    envoyer("reanalyser", { cv: e.target.value }).then(function (r) { location.href = r.url; })
+      .catch(function (err) { message.style.color = "#C2553F"; message.textContent = err.message; });
+  });
+})();
+</script>
+{% endblock %}

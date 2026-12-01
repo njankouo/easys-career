@@ -1,0 +1,20 @@
+<style>
+  /* Miniatures de modèles (structure_cv.miniature) */
+  .mi-page { display: flex; flex-direction: column; width: 100%; aspect-ratio: 210 / 297; overflow: hidden; background: #fff; border-radius: 2px; box-shadow: 0 6px 16px -8px rgba(20,26,46,.42); }
+  .mi-ligne { display: flex; flex: none; min-height: 14%; }
+  .mi-ligne.mi-haut { min-height: 0; height: 19%; }
+  .mi-ligne.mi-etirer { flex: 1; }
+  .mi-col { display: flex; flex-direction: column; gap: 2px; padding: 7% 5%; min-width: 0; }
+  .mi-col i { display: block; border-radius: 1px; }
+  .mi-id { display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+  .mi-centre .mi-id { flex-direction: column; text-align: center; margin: 0 auto 4px; }
+  .mi-centre .mi-id > span { display: flex; flex-direction: column; align-items: center; }
+  .mi-rond { width: 11px; height: 11px; border-radius: 50% !important; background: var(--m2); flex: none; }
+  .mi-nom { height: 3.5px; width: 30px; background: var(--m1); }
+  .mi-sous { height: 2px; width: 18px; margin-top: 2px; background: var(--m2); }
+  .mi-t { height: 2.5px; width: 48%; background: var(--m1); margin-top: 3px; }
+  .mi-l { height: 1.5px; background: #E2E5E4; }
+  .mi-l:nth-of-type(even) { width: 78%; }
+  .mi-clair .mi-nom, .mi-clair .mi-t { background: #fff; }
+  .mi-clair .mi-l { background: rgba(255,255,255,.45); }
+</style>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+{% comment %}
+  Enveloppe d'une mise en page de lettre conçue dans le studio : format A4, polices, couleurs.
+  Le contenu de la page vient du gabarit du modèle (variable « corps »).
+{% endcomment %}
+<html lang="{{ lettre.langue|default:'fr' }}">
+<head>
+<meta charset="UTF-8">
+<title>{{ lettre.objet }}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{{ polices_url }}">
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --c: {{ couleur }}; --c2: {{ couleur2 }}; --titres: "{{ police_titres }}", Georgia, serif; --texte: "{{ police_texte }}", Arial, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { background: #E7E4DE; }
+  body { font-family: var(--texte); font-size: {{ taille|stringformat:"s" }}pt; line-height: 1.55; color: #1E2A2D; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .page { width: 210mm; min-height: 297mm; margin: 0 auto; background: #fff; position: relative; overflow: hidden; }
+  @media screen { .page { box-shadow: 0 12px 40px -14px rgba(0,0,0,.28); } }
+  @media print { html { background: #fff; } .page { box-shadow: none; } }
+  img { max-width: 100%; }
+</style>
+<style id="style-modele">
+{{ theme_css|safe }}
+</style>
+</head>
+<body>
+<div class="page">
+{{ corps|safe }}
+</div>
+</body>
+</html>

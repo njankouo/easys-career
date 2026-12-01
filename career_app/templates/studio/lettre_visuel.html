@@ -1,0 +1,369 @@
+{% extends 'admin.html' %}
+{% block titre %}{{ theme.nom }} · éditeur visuel{% endblock %}
+{% block titre_page %}Studio des lettres{% endblock %}
+
+{% block rubrique %}modeles{% endblock %}
+{% block fil_groupe %}Documents{% endblock %}
+
+{% block styles %}
+<style>
+  .ed { --h: calc(100vh - 150px); }
+  .ed-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .ed-barre h1 { font-size: 22px; font-weight: 600; margin-right: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ed-btn { display: inline-flex; align-items: center; gap: 7px; border: 0; cursor: pointer; border-radius: 999px; padding: 9px 16px; font: 500 14px inherit; font-family: inherit; color: #fff; background: var(--a); text-decoration: none; white-space: nowrap; }
+  .ed-btn:hover { background: var(--a2); }
+  .ed-btn:disabled { opacity: .55; cursor: default; }
+  .ed-btn.sec { background: #FFFDF9; color: #17262A; box-shadow: inset 0 0 0 1.5px #E6DFD3; }
+  .ed-btn.pt { padding: 5px 11px; font-size: 12.5px; }
+  .ed-badge { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #EFE8DC; color: #5B676A; font-weight: 500; }
+  .ed-badge.publie { background: #E5F1EA; color: #2F7A55; }
+  .ed-badge.modif { background: #FBF1E1; color: #8A6A3E; }
+  .ed-grille { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 12px; height: var(--h); min-height: 560px; }
+  @media (max-width: 1100px) { .ed-grille { grid-template-columns: 1fr; height: auto; } .ed-code-zone, .ed-cadre { height: 70vh; } }
+  .ed-panneau { background: #FFFDF9; border-radius: 18px; box-shadow: 0 1px 2px rgba(23,38,42,.05), 0 10px 30px -22px rgba(23,38,42,.25); display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .ed-onglets { display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid #EFE8DC; overflow-x: auto; flex-shrink: 0; }
+  .ed-onglet { all: unset; cursor: pointer; padding: 7px 12px; border-radius: 10px; font-size: 13.5px; color: #4A5658; white-space: nowrap; }
+  .ed-onglet[aria-selected="true"] { background: #17262A; color: #fff; }
+  .ed-onglet:focus-visible { outline: 2px solid var(--a); }
+  .ed-vue { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .ed-vue[hidden] { display: none; }
+  .ed-code-zone { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: 46px 1fr; background: #14212A; }
+  .ed-lignes { overflow: hidden; padding: 12px 8px 12px 0; text-align: right; color: #5D7381; font: 12.5px/1.6 "JetBrains Mono", ui-monospace, Menlo, monospace; user-select: none; white-space: pre; }
+  .ed-lignes .err { color: #FF8A7A; font-weight: 700; }
+  .ed-code { border: 0; outline: none; resize: none; padding: 12px; background: transparent; color: #E3ECEF; font: 12.5px/1.6 "JetBrains Mono", ui-monospace, Menlo, monospace; tab-size: 2; white-space: pre; overflow: auto; caret-color: #FFC857; }
+  .ed-code::selection { background: #2E5566; }
+  .ed-erreur { flex-shrink: 0; background: #3A1D1A; color: #FFC7BF; font-size: 13px; padding: 8px 12px; }
+  .ed-erreur[hidden] { display: none; }
+  .ed-defile { flex: 1; overflow-y: auto; padding: 16px; }
+  .ed-champ { display: grid; gap: 5px; margin-top: 12px; }
+  .ed-champ > label, .ed-label { font-size: 13.5px; font-weight: 500; }
+  .ed-champ input:not([type=checkbox]):not([type=color]):not([type=range]), .ed-champ select, .ed-champ textarea { border: 1.5px solid #E6DFD3; border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; background: #fff; }
+  .ed-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .ed-aide { font-size: 12.5px; color: #6B7476; }
+  .ed-sep { border: 0; border-top: 1px solid #EFE8DC; margin: 18px 0 6px; }
+  .ed-h { font-size: 15px; font-weight: 600; margin-top: 8px; }
+  .ed-palettes { display: grid; gap: 8px; margin-top: 8px; }
+  .ed-palette { display: flex; align-items: center; gap: 8px; }
+  .ed-palette input[type=color], .ed-jeton input[type=color] { width: 40px; height: 32px; padding: 2px; border: 1.5px solid #E6DFD3; border-radius: 8px; background: #fff; cursor: pointer; }
+  .ed-palette .contr { font-size: 12px; color: #6B7476; min-width: 110px; }
+  .ed-jetons { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
+  .ed-jeton { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .ed-icones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .ed-icones label { display: grid; gap: 6px; justify-items: center; padding: 10px 12px; border-radius: 12px; box-shadow: inset 0 0 0 1.5px #E6DFD3; cursor: pointer; font-size: 12.5px; }
+  .ed-icones label:has(input:checked) { box-shadow: inset 0 0 0 2px var(--a); }
+  .ed-icones input { position: absolute; opacity: 0; }
+  .ed-icones .rangee { display: flex; gap: 6px; color: #17262A; }
+  .ed-libelles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; margin-top: 8px; }
+  .ed-libelles input { width: 100%; }
+  .ed-ordre { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 4px; }
+  .ed-ordre li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: #FBF8F3; font-size: 13.5px; cursor: grab; }
+  .ed-ordre li.glisse { opacity: .4; }
+  .ed-ordre input { accent-color: var(--a); }
+  .ed-doc dt { font: 12.5px "JetBrains Mono", monospace; color: #1F4E79; margin-top: 8px; }
+  .ed-doc dd { margin: 0; font-size: 13px; color: #4A5658; }
+  .ed-extraits { display: grid; gap: 6px; margin-top: 8px; }
+  .ed-extrait { all: unset; cursor: pointer; padding: 8px 10px; border-radius: 10px; background: #FBF8F3; font-size: 13.5px; }
+  .ed-extrait:hover { background: #F2ECE2; }
+  .ed-icones-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin-top: 8px; }
+  .ed-icones-liste button { all: unset; cursor: pointer; display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border-radius: 10px; font-size: 11.5px; color: #4A5658; }
+  .ed-icones-liste button:hover { background: #F2ECE2; }
+  .ed-apercu-barre { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid #EFE8DC; flex-shrink: 0; }
+  .ed-apercu-barre select { border: 1.5px solid #E6DFD3; border-radius: 10px; padding: 5px 8px; font-size: 13px; background: #fff; }
+  .ed-mini { all: unset; cursor: pointer; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: #4A5658; }
+  .ed-mini:hover { background: #F2ECE2; }
+  .ed-mini[aria-pressed="true"] { background: #17262A; color: #fff; }
+  .ed-cadre { flex: 1; min-height: 0; background: #E9E3D8; display: flex; justify-content: center; overflow: auto; }
+  .ed-cadre iframe { width: 100%; height: 100%; border: 0; background: #fff; transition: width .25s; }
+  .ed-cadre[data-largeur="820"] iframe { width: 820px; }
+  .ed-cadre[data-largeur="390"] iframe { width: 390px; }
+  .ed-audit { position: fixed; right: 18px; bottom: 18px; width: min(460px, 100% - 36px); max-height: 60vh; overflow: auto; z-index: 60; background: #FFFDF9; border-radius: 18px; box-shadow: 0 24px 60px -20px rgba(23,38,42,.45); padding: 16px; }
+  .ed-audit[hidden] { display: none; }
+  .ed-point { display: grid; grid-template-columns: 22px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid #F0EAE0; font-size: 13.5px; }
+  .ed-point:first-of-type { border-top: 0; }
+  .ed-point i { width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; color: #fff; margin-top: 1px; }
+  .ed-point.erreur i { background: #B3261E; } .ed-point.avertissement i { background: #C58B1A; } .ed-point.ok i { background: #2F7A55; }
+  .ed-point small { display: block; color: #6B7476; }
+  .ed-versions { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+  .ed-versions li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: #FBF8F3; font-size: 13.5px; }
+.ed-a4 { flex: 1; min-height: 0; overflow: auto; background: #E9E3D8; display: flex; justify-content: center; padding: 18px 0; }
+  .ed-a4-cadre { width: calc(794px * var(--z, .62)); height: calc(1123px * var(--z, .62)); flex-shrink: 0; box-shadow: 0 16px 40px -18px rgba(0,0,0,.4); }
+  .ed-a4 iframe { width: 794px; height: 1123px; border: 0; background: #fff; transform: scale(var(--z, .62)); transform-origin: 0 0; }
+  /* Éditeur visuel */
+  .lv-seg { display: flex; flex-wrap: wrap; gap: 4px; }
+  .lv-seg button { border: 0; cursor: pointer; border-radius: 999px; padding: 6px 11px; font: 500 12.5px inherit; font-family: inherit; background: #F4EFE6; color: #3B4649; }
+  .lv-seg button[aria-pressed="true"] { background: var(--a); color: #fff; }
+  .lv-groupe { margin-top: 16px; }
+  .lv-groupe > .ed-h { margin-bottom: 8px; }
+  .lv-etq { display: block; font-size: 12.5px; font-weight: 500; color: #5B676A; margin: 10px 0 6px; }
+  .lv-curseur { display: grid; grid-template-columns: 1fr 52px; gap: 8px; align-items: center; }
+  .lv-curseur output { font-size: 12.5px; color: #3B4649; text-align: right; font-variant-numeric: tabular-nums; }
+  .lv-bascules { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .lv-bascule { display: flex; gap: 8px; align-items: center; font-size: 13px; cursor: pointer; }
+  .lv-bascule input { width: 16px; height: 16px; accent-color: var(--a); }
+  .lv-gabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+  .lv-gab { border: 0; padding: 0; background: none; cursor: pointer; text-align: left; font-family: inherit; }
+  .lv-gab .mini { display: block; aspect-ratio: 210 / 297; overflow: hidden; border-radius: 8px; background: #fff; box-shadow: inset 0 0 0 1.5px #E6DFD3; position: relative; }
+  .lv-gab .mini iframe { width: 794px; height: 1123px; border: 0; transform: scale(var(--s, .15)); transform-origin: 0 0; pointer-events: none; position: absolute; inset: 0; }
+  .lv-gab:hover .mini, .lv-gab:focus-visible .mini { box-shadow: inset 0 0 0 2px var(--a); }
+  .lv-gab b { display: block; font-size: 12.5px; margin-top: 6px; }
+  .lv-gab small { display: block; font-size: 11.5px; color: #6B7678; line-height: 1.3; }
+  .lv-bandeau-code { margin-bottom: 10px; padding: 10px 12px; border-radius: 10px; background: #FBF1E1; color: #6E5228; font-size: 13px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+</style>
+{% endblock %}
+
+{% block main %}
+<div class="ed mx-auto max-w-[1700px] px-3 pb-6 sm:px-5">
+  {% csrf_token %}
+  {{ donnees|json_script:"lv-donnees" }}
+  <div class="ed-barre">
+    <a class="ed-btn sec pt" href="{% url 'studio-lettres' %}">← Mises en page</a>
+    <h1><span id="ed-titre">{{ theme.nom }}</span>
+      <span class="ed-badge {{ theme.statut }}">{{ theme.get_statut_display }}{% if theme.version %} · v{{ theme.version }}{% endif %}</span>
+      <span class="ed-badge modif" id="ed-modif" {% if not theme.a_des_modifications or not theme.version %}hidden{% endif %}>Brouillon différent de la version en ligne</span>
+      <span class="ed-aide" id="ed-etat"></span>
+      {% if nb_lettres %}<span class="ed-aide">· {{ nb_lettres }} lettre{{ nb_lettres|pluralize }}</span>{% endif %}
+    </h1>
+    <button type="button" class="ed-btn sec" id="lv-code" title="Copier la mise en page en HTML/CSS pour la modifier sans limite">Passer au code</button>
+    <button type="button" class="ed-btn sec" id="ed-controler">Contrôler la qualité</button>
+    <button type="button" class="ed-btn sec" id="ed-enregistrer" title="Ctrl + S">Enregistrer</button>
+    <button type="button" class="ed-btn" id="ed-publier">Publier{% if theme.version %} la v{{ theme.version|add:1 }}{% endif %}</button>
+  </div>
+
+  {% if not est_visuel %}
+  <div class="lv-bandeau-code">Cette mise en page est actuellement en code personnalisé. Enregistrer ici la remplace par la version visuelle (les versions déjà publiées restent restaurables).
+    <a class="ed-btn sec pt" href="{% url 'studio-lettre' theme.pk %}?code=1">Rester sur le code</a></div>
+  {% endif %}
+
+  <div class="ed-grille">
+    <section class="ed-panneau" aria-label="Réglages de la mise en page">
+      <div class="ed-onglets" role="tablist">
+        <button class="ed-onglet" role="tab" aria-selected="true" data-vue="modeles">Départ</button>
+        <button class="ed-onglet" role="tab" aria-selected="false" data-vue="entete">En-tête</button>
+        <button class="ed-onglet" role="tab" aria-selected="false" data-vue="texte">Texte</button>
+        <button class="ed-onglet" role="tab" aria-selected="false" data-vue="couleurs">Couleurs et polices</button>
+        <button class="ed-onglet" role="tab" aria-selected="false" data-vue="page">Page</button>
+        <button class="ed-onglet" role="tab" aria-selected="false" data-vue="publier">Publier</button>
+      </div>
+
+      <div class="ed-vue" data-vue="modeles"><div class="ed-defile">
+        <p class="ed-aide">Un clic applique tous les réglages du modèle. Ajustez ensuite chaque détail dans les autres onglets.</p>
+        <div class="lv-gabs" style="margin-top:12px">
+          {% for g in gabarits %}<button type="button" class="lv-gab" data-gabarit="{{ g.cle }}"><span class="mini"><iframe tabindex="-1" title="" aria-hidden="true" loading="lazy"></iframe></span><b>{{ g.nom }}</b><small>{{ g.pour }}</small></button>{% endfor %}
+        </div>
+      </div></div>
+
+      <div class="ed-vue" data-vue="entete" hidden><div class="ed-defile">
+        <div class="lv-groupe"><p class="ed-h">Style de l'en-tête</p><div class="lv-seg" data-cle="entete">{% for v, l in choix.entete %}<button type="button" data-val="{{ v }}">{{ l }}</button>{% endfor %}</div></div>
+        <div class="lv-groupe"><span class="lv-etq">Taille du nom</span><span class="lv-curseur"><input type="range" data-cle="nom_taille"><output data-sortie="nom_taille"></output></span></div>
+        <div class="lv-groupe"><p class="ed-h">Photo</p><div class="lv-seg" data-cle="photo">{% for v, l in choix.photo %}<button type="button" data-val="{{ v }}">{{ l }}</button>{% endfor %}</div>
+          <span class="lv-etq">Taille de la photo</span><span class="lv-curseur"><input type="range" data-cle="photo_taille"><output data-sortie="photo_taille"></output></span>
+          <label class="lv-bascule" style="margin-top:8px"><input type="checkbox" data-cle="initiales"> Initiales quand il n'y a pas de photo</label></div>
+        <div class="lv-groupe"><p class="ed-h">Coordonnées</p><div class="lv-seg" data-cle="coord_pos">{% for v, l in choix.coord_pos %}<button type="button" data-val="{{ v }}">{{ l }}</button>{% endfor %}</div>
+          <label class="lv-bascule" style="margin-top:8px"><input type="checkbox" data-cle="coord_icones"> Icônes devant les coordonnées</label></div>
+        <div class="lv-groupe"><p class="ed-h">Colonne latérale</p><p class="ed-aide">Pour le style « Colonne ».</p><span class="lv-curseur"><input type="range" data-cle="colonne"><output data-sortie="colonne"></output></span></div>
+      </div></div>
+
+      <div class="ed-vue" data-vue="texte" hidden><div class="ed-defile">
+        <div class="lv-groupe"><p class="ed-h">Destinataire et date</p>
+          <span class="lv-etq">Destinataire</span><div class="lv-seg" data-cle="dest_pos">{% for v, l in choix.dest_pos %}<button type="button" data-val="{{ v }}">{{ l }}</button>{% endfor %}</div>
+          <span class="lv-etq">Date</span><div class="lv-seg" data-cle="date_pos">{% for v, l in choix.date_pos %}<button type="button" data-val="{{ v }}">{{ l }}</button>{% endfor %}</div></div>
+        <div class="lv-groupe"><p class="ed-h">Objet</p><div class="lv-seg" data-cle="objet_style">{% for v, l in choix.objet_style %}<button type="button" data-val="{{ v }}">{{ l }}</button>{% endfor %}</div>
+          <label class="lv-bascule" style="margin-top:8px"><input type="checkbox" data-cle="objet_prefixe"> Écrire « Objet : » devant</label></div>
+        <div class="lv-groupe"><p class="ed-h">Paragraphes</p>
+          <div class="lv-bascules"><label class="lv-bascule"><input type="checkbox" data-cle="justifier"> Texte justifié</label><label class="lv-bascule"><input type="checkbox" data-cle="alinea"> Alinéa</label><label class="lv-bascule"><input type="checkbox" data-cle="lettrine"> Lettrine</label></div>
+          <span class="lv-etq">Taille du texte</span><span class="lv-curseur"><input type="range" data-cle="taille"><output data-sortie="taille"></output></span>
+          <span class="lv-etq">Interligne</span><span class="lv-curseur"><input type="range" data-cle="interligne"><output data-sortie="interligne"></output></span>
+          <span class="lv-etq">Espace entre paragraphes</span><span class="lv-curseur"><input type="range" data-cle="espace_para"><output data-sortie="espace_para"></output></span></div>
+        <div class="lv-groupe"><p class="ed-h">Signature</p><div class="lv-seg" data-cle="signature_pos">{% for v, l in choix.signature_pos %}<button type="button" data-val="{{ v }}">{{ l }}</button>{% endfor %}</div>
+          <label class="lv-bascule" style="margin-top:8px"><input type="checkbox" data-cle="filet_signature"> Trait au-dessus du nom</label></div>
+      </div></div>
+
+      <div class="ed-vue" data-vue="couleurs" hidden><div class="ed-defile">
+        <label class="lv-bascule" style="align-items:flex-start"><input type="checkbox" data-cle="suivre_cv" style="margin-top:2px"> <span>Reprendre la couleur et les polices du CV assorti<span class="ed-aide" style="display:block">Recommandé : CV et lettre forment un ensemble. Les choix ci-dessous servent quand la lettre n'a pas de CV.</span></span></label>
+        <div class="ed-jetons" style="margin-top:12px">
+          <label class="ed-jeton"><input type="color" data-cle="couleur"><span>Principale<br><small class="ed-aide" id="lv-contraste"></small></span></label>
+          <label class="ed-jeton"><input type="color" data-cle="couleur2"><span>Accent</span></label>
+          <label class="ed-jeton"><input type="color" data-cle="texte_couleur"><span>Texte</span></label>
+        </div>
+        <div class="ed-deux" style="margin-top:12px">
+          <div class="ed-champ"><label for="lv-titres">Police des titres</label><select id="lv-titres" data-cle="titres">{% for f in polices %}<option>{{ f }}</option>{% endfor %}</select></div>
+          <div class="ed-champ"><label for="lv-texte">Police du texte</label><select id="lv-texte" data-cle="texte">{% for f in polices %}<option>{{ f }}</option>{% endfor %}</select></div>
+        </div>
+      </div></div>
+
+      <div class="ed-vue" data-vue="page" hidden><div class="ed-defile">
+        <div class="lv-groupe"><p class="ed-h">Marges</p>
+          <span class="lv-etq">Haut</span><span class="lv-curseur"><input type="range" data-cle="marge_haut"><output data-sortie="marge_haut"></output></span>
+          <span class="lv-etq">Côtés</span><span class="lv-curseur"><input type="range" data-cle="marge_cote"><output data-sortie="marge_cote"></output></span>
+          <span class="lv-etq">Bas</span><span class="lv-curseur"><input type="range" data-cle="marge_bas"><output data-sortie="marge_bas"></output></span></div>
+        <div class="lv-groupe"><p class="ed-h">Pied de page</p><div class="lv-seg" data-cle="pied">{% for v, l in choix.pied %}<button type="button" data-val="{{ v }}">{{ l }}</button>{% endfor %}</div></div>
+        <div class="lv-groupe"><p class="ed-h">Décor</p><div class="lv-seg" data-cle="decor">{% for v, l in choix.decor %}<button type="button" data-val="{{ v }}">{{ l }}</button>{% endfor %}</div></div>
+      </div></div>
+
+      <div class="ed-vue" data-vue="publier" hidden><div class="ed-defile">
+        <div class="ed-champ"><label for="r-nom">Nom</label><input id="r-nom" data-meta="nom" maxlength="80"></div>
+        <div class="ed-champ"><label for="r-usage">Conseillé pour</label><input id="r-usage" data-meta="usage" maxlength="150"></div>
+        <div class="ed-champ"><label for="r-desc">Description</label><input id="r-desc" data-meta="description" maxlength="250"></div>
+        <div class="ed-deux">
+          <div class="ed-champ"><label for="r-ordre">Rang dans la galerie</label><input id="r-ordre" type="number" min="0" data-meta="ordre"></div>
+          <label class="ed-champ" style="display:flex;gap:8px;align-items:center;margin-top:30px"><input type="checkbox" data-meta="est_premium"> Réservé aux comptes Premium</label>
+        </div>
+        <p class="ed-aide" style="margin-top:10px">Publier rend la mise en page disponible dans l'éditeur de lettre de tous les utilisateurs. Chaque publication crée une version que vous pouvez recharger.</p>
+        <hr class="ed-sep">
+        <p class="ed-h">Versions publiées</p>
+        <ul class="ed-versions">{% for ve in versions %}<li><span><b>v{{ ve.numero }}</b> · {{ ve.date|date:"d/m/Y H:i" }}{% if ve.note %} · {{ ve.note }}{% endif %}</span><button type="button" class="ed-btn sec pt" data-restaurer="{{ ve.numero }}">Recharger</button></li>{% empty %}<li>Aucune version publiée.</li>{% endfor %}</ul>
+      </div></div>
+    </section>
+
+    <section class="ed-panneau" aria-label="Aperçu A4">
+      <div class="ed-apercu-barre">
+        <select id="ap-lettre" aria-label="Lettre de test"><option value="complet">Lettre complète</option><option value="court">Lettre courte</option>{% for l in mes_lettres %}<option value="{{ l.pk }}">Ma lettre : {{ l.entreprise|default:l.titre|truncatechars:30 }}</option>{% endfor %}</select>
+        <span style="flex:1"></span>
+        <button type="button" class="ed-mini" data-zoom=".5" aria-pressed="false">50</button>
+        <button type="button" class="ed-mini" data-zoom=".62" aria-pressed="true">62</button>
+        <button type="button" class="ed-mini" data-zoom="1" aria-pressed="false">100</button>
+        <button type="button" class="ed-mini" id="ap-recharger" title="Actualiser">↻</button>
+      </div>
+      <div class="ed-a4" id="ap-cadre"><div class="ed-a4-cadre"><iframe id="ap-iframe" title="Aperçu de la lettre"></iframe></div></div>
+    </section>
+  </div>
+
+  <aside class="ed-audit" id="ed-audit" hidden aria-live="polite">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><p class="ed-h" style="margin:0">Contrôle qualité</p><button type="button" class="ed-mini" id="ed-audit-fermer" aria-label="Fermer">×</button></div>
+    <div id="ed-audit-liste"></div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var jeton = document.querySelector("[name=csrfmiddlewaretoken]").value;
+  var D = JSON.parse(document.getElementById("lv-donnees").textContent);
+  var V = D.visuel, M = D.meta, modifie = false, etat = document.getElementById("ed-etat");
+  var URLS = { enregistrer: "{% url 'studio-lettre-visuel-enregistrer' theme.pk %}", apercu: "{% url 'studio-lettre-visuel-apercu' theme.pk %}",
+               code: "{% url 'studio-lettre-visuel-code' theme.pk %}", controler: "{% url 'studio-lettre-controler' theme.pk %}",
+               publier: "{% url 'studio-lettre-publier' theme.pk %}", restaurer: "{% url 'studio-lettre-restaurer' theme.pk 0 %}" };
+  var UNITES = {};
+  function dire(m, ko) { if (window.ecToast) window.ecToast(m, ko ? "erreur" : undefined); else if (ko) alert(m); }
+  function post(u, corps) {
+    return fetch(u, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": jeton, "Content-Type": "application/json" }, body: JSON.stringify(corps || {}) })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, erreur: "Erreur du serveur (" + r.status + ")." }; }); });
+  }
+  function marquer() { modifie = true; etat.textContent = "· non enregistré"; planifier(); }
+
+  document.querySelectorAll(".ed-onglet").forEach(function (o) {
+    o.addEventListener("click", function () {
+      document.querySelectorAll(".ed-onglet").forEach(function (x) { x.setAttribute("aria-selected", x === o); });
+      document.querySelectorAll(".ed-vue").forEach(function (v) { v.hidden = v.dataset.vue !== o.dataset.vue; });
+    });
+  });
+
+  // ---- Commandes reliées aux réglages
+  Object.keys(D.bornes).forEach(function (k) {
+    var b = D.bornes[k]; UNITES[k] = b[4];
+    document.querySelectorAll('input[type=range][data-cle="' + k + '"]').forEach(function (c) { c.min = b[0]; c.max = b[1]; c.step = b[2]; });
+  });
+  function sortie(k) { var o = document.querySelector('[data-sortie="' + k + '"]'); if (o) o.textContent = (+V[k]).toLocaleString("fr-FR") + (UNITES[k] ? " " + UNITES[k] : ""); }
+  function afficher() {
+    document.querySelectorAll(".lv-seg").forEach(function (s) {
+      s.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(V[s.dataset.cle] === b.dataset.val)); });
+    });
+    document.querySelectorAll("[data-cle]:not(.lv-seg)").forEach(function (c) {
+      var k = c.dataset.cle;
+      if (c.type === "checkbox") c.checked = !!V[k]; else c.value = V[k];
+      if (c.type === "range") sortie(k);
+    });
+    majContraste();
+  }
+  document.querySelectorAll(".lv-seg").forEach(function (s) {
+    s.addEventListener("click", function (e) { var b = e.target.closest("button"); if (!b) return; V[s.dataset.cle] = b.dataset.val; afficher(); marquer(); });
+  });
+  document.querySelectorAll("[data-cle]:not(.lv-seg)").forEach(function (c) {
+    c.addEventListener("input", function () {
+      var k = c.dataset.cle;
+      V[k] = c.type === "checkbox" ? c.checked : c.type === "range" ? parseFloat(c.value) : c.value;
+      if (c.type === "range") sortie(k);
+      if (k === "couleur") majContraste();
+      marquer();
+    });
+  });
+  function lum(h) { var c = [1, 3, 5].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+  function majContraste() { var c = (1.05 / (lum(V.couleur) + .05)).toFixed(1); document.getElementById("lv-contraste").textContent = "sur blanc " + c + ":1" + (c < 4.5 ? " ⚠" : ""); }
+  document.querySelectorAll("[data-meta]").forEach(function (c) {
+    if (c.type === "checkbox") c.checked = !!M[c.dataset.meta]; else c.value = M[c.dataset.meta] == null ? "" : M[c.dataset.meta];
+    c.addEventListener("input", function () { M[c.dataset.meta] = c.type === "checkbox" ? c.checked : c.value; if (c.dataset.meta === "nom") document.getElementById("ed-titre").textContent = c.value; modifie = true; etat.textContent = "· non enregistré"; });
+  });
+  afficher();
+
+  // ---- Aperçu en direct (réglages non enregistrés)
+  var iframe = document.getElementById("ap-iframe"), cadre = document.getElementById("ap-cadre"), minuterie = null, demande = 0;
+  function srcdoc(h) { return h.replace("<head>", '<head><base href="' + location.origin + '/">'); }
+  function apercu() {
+    var n = ++demande;
+    fetch(URLS.apercu, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": jeton, "Content-Type": "application/json" },
+      body: JSON.stringify({ visuel: V, lettre: document.getElementById("ap-lettre").value }) })
+      .then(function (r) { return r.text(); }).then(function (h) { if (n === demande) iframe.srcdoc = srcdoc(h); });
+  }
+  function planifier() { clearTimeout(minuterie); minuterie = setTimeout(apercu, 250); }
+  document.getElementById("ap-lettre").addEventListener("change", apercu);
+  document.getElementById("ap-recharger").addEventListener("click", apercu);
+  document.querySelectorAll("[data-zoom]").forEach(function (b) {
+    b.addEventListener("click", function () { document.querySelectorAll("[data-zoom]").forEach(function (x) { x.setAttribute("aria-pressed", x === b); }); cadre.style.setProperty("--z", b.dataset.zoom); });
+  });
+  apercu();
+
+  // ---- Modèles de départ : vignettes réelles, un clic applique
+  document.querySelectorAll(".lv-gab").forEach(function (b) {
+    var reglages = Object.assign({}, D.defauts, D.gabarits[b.dataset.gabarit]);
+    var f = b.querySelector("iframe"), mini = b.querySelector(".mini");
+    mini.style.setProperty("--s", (mini.clientWidth || 118) / 794);
+    fetch(URLS.apercu, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": jeton, "Content-Type": "application/json" },
+      body: JSON.stringify({ visuel: reglages, lettre: "court" }) }).then(function (r) { return r.text(); }).then(function (h) { f.srcdoc = srcdoc(h); });
+    b.addEventListener("click", function () { V = Object.assign({}, D.defauts, D.gabarits[b.dataset.gabarit]); afficher(); marquer(); dire("Modèle appliqué. Ajustez-le dans les autres onglets."); });
+  });
+  window.addEventListener("resize", function () { document.querySelectorAll(".lv-gab .mini").forEach(function (m) { m.style.setProperty("--s", m.clientWidth / 794); }); });
+
+  // ---- Enregistrer, contrôler, publier, passer au code
+  function enregistrer() {
+    var b = document.getElementById("ed-enregistrer"); b.disabled = true;
+    return post(URLS.enregistrer, { visuel: V, meta: M }).then(function (j) {
+      if (!j.ok) { dire(j.erreur || "Échec de l'enregistrement.", true); return j; }
+      modifie = false; etat.textContent = "· enregistré"; document.getElementById("ed-modif").hidden = !j.modifie; return j;
+    }).catch(function () { dire("Pas de connexion : rien n'a été enregistré.", true); }).finally(function () { b.disabled = false; });
+  }
+  document.getElementById("ed-enregistrer").addEventListener("click", function () { enregistrer().then(function (j) { if (j && j.ok) dire(j.message); }); });
+  document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); enregistrer(); } });
+  window.addEventListener("beforeunload", function (e) { if (modifie) { e.preventDefault(); e.returnValue = ""; } });
+
+  var audit = document.getElementById("ed-audit"), symb = { ok: "✓", avertissement: "!", erreur: "×", info: "i" };
+  function montrer(points) {
+    audit.hidden = false;
+    document.getElementById("ed-audit-liste").innerHTML = points.map(function (p) { return '<div class="ed-point ' + p.niveau + '"><i>' + (symb[p.niveau] || "•") + "</i><div>" + p.titre.replace(/</g, "&lt;") + (p.detail ? "<small>" + p.detail.replace(/</g, "&lt;") + "</small>" : "") + "</div></div>"; }).join("");
+  }
+  document.getElementById("ed-audit-fermer").addEventListener("click", function () { audit.hidden = true; });
+  document.getElementById("ed-controler").addEventListener("click", function () {
+    var b = this; b.disabled = true; b.textContent = "Contrôle…";
+    enregistrer().then(function () { return post(URLS.controler, {}); }).then(function (j) { if (j.points) montrer(j.points); else dire(j.erreur, true); })
+      .finally(function () { b.disabled = false; b.textContent = "Contrôler la qualité"; });
+  });
+  document.getElementById("ed-publier").addEventListener("click", function () {
+    var b = this, note = prompt("Note de version (facultatif) :", ""); if (note === null) return;
+    b.disabled = true; b.textContent = "Publication…";
+    enregistrer().then(function () { return post(URLS.publier, { note: note }); }).then(function (j) {
+      if (!j.ok) { if (j.points) montrer(j.points); dire(j.erreur || j.message || "Publication refusée.", true); return; }
+      dire(j.message); setTimeout(function () { location.reload(); }, 900);
+    }).finally(function () { b.disabled = false; b.textContent = "Publier"; });
+  });
+  document.getElementById("lv-code").addEventListener("click", function () {
+    if (!confirm("La mise en page sera copiée en HTML et CSS : vous pourrez tout modifier, sans limite. Vous pourrez revenir à l'éditeur visuel plus tard (le code personnalisé serait alors remplacé). Continuer ?")) return;
+    enregistrer().then(function () { return post(URLS.code, {}); }).then(function (j) { if (j.ok) { modifie = false; location.href = j.url; } else dire(j.erreur, true); });
+  });
+  document.addEventListener("click", function (e) {
+    var r = e.target.closest("[data-restaurer]"); if (!r) return;
+    post(URLS.restaurer.replace("/0/", "/" + r.dataset.restaurer + "/"), {}).then(function (j) { dire(j.message); modifie = false; setTimeout(function () { location.reload(); }, 600); });
+  });
+})();
+</script>
+{% endblock %}

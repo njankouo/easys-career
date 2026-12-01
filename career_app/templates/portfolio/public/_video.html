@@ -1,0 +1,8 @@
+{% with v=video_presentation %}{% if v %}
+<div class="video-presentation">
+  {% if v.fichier %}<video src="{{ v.fichier }}" controls preload="metadata" playsinline{% if v.miniature %} poster="{{ v.miniature }}"{% endif %}></video>
+  {% elif v.embed %}<div class="gm-embed"><iframe src="{{ v.embed }}" title="{{ t.presentation }}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+  {% else %}<a class="btn" href="{{ v.lien }}" target="_blank" rel="noopener">{{ t.presentation }}</a>{% endif %}
+  {% if v.titre or v.legende %}<p class="gm-legende">{{ v.titre }}{% if v.legende %} — {{ v.legende }}{% endif %}</p>{% endif %}
+</div>
+{% endif %}{% endwith %}

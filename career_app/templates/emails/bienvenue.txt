@@ -1,0 +1,13 @@
+Bienvenue, {{ prenom }}.
+
+Votre compte EasyCareer est prêt. Trois façons de commencer :
+
+- Vous avez déjà un CV ? Importez-le : {{ lien_import }}
+- Vous partez de zéro ? Remplissez votre parcours une fois, il sert à tous vos CV et lettres.
+- Une offre à saisir ? Écrivez la lettre assortie à votre CV : {{ lien_lettre }}
+
+Créer mon CV : {{ lien_cv }}
+
+Une question ? Répondez simplement à cet e-mail.
+{% if not essentiel %}
+Ne plus recevoir ces conseils : {{ lien_desinscription }}{% endif %}

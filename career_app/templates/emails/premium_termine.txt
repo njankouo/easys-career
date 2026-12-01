@@ -1,0 +1,6 @@
+Votre Premium est terminé.
+
+{{ prenom }}, rien n'est perdu : vos CV, lettres et votre portfolio sont toujours dans votre espace, avec les fonctions gratuites.
+
+Reprendre Premium : {{ lien_premium }}
+Mon espace : {{ lien_espace }}

@@ -1,0 +1,126 @@
+{% comment %}
+  Couche de design de l'espace (incluse dans espace.html, donc dans toutes les pages enfants).
+  Ne retire aucune règle existante : elle s'ajoute par-dessus.
+{% endcomment %}
+{% include "cv/_vignette_css.html" %}
+<style id="style-espace">
+  /* ---------- Transitions entre les pages (Chrome, Edge ; ignoré ailleurs sans rien casser) ---------- */
+  @view-transition { navigation: auto; }
+  #laterale { view-transition-name: barre-laterale; }
+  #contenu > header { view-transition-name: entete; }
+  #nav-mobile { view-transition-name: nav-mobile; }
+  ::view-transition-old(root) { animation: vt-sortie .18s ease both; }
+  ::view-transition-new(root) { animation: vt-entree .32s cubic-bezier(.22,.61,.36,1) both; }
+  @keyframes vt-sortie { to { opacity: 0; } }
+  @keyframes vt-entree { from { opacity: 0; transform: translateY(8px); } }
+
+  /* ---------- Barre latérale : un rail qui se déplie au survol, épinglable ---------- */
+  #laterale { box-shadow: 0 24px 60px -32px rgba(8,26,30,.6); }
+  body.replie.survol-lat #laterale { width: 264px; box-shadow: 0 34px 90px -24px rgba(8,26,30,.7); }
+  body.replie.survol-lat #replier, body:not(.replie) #epingler, body.replie:not(.survol-lat) #epingler { display: none !important; }
+  #laterale .si-deplie { animation: lat-texte .34s cubic-bezier(.22,.61,.36,1) .05s both; }
+  @keyframes lat-texte { from { opacity: 0; transform: translateX(-8px); } }
+  @media (hover: hover) and (min-width: 1024px) { #bulle { display: none !important; } }   /* le rail se déplie : plus besoin d'info-bulles */
+
+  /* Courbes de niveau au lieu de la tache de lumière : un parcours, pas un dégradé */
+  .couleur .lumiere {
+    opacity: 1 !important;
+    background:
+      repeating-radial-gradient(circle at 112% -18%, transparent 0 52px, rgba(255,255,255,.055) 53px, transparent 55px),
+      repeating-radial-gradient(circle at -18% 118%, transparent 0 68px, color-mix(in srgb, var(--hl) 9%, transparent) 69px, transparent 71px);
+  }
+
+  /* Survol qui glisse d'un lien à l'autre */
+  #laterale nav { position: relative; }
+  #laterale nav .lien-lat { position: relative; z-index: 1; }
+  #laterale nav.avec-glisseur .lien-lat:not([aria-current="page"]):hover { background: transparent; }
+  .glisseur { position: absolute; z-index: 0; left: 0; top: 0; border-radius: 12px; background: rgba(255,255,255,.1); opacity: 0; pointer-events: none;
+              transition: transform .38s cubic-bezier(.22,.61,.36,1), width .3s ease, height .3s ease, opacity .2s ease; }
+  .lien-lat[aria-current="page"] { box-shadow: 0 8px 20px -12px rgba(0,0,0,.45); }
+  body:not(.replie) .lien-lat[data-bientot]:not([data-lien])::after, body.survol-lat .lien-lat[data-bientot]:not([data-lien])::after {      /* « bientôt » : un point discret */
+    content: ""; flex-shrink: 0; width: 6px; height: 6px; margin-left: auto; border-radius: 999px; background: var(--hl); opacity: .55; }
+  .lien-activite:hover { text-decoration: underline; text-underline-offset: 3px; }
+  @media (min-width: 768px) { [data-ouvre-palette] { display: none !important; } }
+
+  /* ---------- Barre du haut ---------- */
+  #contenu > header { transition: box-shadow .3s ease, background-color .3s ease; }
+  #contenu > header.defile { box-shadow: 0 1px 0 rgba(23,38,42,.07), 0 12px 24px -22px rgba(23,38,42,.4); }
+  #recherche { cursor: pointer; }
+
+  /* ---------- Bandeau d'accueil ---------- */
+  .si-existant.couleur h2, .si-nouveau.couleur h2 { font-size: clamp(30px, 3.2vw, 44px); letter-spacing: -.028em; line-height: 1.04; }
+  .etapes-heros {                                     /* 5 rubriques du parcours = 5 segments */
+    -webkit-mask: repeating-linear-gradient(90deg, #000 0 calc(20% - 4px), transparent calc(20% - 4px) 20%);
+            mask: repeating-linear-gradient(90deg, #000 0 calc(20% - 4px), transparent calc(20% - 4px) 20%);
+  }
+
+  /* Le vrai CV, posé sur le bandeau, qui suit le pointeur */
+  .cv-vivant { position: relative; width: 196px; aspect-ratio: 210 / 297; perspective: 900px; margin: -6px 6px -6px 0; }
+  .cv-vivant-page, .cv-vivant-reflet {
+    position: absolute; inset: 0; border-radius: 6px;
+    transform: rotateX(var(--rx, 3deg)) rotateY(var(--ry, -9deg)) rotateZ(2.5deg);
+    transition: transform .6s cubic-bezier(.22,.61,.36,1); }
+  .cv-vivant-page { overflow: hidden; background: #fff; box-shadow: 0 34px 50px -22px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1); animation: cv-pose 1s cubic-bezier(.2,.8,.2,1) .15s backwards; }
+  .cv-vivant-reflet { pointer-events: none; z-index: 3; background: radial-gradient(circle at var(--mx, 25%) var(--my, 15%), rgba(255,255,255,.45), transparent 50%); mix-blend-mode: soft-light; }
+  .cv-vivant.suit .cv-vivant-page, .cv-vivant.suit .cv-vivant-reflet { transition-duration: .14s; }
+  .cv-vivant:focus-visible { outline-color: var(--hl); outline-offset: 8px; }
+  @keyframes cv-pose { from { opacity: 0; transform: translateY(26px) rotateX(18deg) rotateY(-28deg) rotateZ(-4deg); } }
+
+  /* ---------- Une seule entrée orchestrée : le bandeau, puis tout le reste ensemble ---------- */
+  .entree { animation-delay: calc(min(var(--i, 0), 1) * 160ms) !important; }
+
+  /* ---------- Cartes et documents ---------- */
+  #liste-docs [data-vignette] .mi-page { box-shadow: none; }
+  .modele-accueil { transition: transform .3s cubic-bezier(.22,.61,.36,1); }
+  .modele-accueil:hover { transform: translateY(-3px); }
+  .modele-accueil [data-vignette] .mi-page { box-shadow: none; border-radius: 0; }
+
+  /* ---------- Navigation mobile : la page en cours, et elle seule ---------- */
+  #nav-mobile a { background: transparent !important; color: #5D6B6D !important; transition: background-color .25s, color .25s; }
+  #nav-mobile a[aria-current="page"] { background: var(--as) !important; color: var(--a) !important; }
+
+  /* ---------- Messages « bientôt » ---------- */
+  [data-bientot] { cursor: pointer; }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; }
+    #laterale .si-deplie, .cv-vivant-page { animation: none !important; }
+    .glisseur, .cv-vivant-page, .cv-vivant-reflet, .modele-accueil { transition: none !important; }
+  }
+
+  /* ---------- Barre latérale stable : rien ne saute sous le pointeur ---------- */
+  /* 1. Le texte ne passe jamais à la ligne pendant que la barre s'élargit */
+  #laterale .lien-lat, #laterale nav > p, #laterale a[data-bulle] { white-space: nowrap; }
+  #laterale nav > p { overflow: hidden; }
+  #laterale .lien-lat[data-bientot] { padding-right: 8px; }
+  #laterale .lien-lat > span.si-deplie:not(.badge-lat) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #laterale .lien-lat > span, #laterale a[data-bulle] > span { line-height: 20px; }   /* lien = hauteur de l'icône, avec ou sans texte */
+
+  /* 2. Même hauteur repliée ou dépliée : les intertitres gardent leur place, réduits à un trait */
+  #laterale nav > .si-replie { display: none !important; }
+  body.replie:not(.survol-lat) #laterale nav > p.si-deplie { display: block !important; position: relative; color: transparent; animation: none; }
+  body.replie:not(.survol-lat) #laterale nav > p.si-deplie ~ p.si-deplie::before {
+    content: ""; position: absolute; left: 12px; right: 12px; top: calc(50% + 6px); height: 1px; background: rgba(255,255,255,.15); }
+
+  /* 3. Là où le survol déplie déjà la barre, le bouton « Déplier » ne fait que décaler le menu */
+  @media (hover: hover) and (pointer: fine) and (min-width: 1024px) { #laterale #deplier { display: none !important; } }
+
+  /* 4. Défilement : pas de barre grise, des bords qui s'estompent et un repère discret */
+  @property --lat-haut { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  @property --lat-bas  { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  #laterale nav {
+    overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none;
+    --lat-haut: 0px; --lat-bas: 0px;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--lat-haut), #000 calc(100% - var(--lat-bas)), transparent 100%);
+            mask-image: linear-gradient(to bottom, transparent 0, #000 var(--lat-haut), #000 calc(100% - var(--lat-bas)), transparent 100%);
+    transition: --lat-haut .25s ease, --lat-bas .25s ease;
+  }
+  #laterale nav::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  #laterale nav.lat-reste-haut { --lat-haut: 30px; }
+  #laterale nav.lat-reste-bas  { --lat-bas: 30px; }
+  .lat-repere { position: absolute; right: 5px; width: 3px; border-radius: 999px; background: rgba(255,255,255,.07); opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+  .lat-repere > span { position: absolute; left: 0; right: 0; top: 0; border-radius: inherit; background: color-mix(in srgb, var(--hl) 75%, transparent); }
+  #laterale:hover .lat-repere.utile, .lat-repere.utile.actif { opacity: 1; }
+  body.replie:not(.survol-lat) .lat-repere { opacity: 0 !important; }
+  @media (prefers-reduced-motion: reduce) { #laterale nav { transition: none; } }
+</style>

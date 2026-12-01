@@ -1,0 +1,351 @@
+{% extends 'espace.html' %}
+{% load static %}
+{% block titre %}Relecture de votre CV{% endblock %}
+{% block titre_page %}Relecture du CV{% endblock %}
+
+{% block styles %}
+<style>
+  .ir-carte { border-radius: 26px; background: #FFFDF9; padding: 22px; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 10px 30px -22px rgba(23,38,42,.25); }
+  .ir-titre { font-size: 18px; font-weight: 600; }
+  .ir-note { position: relative; width: 132px; height: 132px; flex-shrink: 0; }
+  .ir-note svg { width: 132px; height: 132px; transform: rotate(-90deg); }
+  .ir-note b { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; font-family: var(--font-titre, inherit); font-size: 40px; line-height: 1; }
+  .ir-note b small { display: block; margin-top: 4px; font-size: 12px; font-weight: 400; color: #7A8587; font-family: inherit; }
+  .ir-arc { transition: stroke-dasharray 1.2s cubic-bezier(.2,.8,.2,1); }
+  .ir-critere { display: grid; grid-template-columns: 200px 1fr 40px; align-items: center; gap: 12px; padding: 7px 0; font-size: 14px; }
+  .ir-barre { height: 8px; border-radius: 999px; background: #EFE9DF; overflow: hidden; }
+  .ir-barre i { display: block; height: 100%; border-radius: inherit; transition: width 1s cubic-bezier(.2,.8,.2,1) .2s; }
+  .ir-critere small { grid-column: 1 / -1; margin-top: -3px; font-size: 12.5px; color: #6B7476; }
+  @media (max-width: 640px) { .ir-critere { grid-template-columns: 1fr 40px; } .ir-barre { grid-column: 1 / -1; grid-row: 2; } }
+  .ir-liste li { position: relative; padding: 6px 0 6px 22px; font-size: 14px; line-height: 1.5; }
+  .ir-liste li::before { content: ""; position: absolute; left: 4px; top: 13px; width: 7px; height: 7px; border-radius: 999px; background: var(--c, var(--a)); }
+  .ir-filtres { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ir-filtre { border-radius: 999px; border: 1px solid #E2DCD1; padding: 5px 12px; font-size: 13px; background: #fff; }
+  .ir-filtre[aria-pressed="true"] { background: var(--a); border-color: var(--a); color: #fff; }
+  .ir-corr { display: grid; grid-template-columns: auto 1fr; gap: 12px; border-top: 1px solid #EFE9DF; padding: 14px 0; }
+  .ir-corr:first-child { border-top: 0; }
+  .ir-corr[hidden] { display: none; }
+  .ir-case { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--a); }
+  .ir-avant { color: #9E3D2B; text-decoration: line-through; text-decoration-color: rgba(158,61,43,.5); background: #FBEAE5; border-radius: 4px; padding: 0 3px; }
+  .ir-apres { color: #1E5E40; background: #E5F1EA; border-radius: 4px; padding: 0 3px; }
+  .ir-corr:has(.ir-case:not(:checked)) .ir-apres { background: transparent; color: #7A8587; }
+  .ir-etiquette { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; font-weight: 600; margin-right: 6px; background: #EEF1EF; color: #4A5658; }
+  .ir-etiquette.haute { background: #FBEAE5; color: #9E3D2B; } .ir-etiquette.moyenne { background: #FBF1E1; color: #8A6A3E; }
+  .ir-element { display: grid; grid-template-columns: auto 1fr; gap: 12px; border-radius: 18px; background: #F8F5EF; padding: 12px 14px; }
+  .ir-element.present { opacity: .7; }
+  .ir-champs { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 640px) { .ir-champs { grid-template-columns: 1fr; } }
+  .ir-champ { width: 100%; border-radius: 10px; border: 1px solid #E2DCD1; background: #fff; padding: 7px 10px; font-size: 13.5px; }
+  .ir-champ:focus { outline: none; border-color: var(--a); box-shadow: 0 0 0 3px rgba(18,63,71,.1); }
+  .ir-petit { display: block; margin-bottom: 3px; font-size: 11.5px; color: #7A8587; }
+  .ir-badge { display: inline-block; border-radius: 999px; padding: 1px 8px; font-size: 11.5px; background: var(--as); color: var(--ink); margin-left: 6px; }
+  .ir-puces { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ir-puce { position: relative; cursor: pointer; }
+  .ir-puce input { position: absolute; opacity: 0; pointer-events: none; }
+  .ir-puce span { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; border: 1px solid #E2DCD1; background: #fff; padding: 6px 12px; font-size: 13px; }
+  .ir-puce input:checked + span { border-color: var(--a); background: color-mix(in srgb, var(--as) 70%, #fff); color: var(--ink); }
+  .ir-puce input:focus-visible + span { outline: 2px solid var(--a); outline-offset: 2px; }
+  .ir-puce select { border: 0; background: transparent; font-size: 12px; color: var(--a); padding: 0; }
+  .ir-action { position: sticky; bottom: 12px; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 14px; border-radius: 24px; background: var(--a); color: #fff; padding: 14px 16px 14px 22px; box-shadow: 0 24px 50px -24px rgba(8,26,30,.7); }
+  @media (max-width: 1023px) { .ir-action { bottom: 92px; } }
+  .ir-action button.principal { border-radius: 999px; background: var(--hl); color: var(--ink); padding: 11px 22px; font-size: 15px; font-weight: 600; }
+  .ir-action button.principal:disabled { opacity: .7; }
+  .ir-action select { border-radius: 999px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); color: #fff; padding: 7px 12px; font-size: 13.5px; }
+  .ir-action select option { color: #17262A; }
+  .ir-bilan { border-radius: 24px; background: #E5F1EA; padding: 20px; color: #1E3B2C; }
+  .ir-bilan[hidden], .ir-action[hidden] { display: none; }
+  .ir-lien { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 10px 18px; font-size: 14.5px; font-weight: 500; }
+  .ir-texte { max-height: 420px; overflow: auto; white-space: pre-wrap; border-radius: 16px; background: #F8F5EF; padding: 14px; font-size: 13px; line-height: 1.6; }
+  .ir-surligne { background: #FBEAE5; border-radius: 3px; box-shadow: 0 0 0 2px #FBEAE5; }
+  @media (prefers-reduced-motion: reduce) { .ir-arc, .ir-barre i { transition: none; } }
+</style>
+{% endblock %}
+
+{% block main %}
+<main class="mx-auto max-w-[1100px] px-4 pb-10 sm:px-6" id="ir" data-appliquer="{% url 'cv-import-appliquer' imp.pk %}" data-mode="{% if imp.cv_source_id %}corriger{% else %}importer{% endif %}">
+  {% csrf_token %}
+  <a href="{% url 'cv-importer' %}" class="text-[13.5px] text-gris hover:underline">Améliorer un CV</a>
+
+  {% if imp.applique.date %}
+  <p class="mt-3 rounded-2xl px-4 py-3 text-[14px]" style="background:var(--as);color:var(--ink)">
+    Déjà {% if imp.cv_source_id %}corrigé{% else %}importé{% endif %} le {{ imp.applique.date }}.
+    {% if imp.cv_cree %}<a href="{% url 'editeur-cv' imp.cv_cree.pk %}" class="font-medium underline">Ouvrir le CV corrigé</a>{% elif imp.cv_source %}<a href="{% url 'editeur-cv' imp.cv_source.pk %}" class="font-medium underline">Ouvrir le CV</a>{% endif %}
+  </p>
+  {% endif %}
+
+  <!-- 1. Note -->
+  <section class="ir-carte mt-3">
+    <div class="flex flex-wrap items-center gap-6">
+      <div class="ir-note" aria-label="Note de votre CV : {{ imp.score }} sur 100">
+        <svg viewBox="0 0 132 132" aria-hidden="true"><circle cx="66" cy="66" r="56" fill="none" stroke="#EFE9DF" stroke-width="12"/><circle class="ir-arc" cx="66" cy="66" r="56" fill="none" stroke="{% if niveau == 'bon' %}#2F7A55{% elif niveau == 'moyen' %}#C08A2B{% else %}#C2553F{% endif %}" stroke-width="12" stroke-linecap="round" stroke-dasharray="0 999" data-arc="{{ imp.score }}"/></svg>
+        <b>{{ imp.score }}<small>sur 100</small></b>
+      </div>
+      <div class="min-w-0 flex-1">
+        <p class="text-[13px] text-gris">{{ imp.nom_fichier }}{% if r.metier %} · {{ r.metier }}{% endif %}</p>
+        <h1 class="mt-1 font-titre text-[26px] font-semibold leading-tight tracking-tight sm:text-[30px]">{% if niveau == 'bon' %}Un bon CV, qui peut encore gagner des points.{% elif niveau == 'moyen' %}Une bonne base, des corrections qui changeront tout.{% else %}Ce CV vous dessert. Voici comment le remettre d'aplomb.{% endif %}</h1>
+        <p class="mt-2 text-[14.5px] text-gris">{{ r.verdict }}</p>
+      </div>
+    </div>
+    <div class="mt-5">
+      {% for c in criteres %}
+      <div class="ir-critere"><span>{{ c.libelle }}</span><span class="ir-barre"><i style="width:0;background:{% if c.score >= 75 %}#2F7A55{% elif c.score >= 50 %}#C08A2B{% else %}#C2553F{% endif %}" data-largeur="{{ c.score }}"></i></span><b class="text-right">{{ c.score }}</b><small>{{ c.commentaire }}</small></div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="mt-5 grid gap-5 md:grid-cols-2">
+    <section class="ir-carte">
+      <h2 class="ir-titre">À faire en priorité</h2>
+      {% if r.priorites %}<ol class="ir-liste mt-2" style="--c:#C2553F">{% for p in r.priorites %}<li>{{ p }}</li>{% endfor %}</ol>{% else %}<p class="mt-2 text-[14px] text-gris">Rien d'urgent.</p>{% endif %}
+      {% if r.sections_manquantes %}
+      <h3 class="mt-4 text-[15px] font-semibold">Sections à ajouter</h3>
+      <ul class="ir-liste mt-1" style="--c:#C08A2B">{% for s in r.sections_manquantes %}<li><b>{{ s.section }}</b> : {{ s.pourquoi }}</li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+    <section class="ir-carte">
+      <h2 class="ir-titre">Ce qui fonctionne</h2>
+      {% if r.points_forts %}<ul class="ir-liste mt-2" style="--c:#2F7A55">{% for p in r.points_forts %}<li>{{ p }}</li>{% endfor %}</ul>{% else %}<p class="mt-2 text-[14px] text-gris">Les corrections ci-dessous vont faire ressortir vos atouts.</p>{% endif %}
+      {% if r.conseils_marche %}
+      <h3 class="mt-4 text-[15px] font-semibold">Usages du marché</h3>
+      <ul class="ir-liste mt-1">{% for c in r.conseils_marche %}<li>{{ c }}</li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+  </div>
+
+  <!-- 2. Corrections -->
+  <section class="ir-carte mt-5" id="corrections">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h2 class="ir-titre">{{ corrections|length }} correction{{ corrections|length|pluralize }} proposée{{ corrections|length|pluralize }}</h2>
+        <p class="mt-1 text-[13.5px] text-gris">Décochez celles que vous refusez. {% if par_gravite.haute %}{{ par_gravite.haute }} importante{{ par_gravite.haute|pluralize }}.{% endif %}</p>
+      </div>
+      {% if corrections %}<div class="flex gap-2 text-[13px]"><button type="button" class="ir-filtre" data-tout="1">Tout accepter</button><button type="button" class="ir-filtre" data-tout="0">Tout refuser</button></div>{% endif %}
+    </div>
+    {% if corrections %}
+    <div class="ir-filtres mt-4" role="group" aria-label="Filtrer les corrections">
+      <button type="button" class="ir-filtre" aria-pressed="true" data-filtre="">Toutes</button>
+      {% for cle, lib in types_correction.items %}<button type="button" class="ir-filtre" aria-pressed="false" data-filtre="{{ cle }}" hidden>{{ lib }}</button>{% endfor %}
+    </div>
+    <div class="mt-2" id="ir-corrections">
+      {% for c in corrections %}
+      <label class="ir-corr" data-type="{{ c.type }}">
+        <input type="checkbox" class="ir-case" data-correction="{{ c.i }}" checked>
+        <span class="min-w-0">
+          <span class="text-[12.5px] text-gris"><span class="ir-etiquette {{ c.gravite }}">{{ c.type_libelle }}</span>{{ c.section }}</span>
+          <span class="mt-1.5 block text-[14.5px] leading-relaxed"><span class="ir-avant">{{ c.original }}</span> <span aria-hidden="true">→</span> <span class="ir-apres">{{ c.correction }}</span></span>
+          <span class="mt-1 block text-[13px] text-gris">{{ c.explication }}</span>
+        </span>
+      </label>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="mt-3 text-[14px] text-gris">{% if r.source == 'ia' %}Aucune faute relevée.{% else %}La correction ligne par ligne demande l'assistant IA.{% endif %}</p>
+    {% endif %}
+  </section>
+
+  {% if not imp.cv_source_id %}
+  <!-- 3. Parcours extrait -->
+  <section class="ir-carte mt-5" id="parcours">
+    <h2 class="ir-titre">Votre parcours, prêt à importer</h2>
+    <p class="mt-1 text-[13.5px] text-gris">{% if nb_elements %}{{ nb_elements }} élément{{ nb_elements|pluralize }} trouvé{{ nb_elements|pluralize }}. Vérifiez, corrigez si besoin, décochez ce que vous ne voulez pas. Les corrections acceptées ci-dessus sont appliquées au texte importé.{% else %}Peu d'éléments ont pu être extraits{% if r.source != 'ia' %} sans l'assistant IA{% endif %}. Vous pourrez compléter votre parcours à la main.{% endif %}</p>
+
+    {% if x.identite %}
+    <div class="mt-4 ir-element">
+      <input type="checkbox" class="ir-case" id="ir-identite" checked>
+      <div class="min-w-0">
+        <label for="ir-identite" class="font-medium">Identité et coordonnées</label>
+        <p class="mt-1 text-[13.5px] text-gris">{% for v in x.identite.values %}{% if v %}{{ v }}{% if not forloop.last %} · {% endif %}{% endif %}{% endfor %}</p>
+        {% if x.resume %}<p class="mt-1 line-clamp-2 text-[13px] text-gris">Résumé : {{ x.resume }}</p>{% endif %}
+        <label class="mt-2 inline-flex items-center gap-2 text-[13px]"><input type="checkbox" id="ir-remplacer" class="ir-case" style="width:16px;height:16px"> Remplacer aussi ce qui est déjà rempli dans mon profil</label>
+      </div>
+    </div>
+    {% endif %}
+
+    {% if el.experiences %}
+    <h3 class="mt-6 text-[15px] font-semibold">Expériences <span class="font-normal text-gris">{{ el.experiences|length }}</span></h3>
+    <div class="mt-2 space-y-2">
+      {% for e in el.experiences %}
+      <div class="ir-element {% if e.present %}present{% endif %}" data-rubrique="experiences" data-i="{{ e.i }}">
+        <input type="checkbox" class="ir-case" data-coche {% if not e.present %}checked{% endif %} aria-label="Importer cette expérience">
+        <div class="min-w-0">
+          {% if e.present %}<p class="mb-1 text-[12.5px] text-gris">Déjà dans votre parcours<span class="ir-badge">ignorée par défaut</span></p>{% endif %}
+          <div class="ir-champs">
+            <label><span class="ir-petit">Poste</span><input class="ir-champ" data-champ="poste" value="{{ e.poste }}"></label>
+            <label><span class="ir-petit">Organisation</span><input class="ir-champ" data-champ="organisation" value="{{ e.organisation }}"></label>
+            <label><span class="ir-petit">Début</span><input type="month" class="ir-champ" data-champ="debut" value="{{ e.debut_mois }}"></label>
+            <label><span class="ir-petit">Fin</span><span class="flex items-center gap-2"><input type="month" class="ir-champ" data-champ="fin" value="{{ e.fin_mois }}" {% if e.en_cours %}disabled{% endif %}><label class="flex shrink-0 items-center gap-1 text-[12.5px]"><input type="checkbox" data-champ="en_cours" {% if e.en_cours %}checked{% endif %}> En cours</label></span></label>
+          </div>
+          {% if e.missions or e.realisations %}<details class="mt-2 text-[13px]"><summary class="cursor-pointer text-gris">{{ e.missions|length }} mission{{ e.missions|length|pluralize }}{% if e.realisations %}, {{ e.realisations|length }} réalisation{{ e.realisations|length|pluralize }}{% endif %}</summary><ul class="mt-1 list-disc pl-5">{% for m in e.missions %}<li>{{ m }}</li>{% endfor %}{% for m in e.realisations %}<li><b>{{ m }}</b></li>{% endfor %}</ul></details>{% endif %}
+          {% if not e.debut_mois %}<p class="mt-1 text-[12.5px]" style="color:#9C6B1E">Date de début absente du CV : indiquez-la.</p>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if el.formations %}
+    <h3 class="mt-6 text-[15px] font-semibold">Formations <span class="font-normal text-gris">{{ el.formations|length }}</span></h3>
+    <div class="mt-2 space-y-2">
+      {% for f in el.formations %}
+      <div class="ir-element {% if f.present %}present{% endif %}" data-rubrique="formations" data-i="{{ f.i }}">
+        <input type="checkbox" class="ir-case" data-coche {% if not f.present %}checked{% endif %} aria-label="Importer cette formation">
+        <div class="min-w-0">
+          {% if f.present %}<p class="mb-1 text-[12.5px] text-gris">Déjà dans votre parcours<span class="ir-badge">ignorée par défaut</span></p>{% endif %}
+          <div class="ir-champs">
+            <label><span class="ir-petit">Diplôme</span><input class="ir-champ" data-champ="diplome" value="{{ f.diplome }}"></label>
+            <label><span class="ir-petit">Établissement</span><input class="ir-champ" data-champ="etablissement" value="{{ f.etablissement }}"></label>
+            <label><span class="ir-petit">Domaine</span><input class="ir-champ" data-champ="domaine" value="{{ f.domaine }}"></label>
+            <label><span class="ir-petit">Fin (ou année d'obtention)</span><input type="month" class="ir-champ" data-champ="fin" value="{{ f.fin_mois }}"></label>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if el.competences %}
+    <h3 class="mt-6 text-[15px] font-semibold">Compétences <span class="font-normal text-gris">{{ el.competences|length }}</span></h3>
+    <div class="ir-puces mt-2">
+      {% for c in el.competences %}<label class="ir-puce" data-rubrique="competences" data-i="{{ c.i }}"><input type="checkbox" data-coche {% if not c.present %}checked{% endif %}><span>{{ c.nom }}{% if c.present %} <small class="text-gris">(déjà là)</small>{% endif %}</span></label>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if el.langues %}
+    <h3 class="mt-6 text-[15px] font-semibold">Langues</h3>
+    <div class="ir-puces mt-2">
+      {% for l in el.langues %}<label class="ir-puce" data-rubrique="langues" data-i="{{ l.i }}"><input type="checkbox" data-coche {% if not l.present %}checked{% endif %}><span>{{ l.nom }}<select data-champ="niveau" aria-label="Niveau en {{ l.nom }}">{% for n in niveaux_langue %}<option value="{{ n }}" {% if n == l.niveau or not l.niveau and n == 'B1' %}selected{% endif %}>{% if n == 'maternelle' %}maternelle{% else %}{{ n }}{% endif %}</option>{% endfor %}</select></span></label>{% endfor %}
+    </div>
+    {% endif %}
+
+    {% if el.certifications %}
+    <h3 class="mt-6 text-[15px] font-semibold">Certifications</h3>
+    <div class="ir-puces mt-2">{% for c in el.certifications %}<label class="ir-puce" data-rubrique="certifications" data-i="{{ c.i }}"><input type="checkbox" data-coche {% if not c.present %}checked{% endif %}><span>{{ c.intitule }}{% if c.organisme %}, {{ c.organisme }}{% endif %}</span></label>{% endfor %}</div>
+    {% endif %}
+    {% if el.projets %}
+    <h3 class="mt-6 text-[15px] font-semibold">Projets</h3>
+    <div class="ir-puces mt-2">{% for p in el.projets %}<label class="ir-puce" data-rubrique="projets" data-i="{{ p.i }}"><input type="checkbox" data-coche checked><span>{{ p.nom }}</span></label>{% endfor %}</div>
+    {% endif %}
+    {% if el.benevolat %}
+    <h3 class="mt-6 text-[15px] font-semibold">Engagement associatif</h3>
+    <div class="ir-puces mt-2">{% for b in el.benevolat %}<label class="ir-puce" data-rubrique="benevolat" data-i="{{ b.i }}"><input type="checkbox" data-coche checked><span>{{ b.role }}, {{ b.organisation }}</span></label>{% endfor %}</div>
+    {% endif %}
+    {% if interets %}
+    <h3 class="mt-6 text-[15px] font-semibold">Centres d'intérêt</h3>
+    <div class="ir-puces mt-2">{% for i, nom in interets %}<label class="ir-puce"><input type="checkbox" data-interet="{{ i }}" checked><span>{{ nom }}</span></label>{% endfor %}</div>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  <div class="ir-bilan mt-5" id="ir-bilan" hidden role="status" aria-live="polite"></div>
+
+  <!-- 4. Action -->
+  <div class="ir-action mt-5" id="ir-action">
+    {% if imp.cv_source_id %}
+    <p class="min-w-0 flex-1 text-[14.5px]"><b id="ir-compte">{{ corrections|length }}</b> correction(s) à appliquer à « {{ imp.cv_source.titre_interne|default:imp.cv_source.titre_affiche }} ».</p>
+    <button type="button" class="principal" id="ir-go" {% if not corrections %}disabled{% endif %}>Appliquer à mon CV</button>
+    {% else %}
+    <label class="inline-flex items-center gap-2 text-[14px]"><input type="checkbox" id="ir-creer" checked class="ir-case" style="width:18px;height:18px"> Créer mon CV corrigé</label>
+    <select id="ir-modele" aria-label="Modèle du CV corrigé">{% for m in modeles %}<option value="{{ m.pk }}">{{ m.nom }}, ATS {{ m.ats.score }}</option>{% endfor %}</select>
+    <span class="flex-1"></span>
+    <button type="button" class="principal" id="ir-go">Importer dans mon parcours</button>
+    {% endif %}
+  </div>
+
+  {% if imp.texte %}
+  <details class="ir-carte mt-5">
+    <summary class="cursor-pointer font-medium">Texte lu dans votre CV</summary>
+    <div class="ir-texte mt-3" id="ir-texte">{{ imp.texte }}</div>
+  </details>
+  {% endif %}
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var racine = document.getElementById("ir");
+  var jeton = (document.querySelector("[name=csrfmiddlewaretoken]") || {}).value || "";
+  var esc = function (t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+
+  // Animation unique : la note et les barres se remplissent
+  requestAnimationFrame(function () { requestAnimationFrame(function () {
+    var arc = document.querySelector("[data-arc]");
+    if (arc) arc.setAttribute("stroke-dasharray", (2 * Math.PI * 56 * arc.dataset.arc / 100).toFixed(1) + " 999");
+    document.querySelectorAll("[data-largeur]").forEach(function (b) { b.style.width = b.dataset.largeur + "%"; });
+  }); });
+
+  // Corrections : filtres, tout accepter / refuser, compteur
+  var cases = [].slice.call(document.querySelectorAll("[data-correction]"));
+  function compter() {
+    var n = cases.filter(function (c) { return c.checked; }).length, el = document.getElementById("ir-compte");
+    if (el) el.textContent = n;
+    var go = document.getElementById("ir-go");
+    if (go && racine.dataset.mode === "corriger") go.disabled = n === 0;
+  }
+  cases.forEach(function (c) { c.addEventListener("change", compter); });
+  document.querySelectorAll("[data-tout]").forEach(function (b) { b.addEventListener("click", function () { cases.forEach(function (c) { if (!c.closest(".ir-corr").hidden) c.checked = b.dataset.tout === "1"; }); compter(); }); });
+  var types = {};
+  document.querySelectorAll(".ir-corr").forEach(function (c) { types[c.dataset.type] = 1; });
+  document.querySelectorAll("[data-filtre]").forEach(function (b) {
+    if (b.dataset.filtre && types[b.dataset.filtre]) b.hidden = false;
+    b.addEventListener("click", function () {
+      document.querySelectorAll("[data-filtre]").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      document.querySelectorAll(".ir-corr").forEach(function (c) { c.hidden = b.dataset.filtre && c.dataset.type !== b.dataset.filtre; });
+    });
+  });
+  // « En cours » désactive la date de fin
+  document.addEventListener("change", function (e) {
+    if (e.target.matches('[data-champ="en_cours"]')) {
+      var fin = e.target.closest(".ir-element").querySelector('[data-champ="fin"]');
+      fin.disabled = e.target.checked; if (e.target.checked) fin.value = "";
+    }
+  });
+
+  function collecter() {
+    var d = { corrections: cases.filter(function (c) { return c.checked; }).map(function (c) { return +c.dataset.correction; }) };
+    if (racine.dataset.mode === "corriger") return d;
+    var id = document.getElementById("ir-identite"), rem = document.getElementById("ir-remplacer");
+    d.identite = !!(id && id.checked); d.remplacer_identite = !!(rem && rem.checked);
+    d.elements = {};
+    document.querySelectorAll("[data-rubrique]").forEach(function (bloc) {
+      var coche = bloc.querySelector("[data-coche]");
+      if (!coche || !coche.checked) return;
+      var item = { i: +bloc.dataset.i };
+      bloc.querySelectorAll("[data-champ]").forEach(function (c) { item[c.dataset.champ] = c.type === "checkbox" ? c.checked : c.value; });
+      (d.elements[bloc.dataset.rubrique] = d.elements[bloc.dataset.rubrique] || []).push(item);
+    });
+    d.interets = [].map.call(document.querySelectorAll("[data-interet]:checked"), function (c) { return +c.dataset.interet; });
+    var creer = document.getElementById("ir-creer");
+    d.creer_cv = !!(creer && creer.checked);
+    d.modele = (document.getElementById("ir-modele") || {}).value;
+    return d;
+  }
+
+  var LIBELLES = { identite: "champs du profil", experiences: "expériences", formations: "formations", competences: "compétences", langues: "langues",
+                   certifications: "certifications", projets: "projets", benevolat: "engagements", centres_interet: "centres d'intérêt" };
+  var go = document.getElementById("ir-go");
+  go.addEventListener("click", function () {
+    var libelle = go.textContent;
+    go.disabled = true; go.textContent = "Un instant…";
+    fetch(racine.dataset.appliquer, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRFToken": jeton }, body: JSON.stringify(collecter()) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.erreur || "L'import n'a pas abouti. Réessayez."); return j; }); })
+      .then(function (j) {
+        var bilan = document.getElementById("ir-bilan"), html = '<p class="font-titre text-[20px] font-semibold">' + esc(j.message) + "</p>";
+        if (j.bilan) {
+          var morceaux = Object.keys(j.bilan.ajoutes).map(function (k) { return j.bilan.ajoutes[k] + " " + (LIBELLES[k] || k); });
+          if (morceaux.length) html += '<p class="mt-1 text-[14px]">' + esc(morceaux.join(", ")) + (j.bilan.ignores ? ". " + j.bilan.ignores + " déjà présent(s), non dupliqué(s)." : ".") + "</p>";
+          if (j.bilan.a_verifier.length) html += '<ul class="mt-2 list-disc pl-5 text-[13.5px]">' + j.bilan.a_verifier.map(function (a) { return "<li>" + esc(a) + "</li>"; }).join("") + "</ul>";
+        }
+        html += '<div class="mt-4 flex flex-wrap gap-2">' + (j.cv ? '<a class="ir-lien" style="background:var(--a);color:#fff" href="' + esc(j.cv) + '">Ouvrir mon CV</a>' : "") +
+          (j.profil ? '<a class="ir-lien" style="background:#fff;color:var(--ink)" href="' + esc(j.profil) + '">Voir mon parcours</a>' : "") + "</div>";
+        bilan.innerHTML = html; bilan.hidden = false;
+        document.getElementById("ir-action").hidden = true;
+        bilan.scrollIntoView({ behavior: "smooth", block: "center" });
+      })
+      .catch(function (err) { go.disabled = false; go.textContent = libelle; alert(err.message); });
+  });
+  compter();
+})();
+</script>
+{% endblock %}

@@ -271,6 +271,74 @@
       #profil-apercu .bloc-cv { animation: none; }
       #tel-feuille { transition: none; }
     }
+
+    /* ===== Ajouts : la communauté sur la carte du monde ===== */
+    .carte-points { -webkit-mask: url("{% static 'img/carte-monde.svg' %}") center / 100% 100% no-repeat; mask: url("{% static 'img/carte-monde.svg' %}") center / 100% 100% no-repeat; background: rgba(255,255,255,.2); }
+    .marqueur { position: absolute; width: var(--t); height: var(--t); translate: -50% -50%; border-radius: 999px; background: var(--hl); box-shadow: 0 0 0 3px color-mix(in srgb, var(--hl) 28%, transparent), 0 0 18px color-mix(in srgb, var(--hl) 70%, transparent); opacity: 0; scale: .2; transition: opacity .5s ease, scale .6s cubic-bezier(.34,1.45,.64,1), box-shadow .3s ease; transition-delay: calc(var(--i) * 45ms); cursor: pointer; }
+    .marqueur::after { content: ""; position: absolute; inset: -6px; border-radius: inherit; border: 1.5px solid var(--hl); opacity: 0; }
+    .carte-vue .marqueur { opacity: 1; scale: 1; }
+    .carte-vue .marqueur.majeur::after { animation: pouls-carte 2.8s ease-out infinite; animation-delay: calc(var(--i) * 300ms); }
+    .marqueur:hover, .marqueur:focus-visible, .marqueur.repere-actif { box-shadow: 0 0 0 5px color-mix(in srgb, var(--hl) 40%, transparent), 0 0 26px var(--hl); z-index: 2; }
+    @keyframes pouls-carte { 0% { opacity: .7; transform: scale(.6); } 100% { opacity: 0; transform: scale(2.4); } }
+    #bulle-carte { transition: opacity .2s ease, translate .2s ease; }
+    #bulle-carte:not(.visible) { opacity: 0; translate: -50% calc(-100% - 6px); }
+    #bulle-carte.visible { opacity: 1; translate: -50% calc(-100% - 14px); }
+    .barre-ville { transform-origin: left; transform: scaleX(0); transition: transform .9s cubic-bezier(.22,.61,.36,1); transition-delay: calc(var(--i) * 80ms); }
+    .carte-vue .barre-ville { transform: scaleX(var(--v)); }
+    /* Sur téléphone, la carte se resserre sur l'Afrique et l'Europe pour rester lisible */
+    @media (max-width: 639px) {
+      #carte-cadre { overflow: hidden; aspect-ratio: 1 / 1.02; border-radius: 18px; }
+      #carte { width: 300%; margin-left: -124%; margin-top: -9%; }
+    }
+    #villes-actives li { transition: background-color .2s ease; }
+    #villes-actives li:hover, #villes-actives li.repere-actif { background: rgba(255,255,255,.08); }
+
+    /* ===== Ajouts : la veilleuse ===== */
+    #haut { bottom: calc(1.25rem + 64px); }
+    @media (min-width: 1024px) { #haut { bottom: calc(1.5rem + 64px); } }
+    .veilleuse { position: fixed; right: 16px; bottom: 20px; z-index: 31; width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center; background: #17262A; box-shadow: 0 10px 30px -12px rgba(23,38,42,.6); transition: transform .3s cubic-bezier(.34,1.45,.64,1), box-shadow .6s ease; }
+    @media (min-width: 1024px) { .veilleuse { right: 24px; bottom: 24px; } }
+    .veilleuse:hover { transform: translateY(-2px); }
+    .veilleuse:active { transform: scale(.94); }
+    .veilleuse .globe { width: 26px; height: 26px; border-radius: 999px; background: radial-gradient(circle at 35% 30%, #fff 0 8%, var(--hl) 30%, var(--a2) 78%, var(--a) 100%); filter: saturate(.35) brightness(.7); transition: filter .5s ease; }
+    .veilleuse .halo { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 0 transparent; transition: box-shadow .8s ease; }
+    .veilleuse[aria-pressed="true"] { box-shadow: 0 0 34px -2px var(--hl), 0 10px 30px -12px rgba(23,38,42,.6); }
+    .veilleuse[aria-pressed="true"] .globe { filter: none; animation: respire 3.2s ease-in-out infinite; }
+    .veilleuse[aria-pressed="true"] .halo { box-shadow: 0 0 0 6px color-mix(in srgb, var(--hl) 22%, transparent), 0 0 0 12px color-mix(in srgb, var(--hl) 10%, transparent); }
+    @keyframes respire { 50% { transform: scale(1.12); } }
+    .veilleuse .etiquette-v { position: absolute; right: calc(100% + 10px); top: 50%; translate: 6px -50%; white-space: nowrap; border-radius: 999px; background: #17262A; color: #fff; padding: 6px 12px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .25s ease, translate .25s ease; }
+    .veilleuse:hover .etiquette-v, .veilleuse:focus-visible .etiquette-v, .veilleuse.parle .etiquette-v { opacity: 1; translate: 0 -50%; }
+    .veilleuse .etiquette-v i { display: inline-block; width: 10px; height: 10px; margin-right: 7px; border-radius: 99px; background: var(--a); box-shadow: inset 0 0 0 2px var(--hl); vertical-align: -1px; }
+    @media (prefers-reduced-motion: reduce) {
+      .marqueur, .barre-ville, #bulle-carte { transition: none; }
+      .carte-vue .marqueur.majeur::after, .veilleuse[aria-pressed="true"] .globe { animation: none; }
+    }
+  </style>
+  <style>
+    /* ===== Ajouts : « Et vous, jusqu'où ira votre CV ? » ===== */
+    .reve { border-radius: 22px; background: rgba(255,255,255,.06); padding: 14px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+    .reve select { appearance: none; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.08) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 10px center / 14px no-repeat;
+                   color: #fff; padding: 7px 32px 7px 13px; font-size: 14px; }
+    .reve select option { color: #17262A; }
+    .reve select:focus-visible, .destination:focus-visible, .reve-cta:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
+    .destinations { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+    .destinations::-webkit-scrollbar { display: none; }
+    .destination { flex-shrink: 0; border-radius: 999px; padding: 7px 13px; font-size: 13.5px; color: rgba(255,255,255,.8); background: rgba(255,255,255,.07); transition: background-color .25s, color .25s; }
+    .destination:hover { background: rgba(255,255,255,.14); color: #fff; }
+    .destination[aria-pressed="true"] { background: var(--hl); color: var(--ink); font-weight: 500; }
+    #reve-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+    #reve-arc { fill: none; stroke: var(--hl); stroke-width: 2.2; stroke-linecap: round; vector-effect: non-scaling-stroke; filter: drop-shadow(0 0 6px var(--hl)); }
+    #reve-traine { fill: none; stroke: color-mix(in srgb, var(--hl) 35%, transparent); stroke-width: 7; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+    .reve-point { fill: var(--hl); }
+    .reve-halo { fill: none; stroke: var(--hl); stroke-width: 1.5; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center; animation: reve-halo 2.2s ease-out infinite; }
+    @keyframes reve-halo { from { opacity: .9; transform: scale(.4); } to { opacity: 0; transform: scale(2.6); } }
+    #reve-comete { fill: #fff; filter: drop-shadow(0 0 6px var(--hl)) drop-shadow(0 0 12px var(--hl)); }
+    .reve-texte { transition: opacity .35s ease, translate .35s ease; }
+    .reve-texte.change { opacity: 0; translate: 0 6px; }
+    .reve-cta { display: inline-flex; align-items: center; gap: 8px; border-radius: 999px; padding: 9px 16px; font-size: 14px; font-weight: 500; background: var(--hl); color: var(--ink); transition: transform .2s; }
+    .reve-cta:hover { transform: translateY(-1px); }
+    @media (max-width: 639px) { .destination.loin { display: none; } }   /* la carte téléphone montre l'Afrique et l'Europe */
+    @media (prefers-reduced-motion: reduce) { .reve-halo { animation: none; } .reve-texte { transition: none; } }
   </style>
 </head>
 <body class="dyn min-h-screen bg-creme font-sans text-encre antialiased lg:pb-0">
@@ -302,8 +370,8 @@
       <!-- Capsule 3 : actions -->
       <div class="pilule p3 flex h-12 items-center gap-1 pl-2 pr-1.5">
         <a href="{%url 'login'%}" class="lien hidden rounded-full px-3.5 py-1.5 text-[14px] font-medium transition-colors sm:inline-flex">Se connecter</a>
-        <a href="#" class="cta inline-flex items-center gap-2 rounded-full px-4 py-2 text-[14px] font-medium transition-colors duration-500">
-          <span class="hidden sm:inline">Créer mon CV</span><span class="sm:hidden">Commencer</span>
+        <a href="{%url 'inscription'%}" class="cta inline-flex items-center gap-2 rounded-full px-4 py-2 text-[14px] font-medium transition-colors duration-500">
+          <span class="hidden sm:inline">S'enregistrer</span><span class="sm:hidden">Commencer</span>
           <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
         </a>
         <div class="relative lg:hidden">
@@ -343,11 +411,11 @@
         <p class="mt-6 max-w-lg text-[17px] leading-relaxed text-white/75">Faites-vous remarquer dès la première ligne. Créez un CV et une lettre assortis, adaptez-les à chaque <span class="cible-offre"><span id="offre-tournante" class="offre-mot" aria-live="off">offre d'ONG</span></span> et partagez votre portfolio. Seul, ou avec un assistant si vous le souhaitez.</p>
 
         <div class="mt-8 flex flex-wrap gap-3">
-          <a href="#" class="inline-flex items-center gap-3 rounded-full bg-papier py-2 pl-2 pr-6 text-[15px] font-medium shadow-pose" style="color:var(--a)">
+          <a href="{%url 'login'%}" class="inline-flex items-center gap-3 rounded-full bg-papier py-2 pl-2 pr-6 text-[15px] font-medium shadow-pose" style="color:var(--a)">
             <span class="grid h-10 w-10 place-items-center rounded-full" style="background:var(--a)"><svg class="h-5 w-5" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="9" r="2.2"/><path d="M9 15h6M10 18h4"/></svg></span>
             Créer mon CV gratuitement
           </a>
-          <a href="#" class="inline-flex items-center gap-3 rounded-full border border-white/25 py-2 pl-2 pr-6 text-[15px] font-medium transition-colors hover:bg-white/10">
+          <a href="{%url 'login'%}" class="inline-flex items-center gap-3 rounded-full border border-white/25 py-2 pl-2 pr-6 text-[15px] font-medium transition-colors hover:bg-white/10">
             <span class="grid h-10 w-10 place-items-center rounded-full ring-1 ring-white/25"><svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></span>
             Écrire ma lettre
           </a>
@@ -955,6 +1023,95 @@
       </div>
     </section>
 
+    <!-- ================= LA COMMUNAUTÉ SUR LA CARTE ================= -->
+    {{ communaute|json_script:"donnees-carte" }}
+    <section id="communaute" class="scroll-mt-28 px-3 pb-12 sm:px-5 lg:pb-14">
+      <div class="couleur relative mx-auto max-w-[1400px] overflow-hidden rounded-[40px] text-white">
+        <div class="lumiere pointer-events-none absolute inset-0 opacity-60" aria-hidden="true"></div>
+        <div class="relative mx-auto max-w-7xl px-5 py-10 lg:px-8 lg:py-12">
+          <div class="flex flex-wrap items-end justify-between gap-6">
+            <div class="max-w-2xl">
+              <p class="text-sm font-medium" style="color:var(--hl)">La communauté EasyCareer</p>
+              <h2 class="mt-3 font-titre text-[32px] font-medium leading-[1.05] tracking-[-0.025em] sm:text-[44px]">D'une ville à l'autre,<br><span class="text-white/70">des CV qui ouvrent des portes.</span></h2>
+            </div>
+            <p class="max-w-sm text-[15px] leading-relaxed text-white/70">Chaque point lumineux est une ville où des candidats créent leur CV avec EasyCareer. Survolez-en un pour voir combien ils sont.</p>
+          </div>
+
+          <div class="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr),320px] lg:items-start">
+            <!-- Carte -->
+            <div class="relative rounded-[28px] bg-white/[.04] p-3 ring-1 ring-white/10 sm:p-5">
+              <div id="reve" class="reve mb-4" aria-label="Imaginer où votre CV peut vous emmener">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+                  <p class="font-titre text-[17px] font-semibold">Et vous, jusqu'où ira votre CV&nbsp;?</p>
+                  <label class="ml-auto flex items-center gap-2 text-[13.5px] text-white/70">Je suis à
+                    <select id="reve-origine" aria-label="Votre ville"></select>
+                  </label>
+                </div>
+                <p class="mt-3 text-[13px] text-white/60" id="reve-consigne">Je rêve de travailler à</p>
+                <div class="destinations mt-1.5" role="group" aria-labelledby="reve-consigne">
+                  <button type="button" class="destination" data-nom="Genève" data-lat="46.20" data-lon="6.14" data-desc="L'ONU à Genève, l'OMS, le HCR et la Croix-Rouge y ont leur siège.">Genève</button>
+                  <button type="button" class="destination loin" data-nom="New York" data-lat="40.71" data-lon="-74.01" data-desc="Le siège des Nations unies, de l'UNICEF et du PNUD.">New York</button>
+                  <button type="button" class="destination" data-nom="Dakar" data-lat="14.69" data-lon="-17.45" data-desc="Les bureaux régionaux de nombreuses agences de l'ONU pour l'Afrique de l'Ouest et du Centre.">Dakar</button>
+                  <button type="button" class="destination" data-nom="Nairobi" data-lat="-1.29" data-lon="36.82" data-desc="Le siège du PNUE et d'ONU-Habitat, carrefour des ONG en Afrique de l'Est.">Nairobi</button>
+                  <button type="button" class="destination" data-nom="Abidjan" data-lat="5.36" data-lon="-4.01" data-desc="Le siège de la Banque africaine de développement.">Abidjan</button>
+                  <button type="button" class="destination" data-nom="Addis-Abeba" data-lat="9.03" data-lon="38.74" data-desc="Le siège de l'Union africaine et de la Commission économique pour l'Afrique.">Addis-Abeba</button>
+                  <button type="button" class="destination" data-nom="Paris" data-lat="48.86" data-lon="2.35" data-desc="Le siège de l'UNESCO et de l'OCDE.">Paris</button>
+                  <button type="button" class="destination" data-nom="Rome" data-lat="41.90" data-lon="12.50" data-desc="Le siège de la FAO et du Programme alimentaire mondial.">Rome</button>
+                  <button type="button" class="destination" data-nom="Bruxelles" data-lat="50.85" data-lon="4.35" data-desc="La Commission européenne et de nombreux réseaux d'ONG.">Bruxelles</button>
+                  <button type="button" class="destination loin" data-nom="Montréal" data-lat="45.50" data-lon="-73.57" data-desc="Le siège de l'OACI, et une grande ville francophone qui recrute.">Montréal</button>
+                  <button type="button" class="destination loin" data-nom="Washington" data-lat="38.90" data-lon="-77.04" data-desc="Le siège de la Banque mondiale et du FMI.">Washington</button>
+                </div>
+              </div>
+              <div id="carte-cadre" class="relative">
+              <div id="carte" class="relative aspect-[1800/670] w-full">
+                <div class="carte-points absolute inset-0" aria-hidden="true"></div>
+                <svg id="reve-svg" viewBox="0 0 1800 670" preserveAspectRatio="none" aria-hidden="true">
+                  <path id="reve-traine" d=""/>
+                  <path id="reve-arc" d="" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"/>
+                  <circle class="reve-point" id="reve-p1" r="0"/><circle class="reve-halo" id="reve-h2" r="9"/><circle class="reve-point" id="reve-p2" r="0"/>
+                  <circle id="reve-comete" r="0"/>
+                </svg>
+                <div id="marqueurs-carte" class="absolute inset-0" role="list" aria-label="Villes des utilisateurs"></div>
+                <div id="bulle-carte" class="pointer-events-none absolute z-10 rounded-2xl bg-papier px-3.5 py-2.5 text-encre shadow-feuille" role="status" aria-live="polite">
+                  <p id="bulle-ville" class="font-titre text-[15px] font-semibold leading-tight"></p>
+                  <p id="bulle-detail" class="text-[12.5px] text-gris"></p>
+                </div>
+              </div>
+              </div>
+              <div id="reve-legende" class="mt-4 flex flex-wrap items-center justify-between gap-3 px-1" aria-live="polite" hidden>
+                <p class="reve-texte min-w-0 flex-1 text-[14.5px] leading-relaxed"><span id="reve-trajet" class="font-medium"></span> <span id="reve-desc" class="text-white/70"></span></p>
+                <a href="{%url 'inscription'%}" class="reve-cta">Créer le CV qui m'y emmène
+                  <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>
+                </a>
+              </div>
+              <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-[12.5px] text-white/60">
+                <span class="flex items-center gap-2"><span class="h-2.5 w-2.5 rounded-full" style="background:var(--hl);box-shadow:0 0 10px var(--hl)"></span>Une ville active</span>
+                <span class="flex items-center gap-2"><span class="h-4 w-4 rounded-full" style="background:var(--hl);box-shadow:0 0 12px var(--hl)"></span>Plus le point est grand, plus les candidats sont nombreux</span>
+              </div>
+              <div class="mt-4 border-t border-white/10 px-1 pt-4">
+                <p class="text-[13px] font-medium text-white/80">Par pays</p>
+                <ul id="pays-actifs" class="mt-2.5 flex flex-wrap gap-1.5"></ul>
+              </div>
+            </div>
+
+            <!-- Chiffres à côté de la carte -->
+            <div class="space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <div class="rounded-[22px] bg-white/10 p-4"><p class="font-titre text-[30px] font-semibold leading-none"><span data-compte="{{ communaute.stats.utilisateurs|default:'0' }}">{{ communaute.stats.utilisateurs|default:"0" }}</span></p><p class="mt-1.5 text-[13px] text-white/70">candidats inscrits</p></div>
+                <div class="rounded-[22px] bg-white/10 p-4"><p class="font-titre text-[30px] font-semibold leading-none"><span data-compte="{{ communaute.stats.pays|default:'0' }}">{{ communaute.stats.pays|default:"0" }}</span></p><p class="mt-1.5 text-[13px] text-white/70">pays</p></div>
+                <div class="rounded-[22px] bg-white/10 p-4"><p class="font-titre text-[30px] font-semibold leading-none"><span data-compte="{{ communaute.stats.villes|default:'0' }}">{{ communaute.stats.villes|default:"0" }}</span></p><p class="mt-1.5 text-[13px] text-white/70">villes</p></div>
+                <div class="rounded-[22px] p-4" style="background:var(--hl);color:var(--ink)"><p class="font-titre text-[30px] font-semibold leading-none"><span data-compte="{{ communaute.stats.cv_mois|default:'0' }}">{{ communaute.stats.cv_mois|default:"0" }}</span></p><p class="mt-1.5 text-[13px] opacity-75">CV ce mois-ci</p></div>
+              </div>
+              <div class="rounded-[22px] bg-white/[.06] p-4 ring-1 ring-white/10">
+                <p class="text-[13px] font-medium text-white/80">Les villes les plus actives</p>
+                <ol id="villes-actives" class="mt-2 space-y-0.5"></ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ================= TÉMOIGNAGES ================= -->
     <section class="border-y border-gris-trait bg-papier">
       <div class="mx-auto max-w-7xl px-5 py-10 lg:px-8 lg:py-12">
@@ -1144,6 +1301,13 @@
       </div>
     </div>
   </footer>
+
+  <!-- Veilleuse : la page change de couleur sans fin -->
+  <button type="button" id="veilleuse" class="veilleuse" aria-pressed="false" aria-label="Allumer la veilleuse : les couleurs de la page changent sans fin">
+    <span class="halo" aria-hidden="true"></span>
+    <span class="globe" aria-hidden="true"></span>
+    <span id="veilleuse-texte" class="etiquette-v" aria-hidden="true">Allumer la veilleuse</span>
+  </button>
 
   <!-- Retour en haut -->
   <button type="button" id="haut" class="fixed bottom-5 right-4 z-30 grid h-12 w-12 place-items-center rounded-full bg-papier shadow-feuille lg:bottom-6 lg:right-6" aria-label="Revenir en haut de la page">
@@ -1757,7 +1921,207 @@
       addEventListener('scroll', suivre, { passive: true }); addEventListener('resize', suivre);
       haut.addEventListener('click', () => scrollTo({ top: 0, behavior: reduit ? 'auto' : 'smooth' }));
       suivre();
+      // ================= Ajouts : carte de la communauté =================
+      (function () {
+        const source = document.getElementById('donnees-carte');
+        let donnees = null;
+        try { donnees = source ? JSON.parse(source.textContent) : null; } catch (e) {}
+        const villes = (donnees && donnees.villes) || [];
+        const zoneM = document.getElementById('marqueurs-carte'), carte = document.getElementById('carte');
+        if (!zoneM) return;
+        const LAT_MAX = 78, LAT_MIN = -56;
+        const nf = (n) => Number(n).toLocaleString('fr-FR');
+        const maxi = Math.max(1, ...villes.map((v) => v.nb));
+        const bulle = document.getElementById('bulle-carte');
+        function montrerBulle(v, m) {
+          document.getElementById('bulle-ville').textContent = v.nom;
+          document.getElementById('bulle-detail').textContent = `${v.pays} · ${nf(v.nb)} candidat${v.nb > 1 ? 's' : ''}`;
+          bulle.style.left = m.style.left; bulle.style.top = m.style.top;
+          bulle.classList.add('visible');
+        }
+        const cacherBulle = () => bulle.classList.remove('visible');
+        const marqueurs = villes.map((v, i) => {
+          const m = document.createElement('button');
+          m.type = 'button';
+          m.className = 'marqueur' + (i < 6 ? ' majeur' : '');
+          m.setAttribute('role', 'listitem');
+          m.setAttribute('aria-label', `${v.nom}, ${v.pays} : ${nf(v.nb)} candidats`);
+          m.style.left = ((v.lon + 180) / 360 * 100).toFixed(2) + '%';
+          m.style.top = ((LAT_MAX - v.lat) / (LAT_MAX - LAT_MIN) * 100).toFixed(2) + '%';
+          m.style.setProperty('--t', (7 + 17 * Math.sqrt(v.nb / maxi)).toFixed(1) + 'px');
+          m.style.setProperty('--i', i);
+          ['mouseenter', 'focus'].forEach((ev) => m.addEventListener(ev, () => { montrerBulle(v, m); allumerLigne(i, true); }));
+          ['mouseleave', 'blur'].forEach((ev) => m.addEventListener(ev, () => { cacherBulle(); allumerLigne(i, false); }));
+          zoneM.appendChild(m);
+          return m;
+        });
+        // Liste des villes les plus actives, avec une barre proportionnelle
+        const liste = document.getElementById('villes-actives');
+        villes.slice(0, 5).forEach((v, i) => {
+          const li = document.createElement('li');
+          li.className = 'rounded-xl px-2 py-1.5';
+          li.innerHTML = `<div class="flex items-baseline justify-between gap-3 text-[14px]"><span class="min-w-0 truncate"><span class="font-medium"></span> <span class="text-white/50"></span></span><span class="shrink-0 tabular-nums text-white/80">${nf(v.nb)}</span></div><div class="mt-1 h-1 rounded-full bg-white/10"><div class="barre-ville h-full rounded-full" style="background:var(--hl);--v:${(v.nb / maxi).toFixed(3)};--i:${i}"></div></div>`;
+          li.querySelector('.font-medium').textContent = v.nom;
+          li.querySelector('.text-white\\/50').textContent = v.pays;
+          li.addEventListener('mouseenter', () => { marqueurs[i].classList.add('repere-actif'); montrerBulle(v, marqueurs[i]); });
+          li.addEventListener('mouseleave', () => { marqueurs[i].classList.remove('repere-actif'); cacherBulle(); });
+          liste.appendChild(li);
+        });
+        if (!villes.length) liste.innerHTML = '<li class="px-2 py-1.5 text-[14px] text-white/60">Les premières villes apparaîtront ici.</li>';
+        function allumerLigne(i, oui) { liste.children[i]?.classList.toggle('repere-actif', oui); }
+        // Pays
+        const zoneP = document.getElementById('pays-actifs');
+        ((donnees && donnees.pays) || []).forEach((p) => {
+          const li = document.createElement('li');
+          li.className = 'rounded-full bg-white/10 px-3 py-1 text-[13px]';
+          li.innerHTML = '<span></span> <span class="text-white/60"></span>';
+          li.firstChild.textContent = p.nom; li.lastChild.textContent = nf(p.nb);
+          zoneP.appendChild(li);
+        });
+        // Les points s'allument quand la carte arrive à l'écran
+        new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { carte.closest('section').classList.add('carte-vue'); o.disconnect(); } }, { threshold: 0.3 }).observe(document.getElementById('carte-cadre') || carte);
+      })();
+
+      // ================= Ajouts : la veilleuse =================
+      (function () {
+        const v = document.getElementById('veilleuse'), texte = document.getElementById('veilleuse-texte');
+        if (!v) return;
+        const OR = 137.50776;               // angle d'or : deux teintes successives ne se ressemblent jamais
+        let teinte = Math.random() * 360, n = 0, fil = null, allumee = false, montrerTexte = null;
+        const hsl = (h, s, l) => `hsl(${(h % 360 + 360) % 360} ${s}% ${l}%)`;
+        function peindre(h) {
+          n += 1;
+          // saturation et luminosité ondulent aussi : la combinaison ne revient jamais exactement
+          const s = 42 + 22 * Math.sin(n * 0.37), l = 20 + 5 * Math.sin(n * 0.23 + 1);
+          racine.style.setProperty('--a', hsl(h, s, l));
+          racine.style.setProperty('--a2', hsl(h + 8, s - 6, l + 9));
+          racine.style.setProperty('--as', hsl(h, 38, 90));
+          racine.style.setProperty('--hl', hsl(h + 42, 85, 80));
+          racine.style.setProperty('--ink', hsl(h, s, l - 4));
+          nomPalette.textContent = `Veilleuse, teinte ${n}`;
+          texte.innerHTML = `<i></i>Teinte n° ${n.toLocaleString('fr-FR')}`;
+        }
+        function eteindre() {
+          allumee = false; clearInterval(fil);
+          v.setAttribute('aria-pressed', 'false');
+          v.setAttribute('aria-label', 'Allumer la veilleuse : les couleurs de la page changent sans fin');
+          texte.textContent = 'Rallumer la veilleuse';
+        }
+        function couler() { clearInterval(fil); if (!reduit && !document.hidden) fil = setInterval(() => peindre(teinte += 9), 650); }
+        v.addEventListener('click', () => {
+          if (allumee) { eteindre(); return; }
+          allumee = true;
+          mettrePause(true);                 // le défilement des six modèles s'arrête
+          v.setAttribute('aria-pressed', 'true');
+          v.setAttribute('aria-label', 'Éteindre la veilleuse et garder cette couleur');
+          peindre(teinte += OR);
+          couler();
+          v.classList.add('parle'); clearTimeout(montrerTexte); montrerTexte = setTimeout(() => v.classList.remove('parle'), 1800);
+        });
+        // Choisir un modèle éteint la veilleuse
+        new MutationObserver(() => { if (allumee && !nomPalette.textContent.startsWith('Veilleuse')) eteindre(); }).observe(nomPalette, { childList: true, characterData: true, subtree: true });
+        document.addEventListener('visibilitychange', () => { if (allumee) { if (document.hidden) clearInterval(fil); else couler(); } });
+      })();
     })();
+  </script>
+  <script>
+  /* ===== Ajouts : « Et vous, jusqu'où ira votre CV ? » =====
+     Le visiteur choisit sa ville et l'endroit où il rêve de travailler : le trajet se dessine sur la carte.
+     Tant qu'il ne choisit rien, les destinations défilent doucement. */
+  (function () {
+    const svg = document.getElementById('reve-svg'), origineSel = document.getElementById('reve-origine');
+    if (!svg || !origineSel) return;
+    const LAT_MAX = 78, LAT_MIN = -56, L = 1800, H = 670;
+    const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const projeter = (lat, lon) => [((lon + 180) / 360) * L, ((LAT_MAX - lat) / (LAT_MAX - LAT_MIN)) * H];
+    const km = (a, b) => {                                   // distance réelle à vol d'oiseau
+      const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+      const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+      return Math.round(6371 * 2 * Math.asin(Math.sqrt(h)) / 100) * 100;
+    };
+
+    // Villes de départ : celles de la communauté d'abord, puis les grandes villes d'Afrique francophone
+    let donnees = null;
+    try { donnees = JSON.parse(document.getElementById('donnees-carte').textContent); } catch (e) {}
+    const villes = [...((donnees && donnees.villes) || []).map((v) => ({ nom: v.nom, lat: +v.lat, lon: +v.lon })),
+      { nom: 'Douala', lat: 4.05, lon: 9.77 }, { nom: 'Yaoundé', lat: 3.87, lon: 11.52 }, { nom: 'Dakar', lat: 14.69, lon: -17.45 },
+      { nom: 'Abidjan', lat: 5.36, lon: -4.01 }, { nom: 'Kinshasa', lat: -4.32, lon: 15.31 }, { nom: 'Lomé', lat: 6.13, lon: 1.22 },
+      { nom: 'Cotonou', lat: 6.37, lon: 2.39 }, { nom: 'Ouagadougou', lat: 12.37, lon: -1.52 }, { nom: 'Bamako', lat: 12.64, lon: -8.0 },
+      { nom: 'Niamey', lat: 13.51, lon: 2.11 }, { nom: 'Conakry', lat: 9.64, lon: -13.58 }, { nom: 'Libreville', lat: 0.42, lon: 9.47 },
+      { nom: 'Brazzaville', lat: -4.26, lon: 15.24 }, { nom: "N'Djamena", lat: 12.13, lon: 15.06 }, { nom: 'Bangui', lat: 4.39, lon: 18.56 },
+      { nom: 'Kigali', lat: -1.95, lon: 30.06 }, { nom: 'Bujumbura', lat: -3.38, lon: 29.36 }, { nom: 'Antananarivo', lat: -18.88, lon: 47.51 },
+      { nom: 'Bafoussam', lat: 5.48, lon: 10.42 }, { nom: 'Garoua', lat: 9.30, lon: 13.40 }, { nom: 'Maroua', lat: 10.59, lon: 14.32 }]
+      .filter((v, i, t) => t.findIndex((w) => w.nom.toLowerCase() === v.nom.toLowerCase()) === i);
+    villes.forEach((v, i) => { const o = new Option(v.nom, i); origineSel.add(o); });
+
+    const boutons = [...document.querySelectorAll('.destination')];
+    const arc = document.getElementById('reve-arc'), traine = document.getElementById('reve-traine');
+    const p1 = document.getElementById('reve-p1'), p2 = document.getElementById('reve-p2'), h2 = document.getElementById('reve-h2');
+    const comete = document.getElementById('reve-comete'), legende = document.getElementById('reve-legende');
+    const texte = legende.querySelector('.reve-texte');
+    let anim = null, defile = null, choisiParVisiteur = false, indice = 0;
+
+    function visibles() { return boutons.filter((b) => getComputedStyle(b).display !== 'none'); }
+
+    function tracer(bouton) {
+      const o = villes[+origineSel.value], d = { nom: bouton.dataset.nom, lat: +bouton.dataset.lat, lon: +bouton.dataset.lon };
+      boutons.forEach((b) => b.setAttribute('aria-pressed', String(b === bouton)));
+      const [x1, y1] = projeter(o.lat, o.lon), [x2, y2] = projeter(d.lat, d.lon);
+      const dist = Math.hypot(x2 - x1, y2 - y1);
+      // L'arc se courbe perpendiculairement au trajet, toujours du côté du ciel (vers le haut)
+      let nx = -(y2 - y1) / (dist || 1), ny = (x2 - x1) / (dist || 1);
+      if (ny > 0 || (Math.abs(ny) < .2 && nx > 0)) { nx = -nx; ny = -ny; }
+      const lever = Math.max(36, dist * .3);
+      const cx = (x1 + x2) / 2 + nx * lever, cy = (y1 + y2) / 2 + ny * lever;
+      const chemin = `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      arc.setAttribute('d', chemin); traine.setAttribute('d', chemin);
+      p1.setAttribute('cx', x1); p1.setAttribute('cy', y1); p1.setAttribute('r', 5);
+      [p2, h2].forEach((c) => { c.setAttribute('cx', x2); c.setAttribute('cy', y2); });
+      p2.setAttribute('r', 0); traine.style.opacity = 0;
+
+      // Légende : distance réelle et ce que l'on trouve à destination
+      texte.classList.add('change');
+      setTimeout(() => {
+        const memeVille = o.nom.toLowerCase() === d.nom.toLowerCase();
+        document.getElementById('reve-trajet').textContent = memeVille ? `${d.nom}, chez vous.` : `De ${o.nom} à ${d.nom}, ${km(o, d).toLocaleString('fr-FR')} km.`;
+        document.getElementById('reve-desc').textContent = bouton.dataset.desc + (memeVille ? '' : ' Votre CV peut faire le voyage avant vous.');
+        texte.classList.remove('change');
+      }, reduit ? 0 : 250);
+      legende.hidden = false;
+
+      cancelAnimationFrame(anim);
+      if (reduit) { arc.setAttribute('stroke-dashoffset', 0); p2.setAttribute('r', 5); traine.style.opacity = 1; comete.setAttribute('r', 0); return; }
+      const longueur = arc.getTotalLength(), t0 = performance.now(), duree = 1500;
+      (function pas(t) {
+        const k = Math.min(1, (t - t0) / duree), e = 1 - Math.pow(1 - k, 3);
+        arc.setAttribute('stroke-dashoffset', (1 - e).toFixed(4));
+        const pt = arc.getPointAtLength(longueur * e);
+        comete.setAttribute('cx', pt.x); comete.setAttribute('cy', pt.y); comete.setAttribute('r', k < 1 ? 4 : 0);
+        if (k < 1) anim = requestAnimationFrame(pas);
+        else { p2.setAttribute('r', 5.5); traine.style.transition = 'opacity .6s'; traine.style.opacity = 1; }
+      })(t0);
+    }
+
+    function arreterDefile() { clearInterval(defile); defile = null; }
+    function lancerDefile() {
+      if (reduit || choisiParVisiteur || defile) return;
+      defile = setInterval(() => { const v = visibles(); indice = (indice + 1) % v.length; tracer(v[indice]); }, 4600);
+    }
+    boutons.forEach((b) => b.addEventListener('click', () => { choisiParVisiteur = true; arreterDefile(); tracer(b); }));
+    origineSel.addEventListener('change', () => {
+      choisiParVisiteur = true; arreterDefile();
+      tracer(boutons.find((b) => b.getAttribute('aria-pressed') === 'true') || visibles()[0]);
+    });
+
+    // Démarre quand la carte arrive à l'écran, s'arrête quand elle sort (pas de calcul inutile)
+    let demarre = false;
+    new IntersectionObserver((entrees) => {
+      if (entrees[0].isIntersecting) {
+        if (!demarre) { demarre = true; tracer(visibles()[0]); }
+        lancerDefile();
+      } else arreterDefile();
+    }, { threshold: 0.35 }).observe(document.getElementById('carte-cadre'));
+  })();
   </script>
 </body>
 </html>

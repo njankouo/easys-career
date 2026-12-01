@@ -1,0 +1,35 @@
+{% extends 'espace.html' %}
+{% block titre %}Votre paiement{% endblock %}
+{% block titre_page %}Premium{% endblock %}
+
+{% block main %}
+<main class="mx-auto px-4 pb-10 sm:px-6" style="max-width:640px">
+  <section class="rounded-[30px] bg-papier p-7 text-center shadow-carte sm:p-10" aria-live="polite">
+    {% if paiement.statut == 'reussi' %}
+      <span class="mx-auto grid h-16 w-16 place-items-center rounded-full" style="background:#E5F1EA;color:#2F7A55"><svg class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg></span>
+      <h1 class="mt-5 font-titre text-[28px] font-semibold tracking-tight">Vous êtes Premium</h1>
+      <p class="mt-2 text-[15px] text-gris">{{ paiement.libelle }}, {{ paiement.montant }} {{ paiement.devise }}{% if paiement.moyen %} par {{ paiement.moyen }}{% endif %}.{% if abonnement %} Jusqu'au <b class="text-encre">{{ abonnement.fin|date:"j F Y" }}</b>.{% endif %}</p>
+      <div class="mt-7 flex flex-wrap justify-center gap-3">
+        <a href="{% url 'espace-utilisateur' %}" class="rounded-full px-6 py-3 text-[15px] font-medium text-white" style="background:var(--a)">Retour à mon espace</a>
+        <a href="{% url 'paiement-recu' paiement.reference %}" class="rounded-full border border-gris-trait px-6 py-3 text-[15px] hover:bg-creme">Voir le reçu</a>
+      </div>
+    {% elif paiement.statut == 'en_attente' %}
+      <span class="mx-auto block h-12 w-12 rounded-full border-4 tourne" style="border-color:var(--as);border-top-color:var(--a)"></span>
+      <h1 class="mt-5 font-titre text-[26px] font-semibold tracking-tight">Paiement en cours de confirmation</h1>
+      <p class="mt-2 text-[15px] text-gris">Validez l'opération sur votre téléphone si ce n'est pas encore fait. Cette page se met à jour toute seule.</p>
+      {% if erreur_verif %}<p class="mt-3 text-[13.5px]" style="color:#9C6B1E">{{ erreur_verif }}</p>{% endif %}
+      <p class="mt-6 text-[13px] text-gris">Référence : {{ paiement.reference }}</p>
+      <script>setTimeout(function () { location.reload(); }, 6000);</script>
+    {% else %}
+      <span class="mx-auto grid h-16 w-16 place-items-center rounded-full" style="background:#FBEAE5;color:#9E3D2B"><svg class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+      <h1 class="mt-5 font-titre text-[26px] font-semibold tracking-tight">{% if paiement.statut == 'annule' %}Paiement annulé{% else %}Le paiement n'a pas abouti{% endif %}</h1>
+      <p class="mt-2 text-[15px] text-gris">Aucun montant n'a été débité pour cette tentative. Vérifiez votre solde Mobile Money, puis réessayez.</p>
+      <div class="mt-7 flex flex-wrap justify-center gap-3">
+        <a href="{% url 'premium' %}" class="rounded-full px-6 py-3 text-[15px] font-medium text-white" style="background:var(--a)">Réessayer</a>
+        <a href="{% url 'espace-utilisateur' %}" class="rounded-full border border-gris-trait px-6 py-3 text-[15px] hover:bg-creme">Retour à mon espace</a>
+      </div>
+      <p class="mt-6 text-[13px] text-gris">Référence : {{ paiement.reference }}</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

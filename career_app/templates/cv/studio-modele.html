@@ -1,0 +1,440 @@
+{% extends 'admin.html' %}
+{% load static %}
+
+{% block titre %}{% if est_nouveau %}Nouveau modèle{% else %}{{ modele.nom }}{% endif %} · studio{% endblock %}
+{% block rubrique %}modeles{% endblock %}
+{% block fil_groupe %}Documents{% endblock %}
+{% block titre_page %}{% if est_nouveau %}Nouveau modèle de CV{% else %}Modèle « {{ modele.nom }} »{% endif %}{% endblock %}
+
+{% block styles %}
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500&family=Lato:wght@700&family=Roboto:wght@500&family=Open+Sans:wght@600&family=Source+Sans+3:wght@600&family=Work+Sans:wght@600&family=IBM+Plex+Sans:wght@600&family=Merriweather:wght@700&family=Source+Serif+4:wght@600&family=Lora:wght@600&family=EB+Garamond:wght@600&family=Fraunces:wght@600&family=Bricolage+Grotesque:wght@600&family=Playfair+Display:wght@600&family=Poppins:wght@500&display=swap" rel="stylesheet">
+{% include "cv/modeles/_miniature_css.html" %}
+<style>
+  /* ===================== Studio des modèles ===================== */
+  .st-grille { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1024px) { .st-grille { grid-template-columns: minmax(360px, 430px) minmax(0, 1fr); align-items: start; } .st-droite { position: sticky; top: 76px; } }
+  @media (min-width: 1680px) { .st-grille { grid-template-columns: 430px minmax(0, 1fr) 300px; } .st-ats-col { position: sticky; top: 76px; } }
+
+  .st-carte { border-radius: 14px; background: #fff; border: 1px solid #E4E6EC; padding: 16px; }
+  .st-etiquette { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: #3D4459; margin-bottom: 6px; }
+  .st-aide { font-size: 12.5px; line-height: 1.45; color: #6B7285; }
+  .st-champ { display: block; width: 100%; border: 1px solid #E4E6EC; border-radius: 9px; background: #fff; padding: 8px 11px; font-size: 13.5px; color: #141A2E; }
+  .st-champ:focus { outline: none; border-color: var(--a); box-shadow: 0 0 0 3px var(--as); }
+  select.st-champ { appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6275' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 8px center / 15px; padding-right: 28px; }
+  textarea.st-champ { resize: vertical; line-height: 1.5; }
+  .st-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; min-height: 220px; tab-size: 2; }
+  .st-erreur { margin-top: 5px; font-size: 12.5px; color: #B5462F; }
+  .st-erreur:empty { display: none; }
+  .st-titre-groupe { font-family: "Bricolage Grotesque", sans-serif; font-size: 14.5px; font-weight: 600; color: #141A2E; }
+
+  /* Onglets du panneau */
+  .st-onglets { display: flex; gap: 2px; overflow-x: auto; border-radius: 11px; background: #ECEEF3; padding: 3px; scrollbar-width: none; }
+  .st-onglet { flex: 1 0 auto; border-radius: 8px; padding: 7px 10px; font-size: 13px; font-weight: 500; color: #5B6275; white-space: nowrap; }
+  .st-onglet[aria-selected="true"] { background: #fff; color: #141A2E; box-shadow: 0 1px 2px rgba(20,26,46,.1); }
+  .st-onglet:focus-visible { outline: 2px solid var(--a); }
+  .st-panneau[hidden] { display: none; }
+  .st-panneau > * + * { margin-top: 18px; }
+
+  /* Choix, segments, bascules */
+  .st-choix { display: grid; gap: 6px; }
+  .st-choix.quatre { grid-template-columns: repeat(4, 1fr); }
+  .st-choix label { position: relative; cursor: pointer; }
+  .st-choix input { position: absolute; opacity: 0; pointer-events: none; }
+  .st-choix .case { display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; border: 1.5px solid #E4E6EC; border-radius: 10px; background: #fff; padding: 8px 6px; font-size: 12px; color: #5B6275; text-align: center; transition: border-color .15s, background-color .15s; }
+  .st-choix label:hover .case { border-color: #C9CFE0; }
+  .st-choix input:checked + .case { border-color: var(--a); background: var(--as); color: #141A2E; font-weight: 500; }
+  .st-choix input:focus-visible + .case { outline: 2px solid var(--a); outline-offset: 2px; }
+  .st-segment { display: flex; gap: 2px; border-radius: 9px; background: #ECEEF3; padding: 3px; }
+  .st-segment label { flex: 1; min-width: 0; }
+  .st-segment input { position: absolute; opacity: 0; pointer-events: none; }
+  .st-segment span { display: block; border-radius: 6px; padding: 6px 4px; text-align: center; font-size: 12.5px; color: #5B6275; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-segment input:checked + span { background: #fff; color: #141A2E; font-weight: 500; box-shadow: 0 1px 2px rgba(20,26,46,.12); }
+  .st-segment input:focus-visible + span { outline: 2px solid var(--a); }
+  .st-segment-libre label { flex: none; }
+  .st-segment-libre span { overflow: visible; text-overflow: clip; }
+  .st-ligne-bascule { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .st-bascule { position: relative; width: 34px; height: 20px; flex-shrink: 0; appearance: none; border-radius: 999px; background: #D5D9E2; cursor: pointer; transition: background-color .2s; }
+  .st-bascule::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(20,26,46,.25); transition: transform .22s cubic-bezier(.22,.61,.36,1); }
+  .st-bascule:checked { background: var(--a); }
+  .st-bascule:checked::after { transform: translateX(14px); }
+  .st-bascule:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
+
+  /* Curseurs avec valeur */
+  .st-curseur { display: grid; grid-template-columns: minmax(0, 1fr) 58px; align-items: center; gap: 10px; }
+  .st-curseur input[type=range] { width: 100%; accent-color: var(--a); }
+  .st-curseur output { justify-self: end; font-size: 12.5px; font-variant-numeric: tabular-nums; color: #3D4459; }
+  .st-curseurs { display: grid; gap: 10px 18px; }
+  @media (min-width: 520px) { .st-curseurs.deux { grid-template-columns: 1fr 1fr; } }
+  .st-couleurs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .st-couleur { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #5B6275; }
+  .st-couleur input[type=color] { width: 100%; height: 34px; border: 1px solid #E4E6EC; border-radius: 9px; padding: 2px; background: #fff; cursor: pointer; }
+  .st-palettes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .st-palette { width: 34px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+
+  /* Réglages d'une section */
+  .cs-titre-ex { width: 100%; padding: 1px 3px 2px; font-size: 11px; font-weight: 600; color: var(--a); text-align: left; }
+  .cs-titre-ex.t-trait { border-bottom: 2px solid #C9A04E; }
+  .cs-titre-ex.t-court { background: linear-gradient(#C9A04E, #C9A04E) no-repeat left bottom / 12px 2px; padding-bottom: 3px; }
+  .cs-titre-ex.t-barre { border-left: 3px solid #C9A04E; padding-left: 5px; }
+  .cs-titre-ex.t-fond { background: var(--as); border-radius: 3px; }
+  .cs-titre-ex.t-pastille { width: auto; align-self: flex-start; background: var(--a); color: #fff; border-radius: 99px; padding: 0 7px; }
+  .cs-titre-ex.t-double { border-top: 1.5px solid var(--a); border-bottom: 1.5px solid var(--a); text-align: center; }
+  .cs-titre-ex.t-marge { text-align: right; font-size: 9.5px; }
+  .cs-reinit { display: none; margin-left: auto; border-radius: 6px; padding: 0 6px; font-size: 12px; color: #8E5E0E; background: #FBF2E1; }
+  [data-controles-section="section"] .cs-champ.modifie .cs-reinit { display: inline-block; }
+  [data-controles-section="section"] .cs-champ.modifie > .st-etiquette { color: #8E5E0E; }
+  .cs-champ[hidden] { display: none; }
+
+  /* Constructeur de structure */
+  .cs-ligne { border: 1px solid #E4E6EC; border-radius: 12px; background: #FAFBFC; padding: 10px; }
+  .cs-ligne + .cs-ligne { margin-top: 10px; }
+  .cs-ligne-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .cs-ligne-tete strong { font-size: 12.5px; font-weight: 600; margin-right: auto; }
+  .cs-mini-select { border: 1px solid #E4E6EC; border-radius: 7px; background: #fff; padding: 3px 6px; font-size: 12px; color: #141A2E; }
+  .cs-bouton { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 7px; padding: 0 6px; font-size: 12px; color: #5B6275; }
+  .cs-bouton:hover { background: #ECEEF3; color: #141A2E; }
+  .cs-bouton.danger:hover { background: #FBEDEA; color: #B5462F; }
+  .cs-bouton:disabled { opacity: .35; pointer-events: none; }
+  .cs-cols { display: flex; gap: 8px; }
+  .cs-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; border: 1.5px dashed #D2D6DF; border-radius: 10px; background: #fff; padding: 7px; transition: border-color .15s, background-color .15s; }
+  .cs-col.survol { border-color: var(--a); background: var(--as); }
+  .cs-col.defaut { border-style: solid; border-color: #C9CFE0; }
+  .cs-col-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 11.5px; color: #5B6275; }
+  .cs-col-tete input[type=number] { width: 58px; }
+  .cs-pastille-defaut { border-radius: 99px; background: var(--as); color: var(--a); padding: 0 6px; font-size: 11px; font-weight: 500; }
+  .cs-blocs { display: flex; flex-direction: column; gap: 4px; min-height: 30px; }
+  .cs-bloc { display: flex; align-items: center; gap: 6px; border-radius: 7px; background: #ECEEF3; padding: 4px 4px 4px 7px; font-size: 12px; color: #141A2E; cursor: grab; user-select: none; }
+  .cs-bloc.identite { background: #141A2E; color: #fff; }
+  .cs-bloc.choisi { box-shadow: 0 0 0 2px var(--a); }
+  .cs-bloc.glisse { opacity: .4; }
+  .cs-bloc span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cs-bloc button { border-radius: 5px; padding: 0 5px; opacity: .55; }
+  .cs-bloc button:hover { opacity: 1; background: rgba(0,0,0,.08); }
+  .cs-vide { font-size: 11.5px; color: #8C92A3; text-align: center; padding: 6px 0; }
+  .cs-plateau { display: flex; flex-wrap: wrap; gap: 4px; min-height: 34px; border: 1.5px dashed #D2D6DF; border-radius: 10px; padding: 6px; }
+  .cs-plateau .cs-bloc { flex: 0 0 auto; }
+  @media (max-width: 560px) { .cs-cols { flex-direction: column; } .cs-col { flex: 1 1 auto !important; } }
+  .cs-plateau.survol { border-color: var(--a); background: var(--as); }
+
+  /* Gabarits */
+  .st-gab-liste { display: grid; grid-auto-flow: column; grid-auto-columns: 132px; gap: 10px; overflow-x: auto; padding: 2px 2px 10px; }
+  .st-gab { display: flex; flex-direction: column; gap: 7px; border: 1.5px solid #E4E6EC; border-radius: 12px; background: #fff; padding: 9px; text-align: left; transition: border-color .15s; }
+  .st-gab:hover { border-color: #C9CFE0; }
+  .st-gab[aria-pressed="true"] { border-color: var(--a); box-shadow: 0 0 0 3px var(--as); }
+  .st-gab .gm { position: relative; display: block; border-radius: 6px; background: #F1F2F5; padding: 10px 16px; }
+  .st-gab .nom { font-size: 13px; font-weight: 600; color: #141A2E; }
+  .st-gab .pour { font-size: 11.5px; line-height: 1.35; color: #6B7285; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .st-gab .score { position: absolute; top: 5px; right: 5px; border-radius: 99px; background: #fff; padding: 0 6px; font-size: 10.5px; font-weight: 600; color: #1F7A4D; box-shadow: 0 1px 3px rgba(20,26,46,.15); }
+
+  /* Aperçu */
+  .st-scene { border-radius: 14px; background: #E9EBF0; overflow: hidden; }
+  #st-boite { overflow: hidden; }
+  #st-cadre { transform-origin: top left; transition: opacity .2s; }
+  #st-cadre.charge { opacity: .55; }
+  #st-iframe { display: block; width: 794px; height: 1123px; border: 0; background: #fff; }
+
+  /* Contrôle ATS */
+  .st-jauge { height: 6px; border-radius: 99px; background: #ECEEF3; overflow: hidden; }
+  .st-jauge span { display: block; height: 100%; border-radius: 99px; transition: width .5s cubic-bezier(.22,.61,.36,1), background-color .3s; }
+  .st-point { display: flex; gap: 9px; padding: 8px 0; }
+  .st-point + .st-point { border-top: 1px solid #EEF0F3; }
+  .st-point .icone { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; }
+  .st-point[data-etat="ok"] .icone { color: #1F7A4D; }
+  .st-point[data-etat="attention"] .icone { color: #B7832F; }
+  .st-point[data-etat="bloquant"] .icone { color: #B5462F; }
+  .st-point[data-etat="ok"] .detail { display: none; }
+
+  .st-etat { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #6B7285; }
+  .st-etat .point { width: 7px; height: 7px; border-radius: 99px; background: #1F7A4D; }
+  .st-etat[data-etat="modifie"] .point { background: #C9A04E; }
+  .st-etat[data-etat="erreur"] { color: #B5462F; }
+  .st-etat[data-etat="erreur"] .point { background: #B5462F; }
+
+  @media (max-width: 1023px) {
+    #studio[data-vue="apercu"] .st-gauche { display: none; }
+    #studio[data-vue="modifier"] .st-droite { display: none; }
+  }
+  @media (min-width: 1024px) { .st-vue-mobile { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .st-bascule::after, .st-jauge span, #st-cadre { transition: none; } }
+</style>
+{% endblock %}
+
+{% block main %}
+<form id="studio" data-vue="modifier" method="post" enctype="multipart/form-data" novalidate
+      action="{% if est_nouveau %}{% url 'studio-modele-nouveau' %}{% else %}{% url 'studio-modele' modele.pk %}{% endif %}"
+      data-apercu="{% url 'studio-modele-apercu' %}">
+  {% csrf_token %}
+  <input type="hidden" name="pk" value="{{ modele.pk|default:'' }}">
+  <input type="hidden" name="structure" id="st-champ-structure">
+
+  <!-- ================= Barre du haut ================= -->
+  <div class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-gris-trait bg-white p-2 pl-2.5">
+    <a href="{% url 'studio-modeles' %}" class="grid h-9 w-9 shrink-0 place-items-center rounded-lg hover:bg-creme" aria-label="Retour aux modèles">
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5"/></svg>
+    </a>
+    <div class="min-w-[170px] flex-1">
+      <label for="id_nom" class="sr-only">Nom du modèle</label>
+      <input id="id_nom" name="nom" value="{{ form.nom.value|default:'' }}" maxlength="100" placeholder="Nom du modèle, ex. Kribi" required
+             class="w-full min-w-0 rounded-lg border border-transparent bg-transparent px-2 py-0.5 font-titre text-[17px] font-semibold placeholder:text-gris-clair hover:border-gris-trait focus:border-[color:var(--a)] focus:outline-none">
+      <p class="pl-2"><span id="st-etat" class="st-etat" data-etat="ok" aria-live="polite"><span class="point"></span><span id="st-etat-texte">{% if est_nouveau %}Pas encore enregistré{% else %}Enregistré{% endif %}</span></span></p>
+      <p class="st-erreur pl-2" data-erreur="nom">{{ form.nom.errors|join:" " }}</p>
+    </div>
+    <div class="flex items-center gap-0.5">
+      <button type="button" id="st-annuler" class="btn btn-icone btn-fantome" aria-label="Annuler la dernière modification (Ctrl+Z)" title="Annuler (Ctrl+Z)" disabled>
+        <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      </button>
+      <button type="button" id="st-retablir" class="btn btn-icone btn-fantome" aria-label="Rétablir (Ctrl+Y)" title="Rétablir (Ctrl+Y)" disabled>
+        <svg class="h-[18px] w-[18px]" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+      </button>
+    </div>
+    <label class="hidden items-center gap-2 px-1 text-[13px] text-gris sm:flex" title="Visible dans l'éditeur des utilisateurs">
+      <input type="checkbox" name="actif" class="st-bascule" {% if form.actif.value %}checked{% endif %}> Visible
+    </label>
+    <button type="submit" id="st-enregistrer" class="btn btn-primaire !h-9 !px-4">
+      <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+      <span>Enregistrer</span>
+    </button>
+  </div>
+
+  <div id="st-erreurs-generales" class="mb-4 rounded-xl bg-[#FBEDEA] px-4 py-3 text-[13.5px] text-[#8E3A2A]" role="alert" {% if not form.non_field_errors %}hidden{% endif %}>{{ form.non_field_errors|join:" " }}</div>
+
+  <!-- ================= Gabarits ================= -->
+  <details class="st-carte mb-4" {% if est_nouveau %}open{% endif %}>
+    <summary class="flex cursor-pointer list-none flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <span class="st-titre-groupe">Partir d'un gabarit <span class="font-sans text-[12.5px] font-normal text-gris">({{ gabarits|length }})</span></span>
+      <span class="st-aide">Un clic remplace toute la structure. Ctrl+Z pour revenir en arrière.</span>
+    </summary>
+    <div class="st-gab-liste mt-3">
+      {% for cle, g in gabarits.items %}
+      <button type="button" class="st-gab" data-gabarit="{{ cle }}" data-style="{{ g.style }}" aria-pressed="false" title="{{ g.description }}">
+        <span class="gm">{% include "cv/modeles/_miniature.html" with mini=g.mini %}<span class="score">ATS {{ g.ats }}</span></span>
+        <span class="nom">{{ g.nom }}</span>
+        <span class="pour">{{ g.pour }}</span>
+      </button>
+      {% endfor %}
+    </div>
+  </details>
+
+  <div class="st-segment st-vue-mobile mb-4" role="group" aria-label="Affichage">
+    <label><input type="radio" name="_vue" value="modifier" checked><span>Réglages</span></label>
+    <label><input type="radio" name="_vue" value="apercu"><span>Aperçu et score ATS</span></label>
+  </div>
+
+  <div class="st-grille">
+    <!-- ================= Panneau de réglages ================= -->
+    <div class="st-gauche st-carte !p-3">
+      <div class="st-onglets" role="tablist" aria-label="Réglages du modèle">
+        <button type="button" role="tab" class="st-onglet" data-onglet="structure" aria-selected="true">Structure</button>
+        <button type="button" role="tab" class="st-onglet" data-onglet="styles" aria-selected="false">Styles</button>
+        <button type="button" role="tab" class="st-onglet" data-onglet="sections" aria-selected="false">Sections</button>
+        <button type="button" role="tab" class="st-onglet" data-onglet="identite" aria-selected="false">Identité</button>
+        <button type="button" role="tab" class="st-onglet" data-onglet="code" aria-selected="false">Code</button>
+        <button type="button" role="tab" class="st-onglet" data-onglet="publication" aria-selected="false">Publier</button>
+      </div>
+
+      <div class="px-1 pb-1 pt-4">
+        <!-- ===== Structure ===== -->
+        <div class="st-panneau" data-panneau="structure" role="tabpanel">
+          <p class="st-aide">Une ligne occupe toute la largeur de la page et contient 1 à 3 colonnes. Glissez les blocs d'une colonne à l'autre ; la colonne <span class="cs-pastille-defaut">principale</span> reçoit les sections sans place. Cliquez sur un bloc pour régler sa section.</p>
+          <div id="st-constructeur"></div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm" data-ajouter-ligne="1">+ Ligne pleine largeur</button>
+            <button type="button" class="btn btn-sm" data-ajouter-ligne="2">+ Ligne à 2 colonnes</button>
+          </div>
+          <div>
+            <span class="st-etiquette">Blocs non placés</span>
+            <div id="st-plateau" class="cs-plateau" data-plateau></div>
+            <p class="st-aide mt-1.5">Glissez un bloc ici pour le retirer de sa colonne : il ira dans la colonne principale.</p>
+          </div>
+        </div>
+
+        <!-- ===== Styles ===== -->
+        <div class="st-panneau" data-panneau="styles" role="tabpanel" hidden>
+          <section>
+            <h3 class="st-titre-groupe mb-2">Couleurs</h3>
+            <div class="st-couleurs">
+              <label class="st-couleur">Principale<input type="color" data-chemin="couleurs.principale"></label>
+              <label class="st-couleur">Accent<input type="color" data-chemin="couleurs.accent"></label>
+              <label class="st-couleur">Texte<input type="color" data-chemin="couleurs.texte"></label>
+              <label class="st-couleur">Texte doux<input type="color" data-chemin="couleurs.doux"></label>
+              <label class="st-couleur">Dates, notes<input type="color" data-chemin="couleurs.pale"></label>
+              <label class="st-couleur">Filets<input type="color" data-chemin="couleurs.filet"></label>
+              <label class="st-couleur">Fond de page<input type="color" data-chemin="couleurs.fond_page"></label>
+              <label class="st-couleur"><span>Teinte <button type="button" class="underline underline-offset-2" data-teinte-auto title="Calculer depuis la couleur principale">auto</button></span><input type="color" data-chemin="couleurs.teinte"></label>
+            </div>
+            <p class="st-etiquette mt-3">Accords rapides</p>
+            <div class="st-palettes">
+              {% for c1, c2 in palettes %}<button type="button" class="st-palette" style="background:linear-gradient(90deg,{{ c1 }} 60%,{{ c2 }} 60%)" data-palette="{{ c1 }},{{ c2 }}" aria-label="Couleurs {{ c1 }} et {{ c2 }}"></button>{% endfor %}
+            </div>
+          </section>
+          <section>
+            <h3 class="st-titre-groupe mb-2">Polices</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <label><span class="st-etiquette">Titres</span><select class="st-champ" data-chemin="polices.titres">{% for p in reglages.polices %}<option value="{{ p.nom }}">{{ p.nom }}{% if not p.ats %} (décorative){% endif %}</option>{% endfor %}</select></label>
+              <label><span class="st-etiquette">Texte</span><select class="st-champ" data-chemin="polices.texte">{% for p in reglages.polices %}<option value="{{ p.nom }}">{{ p.nom }}{% if not p.ats %} (décorative){% endif %}</option>{% endfor %}</select></label>
+            </div>
+          </section>
+          <section>
+            <h3 class="st-titre-groupe mb-2">Tailles</h3>
+            <div class="st-curseurs deux">
+              <label><span class="st-etiquette">Texte courant</span><span class="st-curseur"><input type="range" data-chemin="page.taille"><output data-sortie="page.taille"></output></span></label>
+              <label><span class="st-etiquette">Interligne</span><span class="st-curseur"><input type="range" data-chemin="page.interligne"><output data-sortie="page.interligne"></output></span></label>
+              <label><span class="st-etiquette">Nom</span><span class="st-curseur"><input type="range" data-chemin="echelle.nom"><output data-sortie="echelle.nom"></output></span></label>
+              <label><span class="st-etiquette">Titre professionnel</span><span class="st-curseur"><input type="range" data-chemin="echelle.titre_pro"><output data-sortie="echelle.titre_pro"></output></span></label>
+              <label><span class="st-etiquette">Titres de section</span><span class="st-curseur"><input type="range" data-chemin="echelle.h2"><output data-sortie="echelle.h2"></output></span></label>
+              <label><span class="st-etiquette">Postes, diplômes</span><span class="st-curseur"><input type="range" data-chemin="echelle.h3"><output data-sortie="echelle.h3"></output></span></label>
+            </div>
+          </section>
+          <section>
+            <h3 class="st-titre-groupe mb-2">Marges et espacements</h3>
+            <div class="st-curseurs deux">
+              <label><span class="st-etiquette">Marge gauche</span><span class="st-curseur"><input type="range" data-chemin="page.marge_g"><output data-sortie="page.marge_g"></output></span></label>
+              <label><span class="st-etiquette">Marge droite</span><span class="st-curseur"><input type="range" data-chemin="page.marge_d"><output data-sortie="page.marge_d"></output></span></label>
+              <label><span class="st-etiquette">Haut des pages suivantes</span><span class="st-curseur"><input type="range" data-chemin="page.marge_h"><output data-sortie="page.marge_h"></output></span></label>
+              <label><span class="st-etiquette">Bas de page</span><span class="st-curseur"><input type="range" data-chemin="page.marge_b"><output data-sortie="page.marge_b"></output></span></label>
+              <label><span class="st-etiquette">Entre les sections</span><span class="st-curseur"><input type="range" data-chemin="page.espace_sections"><output data-sortie="page.espace_sections"></output></span></label>
+              <label><span class="st-etiquette">Entre les éléments</span><span class="st-curseur"><input type="range" data-chemin="page.espace_elements"><output data-sortie="page.espace_elements"></output></span></label>
+              <label><span class="st-etiquette">Entre les colonnes</span><span class="st-curseur"><input type="range" data-chemin="page.ecart_colonnes"><output data-sortie="page.ecart_colonnes"></output></span></label>
+              <label><span class="st-etiquette">Titres dans la marge</span><span class="st-curseur"><input type="range" data-chemin="page.largeur_titre_marge"><output data-sortie="page.largeur_titre_marge"></output></span></label>
+              <label><span class="st-etiquette">Arrondis</span><span class="st-curseur"><input type="range" data-chemin="page.rayon"><output data-sortie="page.rayon"></output></span></label>
+              <label><span class="st-etiquette">Épaisseur des traits</span><span class="st-curseur"><input type="range" data-chemin="page.trait"><output data-sortie="page.trait"></output></span></label>
+            </div>
+          </section>
+          <section>
+            <h3 class="st-titre-groupe mb-2">Dates et puces</h3>
+            <div class="grid gap-3">
+              <div class="st-segment">{% for v, l in reglages.choix.format_dates %}<label><input type="radio" name="ch-page.format_dates" value="{{ v }}" data-chemin="page.format_dates"><span>{{ l }}</span></label>{% endfor %}</div>
+              <div class="st-segment">{% for v, l in reglages.choix.puces %}<label><input type="radio" name="ch-page.puces" value="{{ v }}" data-chemin="page.puces"><span>{{ l }}</span></label>{% endfor %}</div>
+            </div>
+          </section>
+          <section>
+            <h3 class="st-titre-groupe">Style général des sections</h3>
+            <p class="st-aide mb-3">S'applique à toutes les sections, sauf aux réglages faits une par une dans l'onglet Sections.</p>
+            {% include "cv/_studio_controles_section.html" with portee="defaut" %}
+          </section>
+        </div>
+
+        <!-- ===== Sections ===== -->
+        <div class="st-panneau" data-panneau="sections" role="tabpanel" hidden>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label><span class="st-etiquette">Section à régler</span>
+              <select id="st-section-choisie" class="st-champ">{% for v, l in reglages.blocs.items %}{% if v != "identite" %}<option value="{{ v }}">{{ l }}</option>{% endif %}{% endfor %}</select></label>
+            <label><span class="st-etiquette">Emplacement</span><select id="st-emplacement" class="st-champ"></select></label>
+          </div>
+          <p class="st-aide">Astuce : cliquez directement sur une section dans l'aperçu. Les réglages marqués <span class="rounded bg-[#FBF2E1] px-1 text-[#8E5E0E]">↺</span> sont propres à cette section ; cliquez dessus pour reprendre le style général.</p>
+          {% include "cv/_studio_controles_section.html" with portee="section" %}
+          <button type="button" id="st-section-reinit" class="btn btn-sm btn-fantome">Reprendre le style général pour toute la section</button>
+        </div>
+
+        <!-- ===== Identité ===== -->
+        <div class="st-panneau" data-panneau="identite" role="tabpanel" hidden>
+          <div><span class="st-etiquette">Disposition</span>
+            <div class="st-segment">{% for v, l in reglages.choix.align_identite %}<label><input type="radio" name="ch-identite.alignement" value="{{ v }}" data-chemin="identite.alignement"><span>{{ l }}</span></label>{% endfor %}</div></div>
+          <div><span class="st-etiquette">Photo</span>
+            <div class="st-segment">{% for v, l in reglages.choix.photo %}<label><input type="radio" name="ch-identite.photo" value="{{ v }}" data-chemin="identite.photo"><span>{{ l }}</span></label>{% endfor %}</div>
+            <p class="st-aide mt-1.5">L'utilisateur peut toujours la masquer. Interdite pour un modèle « Compatible ATS ».</p></div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><span class="st-etiquette">Forme</span>
+              <div class="st-segment">{% for v, l in reglages.choix.photo_forme %}<label><input type="radio" name="ch-identite.photo_forme" value="{{ v }}" data-chemin="identite.photo_forme"><span>{{ l }}</span></label>{% endfor %}</div></div>
+            <label><span class="st-etiquette">Taille de la photo</span><span class="st-curseur"><input type="range" data-chemin="identite.photo_taille"><output data-sortie="identite.photo_taille"></output></span></label>
+          </div>
+          <div><span class="st-etiquette">Coordonnées</span>
+            <div class="st-segment">{% for v, l in reglages.choix.coordonnees %}<label><input type="radio" name="ch-identite.coordonnees" value="{{ v }}" data-chemin="identite.coordonnees"><span>{{ l }}</span></label>{% endfor %}</div></div>
+          <label class="st-ligne-bascule"><input type="checkbox" class="st-bascule" data-chemin="identite.icones"><span class="text-[13.5px]">Icônes devant les coordonnées <span class="st-aide block">Le texte reste écrit à côté.</span></span></label>
+          <label class="st-ligne-bascule"><input type="checkbox" class="st-bascule" data-chemin="identite.nom_majuscules"><span class="text-[13.5px]">Nom en majuscules</span></label>
+          <label class="st-ligne-bascule"><input type="checkbox" class="st-bascule" data-chemin="identite.initiales"><span class="text-[13.5px]">Bloc d'initiales si pas de photo</span></label>
+          <p class="st-aide">La place du bloc Identité se règle dans l'onglet Structure.</p>
+        </div>
+
+        <!-- ===== Code ===== -->
+        <div class="st-panneau" data-panneau="code" role="tabpanel" hidden>
+          <label><span class="st-etiquette">CSS personnalisé</span>
+            <textarea class="st-champ st-code" data-chemin="css" spellcheck="false" placeholder="/* Exemple : poste en couleur d'accent */&#10;.sec[data-section=&quot;experiences&quot;] .el-titre { color: var(--c2); }"></textarea></label>
+          <details class="rounded-lg bg-creme p-3 text-[12.5px] text-gris">
+            <summary class="cursor-pointer font-medium text-encre">Sélecteurs et variables disponibles</summary>
+            <ul class="mt-2 space-y-1 font-mono text-[11.5px]">
+              <li>.ligne, .col, .clair (zone à texte blanc)</li>
+              <li>.identite, h1, .titre-pro, .coordonnees, .photo</li>
+              <li>.sec[data-section="experiences"], .sec &gt; h2, .sec-corps</li>
+              <li>.el, .el-titre, .el-sous, .el-dates, .texte, .el ul</li>
+              <li>.etiquettes li, .ligne-niveau, .niveau i.plein, .liste-cat</li>
+              <li>--c1 --c2 --encre --doux --pale --filet --fond-doux</li>
+              <li>--t-nom --t-h2 --t-h3 --taille --esp-sec --esp-el --rayon --trait</li>
+            </ul>
+          </details>
+          <section>
+            <h3 class="st-titre-groupe mb-2">Exporter ou importer</h3>
+            <p class="st-aide mb-2">Copiez la structure pour la réutiliser dans un autre modèle ou la partager.</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" id="st-exporter" class="btn btn-sm">Copier la structure</button>
+              <button type="button" id="st-importer" class="btn btn-sm">Importer une structure</button>
+            </div>
+            <textarea id="st-import-texte" class="st-champ st-code mt-2 !min-h-[120px]" placeholder="Collez ici une structure copiée, puis cliquez à nouveau sur « Importer une structure »." hidden></textarea>
+            <p id="st-import-erreur" class="st-erreur"></p>
+          </section>
+        </div>
+
+        <!-- ===== Publication ===== -->
+        <div class="st-panneau" data-panneau="publication" role="tabpanel" hidden>
+          <label><span class="st-etiquette">Catégorie dans l'éditeur</span>
+            <select id="id_style" name="style" class="st-champ">{% for valeur, libelle in form.fields.style.choices %}<option value="{{ valeur }}" {% if form.style.value == valeur %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select>
+            <span class="st-aide mt-1.5 block">« Compatible ATS » ne s'enregistre que sans point bloquant.</span></label>
+          <label><span class="st-etiquette">Description</span>
+            <textarea id="id_description" name="description" rows="3" class="st-champ" placeholder="Sobre et lisible, pour les candidatures aux ONG et institutions.">{{ form.description.value|default:'' }}</textarea></label>
+          <div class="grid grid-cols-[1fr_84px] gap-3">
+            <label><span class="st-etiquette">Identifiant</span><input id="id_slug" name="slug" value="{{ form.slug.value|default:'' }}" class="st-champ" placeholder="Créé à partir du nom">
+              <span class="st-erreur block" data-erreur="slug">{{ form.slug.errors|join:" " }}</span></label>
+            <label><span class="st-etiquette">Ordre</span><input id="id_ordre" name="ordre" type="number" min="0" value="{{ form.ordre.value|default:0 }}" class="st-champ"></label>
+          </div>
+          <label class="st-ligne-bascule"><input type="checkbox" name="est_premium" class="st-bascule" {% if form.est_premium.value %}checked{% endif %}><span class="text-[13.5px]">Réservé aux comptes Premium</span></label>
+          <label class="st-ligne-bascule sm:hidden"><input type="checkbox" class="st-bascule js-actif-mobile" {% if form.actif.value %}checked{% endif %}><span class="text-[13.5px]">Visible par les utilisateurs</span></label>
+          <label><span class="st-etiquette">Image d'aperçu (facultatif)</span>
+            {% if modele.apercu %}<img src="{{ modele.apercu.url }}" alt="" class="mb-2 h-24 rounded-lg border border-gris-trait">{% endif %}
+            <input id="id_apercu" name="apercu" type="file" accept="image/*" class="block w-full text-[13px] text-gris file:mr-3 file:rounded-lg file:border-0 file:bg-creme file:px-3 file:py-1.5 file:text-[13px] file:font-medium file:text-encre"></label>
+          <label><span class="st-etiquette">Template Django</span>
+            <input id="id_template" name="template" value="{{ form.template.value|default:'cv/modeles/flexible.html' }}" class="st-champ font-mono !text-[12.5px]">
+            <span class="st-aide mt-1.5 block">Laissez cv/modeles/flexible.html pour que la structure s'applique.</span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= Aperçu ================= -->
+    <div class="st-droite">
+      <div class="st-scene p-3 sm:p-5">
+        <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[12.5px] text-gris">
+          <div class="st-segment st-segment-libre !bg-white/80" role="group" aria-label="CV d'exemple">
+            {% for valeur, libelle in niveaux_exemple %}<label><input type="radio" name="exemple" value="{{ valeur }}" {% if valeur == "confirme" %}checked{% endif %}><span class="!px-3">{{ libelle }}</span></label>{% endfor %}
+          </div>
+          <span id="st-pages" class="font-medium text-encre"></span>
+          <span class="hidden xl:inline">Cliquez sur une section pour la régler</span>
+          <span id="st-charge" class="ml-auto hidden">Mise à jour…</span>
+        </div>
+        <div id="st-boite" class="relative mx-auto">
+          <div id="st-cadre"><iframe id="st-iframe" title="Aperçu du modèle" srcdoc="{{ apercu_html|force_escape }}"></iframe></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= Contrôle ATS ================= -->
+    <aside class="st-ats-col st-carte lg:col-start-2 min-[1680px]:col-start-3 min-[1680px]:row-start-1" aria-labelledby="st-ats-titre">
+      <h2 id="st-ats-titre" class="st-titre-groupe">Lecture par les logiciels de tri</h2>
+      <div class="mt-3 flex items-end gap-3">
+        <p class="font-titre text-[38px] font-semibold leading-none tracking-tight"><span id="st-score">{{ ats.score }}</span><span class="text-[17px] text-gris-clair">/100</span></p>
+        <p id="st-verdict" class="pb-1 text-[13px] font-medium"></p>
+      </div>
+      <div class="st-jauge mt-3"><span id="st-jauge" style="width:{{ ats.score }}%"></span></div>
+      <ul id="st-points" class="mt-2"></ul>
+    </aside>
+  </div>
+</form>
+
+{{ structure|json_script:"st-structure" }}
+{{ reglages|json_script:"st-reglages" }}
+{{ ats|json_script:"st-ats-initial" }}
+{{ gabarits_structures|json_script:"st-gabarits" }}
+{% endblock %}
+
+{% block scripts %}
+<script src="{% static 'js/studio-modele.js' %}?v=3" defer></script>
+{% endblock %}

@@ -1,0 +1,115 @@
+{% extends 'espace.html' %}
+{% load static %}
+{% block titre %}EasyCareer Premium{% endblock %}
+{% block titre_page %}Premium{% endblock %}
+
+{% block styles %}
+<style>
+  .pr-grille { display: grid; gap: 16px; }
+  @media (min-width: 900px) { .pr-grille { grid-template-columns: repeat(3, 1fr); } }
+  .pr-formule { position: relative; display: flex; flex-direction: column; border-radius: 28px; background: #FFFDF9; padding: 24px; border: 2px solid transparent;
+                box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 10px 30px -22px rgba(23,38,42,.25); cursor: pointer; transition: border-color .2s, transform .25s cubic-bezier(.2,.8,.2,1); }
+  .pr-formule:hover { transform: translateY(-2px); }
+  .pr-formule:has(input:checked) { border-color: var(--a); }
+  .pr-formule input { position: absolute; opacity: 0; pointer-events: none; }
+  .pr-formule:has(input:focus-visible) { outline: 2px solid var(--a); outline-offset: 3px; }
+  .pr-conseil { position: absolute; top: -11px; left: 24px; border-radius: 999px; background: var(--hl); color: var(--ink); padding: 3px 12px; font-size: 12.5px; font-weight: 600; }
+  .pr-prix { font-family: var(--font-titre, inherit); font-size: 44px; font-weight: 600; line-height: 1; letter-spacing: -.02em; }
+  .pr-prix small { font-size: 16px; font-weight: 500; color: #6B7476; letter-spacing: 0; }
+  .pr-par-jour { margin-top: 6px; font-size: 13px; color: #6B7476; }
+  .pr-coche { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 999px; border: 2px solid #D6CFC2; margin-left: auto; }
+  .pr-formule:has(input:checked) .pr-coche { border-color: var(--a); background: var(--a); }
+  .pr-formule:has(input:checked) .pr-coche::after { content: ""; width: 8px; height: 8px; border-radius: 999px; background: #fff; }
+  .pr-bandeau { border-radius: 30px; color: #fff; overflow: hidden; position: relative; }
+  .pr-avantages li { display: flex; gap: 10px; padding: 6px 0; font-size: 15px; }
+  .pr-avantages svg { flex-shrink: 0; width: 20px; height: 20px; margin-top: 1px; color: var(--hl); }
+  .pr-payer { display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; padding: 15px 28px; font-size: 16px; font-weight: 600; color: var(--ink); background: var(--hl); }
+  .pr-payer:disabled { opacity: .6; }
+  .pr-tete { display: grid; gap: 32px; }
+  @media (min-width: 1024px) { .pr-tete { grid-template-columns: 1.2fr 1fr; align-items: end; } }
+  .pr-page { max-width: 1100px; margin: 0 auto; }
+  .pr-moyens span { display: inline-block; border-radius: 999px; background: rgba(255,255,255,.12); padding: 4px 11px; font-size: 12.5px; margin: 3px 4px 0 0; }
+</style>
+{% endblock %}
+
+{% block main %}
+<main class="pr-page px-4 pb-10 sm:px-6">
+  {% csrf_token %}
+  {% if abonnement %}
+  <p class="mb-5 rounded-2xl px-4 py-3 text-[14.5px]" style="background:var(--as);color:var(--ink)">Vous êtes Premium jusqu'au <b>{{ abonnement.fin|date:"j F Y" }}</b>. Une nouvelle formule s'ajoute à la suite, sans perdre un seul jour.</p>
+  {% endif %}
+
+  <section class="pr-bandeau couleur p-6 sm:p-9">
+    <div class="lumiere pointer-events-none absolute inset-0" aria-hidden="true"></div>
+    <div class="relative pr-tete">
+      <div>
+        <h1 class="font-titre text-[32px] font-semibold leading-[1.05] tracking-tight sm:text-[44px]">Cherchez un emploi<br><span style="color:var(--hl)">sans compter vos essais.</span></h1>
+        <p class="mt-3 max-w-lg text-[15px] text-white/75">La version gratuite reste complète : CV, lettres, PDF et Word. Premium enlève la limite de {{ quota_gratuit }} propositions de l'assistant par mois, pour les semaines où vous postulez beaucoup.</p>
+      </div>
+      <ul class="pr-avantages">
+        {% for a in avantages %}<li><svg fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>{{ a }}</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <form id="pr-form" class="mt-8">
+    <fieldset>
+      <legend class="mb-4 font-titre text-[22px] font-semibold tracking-tight">Choisissez une durée</legend>
+      <div class="pr-grille">
+        {% for cle, f in formules.items %}
+        <label class="pr-formule">
+          <input type="radio" name="formule" value="{{ cle }}" {% if f.conseillee %}checked{% endif %}>
+          {% if f.conseillee %}<span class="pr-conseil">Le plus choisi</span>{% endif %}
+          <span class="flex items-center gap-3"><span class="text-[16px] font-semibold">{{ f.libelle }}</span><span class="pr-coche" aria-hidden="true"></span></span>
+          <span class="mt-4 pr-prix" data-prix="{{ f.prix }}" data-jours="{{ f.jours }}">{{ f.prix }}<small> {{ devise }}</small></span>
+          <span class="pr-par-jour" data-par-jour></span>
+          <span class="mt-3 text-[14px] text-gris">{{ f.aide }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+
+    <div class="mt-6 flex flex-col gap-4 rounded-[26px] bg-papier p-5 shadow-carte sm:flex-row sm:items-center sm:p-6">
+      <div class="min-w-0 flex-1">
+        <p class="text-[15px] font-medium">Paiement par Mobile Money ou carte bancaire</p>
+        <p class="mt-1 text-[13.5px] text-gris">MTN Mobile Money, Orange Money et cartes, sur la page sécurisée de notre prestataire. Pas de renouvellement automatique : vous payez seulement quand vous le décidez.</p>
+        <label class="mt-3 flex items-start gap-2 text-[13.5px]"><input type="checkbox" name="cgu" value="1" class="mt-1" style="accent-color:var(--a)" required> <span>J'accepte les <a href="{% url 'cgu' %}" target="_blank" class="underline">conditions d'utilisation</a> et la <a href="{% url 'confidentialite' %}" target="_blank" class="underline">politique de confidentialité</a>.</span></label>
+      </div>
+      <button type="submit" class="pr-payer couleur" id="pr-payer" style="background:var(--a);color:#fff">Payer <span id="pr-montant"></span></button>
+    </div>
+    <p id="pr-erreur" class="mt-4 rounded-2xl px-4 py-3 text-[14px]" style="background:#FBEAE5;color:#9E3D2B" role="alert" hidden></p>
+    {% if simulation %}<p class="mt-4 text-[13px] text-gris">Mode développement : aucune clé CinetPay configurée, le paiement est simulé.</p>{% endif %}
+  </form>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var form = document.getElementById("pr-form"), bouton = document.getElementById("pr-payer"), erreur = document.getElementById("pr-erreur");
+  var devise = "{{ devise|escapejs }}";
+  var fmt = function (n) { return Math.round(n).toLocaleString("fr-FR"); };
+  form.querySelectorAll("[data-prix]").forEach(function (el) {
+    el.firstChild.textContent = fmt(+el.dataset.prix);
+    el.parentNode.querySelector("[data-par-jour]").textContent = "soit " + fmt(el.dataset.prix / el.dataset.jours) + " " + devise + " par jour";
+  });
+  function maj() {
+    var c = form.querySelector("[name=formule]:checked");
+    document.getElementById("pr-montant").textContent = c ? fmt(+c.closest(".pr-formule").querySelector("[data-prix]").dataset.prix) + " " + devise : "";
+  }
+  form.addEventListener("change", maj); maj();
+  form.addEventListener("submit", function (e) {
+    e.preventDefault(); erreur.hidden = true;
+    if (!form.cgu.checked) { erreur.textContent = "Acceptez les conditions d'utilisation pour continuer."; erreur.hidden = false; return; }
+    bouton.disabled = true; bouton.textContent = "Ouverture du paiement…";
+    var jeton = (document.querySelector("[name=csrfmiddlewaretoken]") || {}).value || "";
+    fetch("{% url 'paiement-commencer' %}", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRFToken": jeton },
+      body: JSON.stringify({ formule: (form.querySelector("[name=formule]:checked") || {}).value, cgu: form.cgu.checked }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.ok) throw new Error(j.erreur || "Le paiement n'a pas pu commencer."); return j; }); })
+      .then(function (j) { location.href = j.url; })
+      .catch(function (err) { bouton.disabled = false; bouton.innerHTML = 'Payer <span id="pr-montant"></span>'; maj(); erreur.textContent = err.message; erreur.hidden = false; });
+  });
+})();
+</script>
+{% endblock %}

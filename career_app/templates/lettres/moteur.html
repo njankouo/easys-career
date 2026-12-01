@@ -1,0 +1,138 @@
+{% comment %}
+  Moteur des mises en page de lettre conçues dans l'éditeur visuel (studio des lettres).
+  Tous les choix sont dans « v » (lettres_visuel.visuel_complet) : v.classes et v.style
+  pilotent la mise en page ; couleur, couleur2, teinte et les polices viennent de lettres_themes.contexte.
+  « Passer au code » copie ce fichier dans la mise en page : il devient modifiable sans limite.
+{% endcomment %}<style>
+.lv { position: relative; display: flex; flex-direction: column; min-height: 297mm; color: var(--tx); line-height: var(--il); }
+.lv > * { position: relative; z-index: 1; }
+.lv-decor { position: absolute !important; z-index: 0 !important; pointer-events: none; }
+.decor-coin .lv-decor { right: 0; top: 0; width: 44mm; height: 44mm; background: linear-gradient(225deg, var(--c2) 0 50%, transparent 50%); }
+.decor-cercle .lv-decor { right: -26mm; top: -26mm; width: 82mm; height: 82mm; border-radius: 50%; background: {{ teinte }}; }
+.decor-vague .lv-decor { left: 0; right: 0; bottom: 0; height: 30mm; }
+.decor-vague .lv-decor svg { width: 100%; height: 100%; display: block; }
+
+/* ---------- En-tête ---------- */
+.lv-ent { display: flex; align-items: center; gap: 6mm; padding: var(--mh) var(--mc) 0; }
+.lv-id { flex: 1; min-width: 0; }
+.lv-nom { font-family: var(--titres); font-size: var(--nom); font-weight: 600; line-height: 1.08; color: var(--c); }
+.lv-titre { margin-top: 1.4mm; color: var(--c2); font-weight: 500; }
+.lv-coord { list-style: none; font-size: .86em; line-height: 1.7; color: #4A5658; }
+.lv-coord li { display: flex; align-items: center; justify-content: flex-end; gap: 2mm; }
+.lv-coord svg { width: 3.2mm; height: 3.2mm; flex: none; color: var(--c2); }
+.c-dessous .lv-ent { flex-wrap: wrap; }
+.c-dessous .lv-coord { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 0 6mm; }
+.c-dessous .lv-coord li { justify-content: flex-start; }
+.lv-photo { width: var(--ph); height: var(--ph); flex: none; object-fit: cover; display: grid; place-items: center; background: var(--c2); color: #fff; font-family: var(--titres); font-size: 13pt; font-weight: 600; }
+.ph-ronde .lv-photo { border-radius: 50%; }
+.ph-arrondie .lv-photo { border-radius: 4mm; }
+
+.e-lisere::before { content: ""; position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 4mm; background: var(--c); }
+.e-lisere .lv-ent { margin: 0 var(--mc); padding: var(--mh) 0 5mm; border-bottom: .4mm solid var(--c2); }
+
+.e-bandeau .lv-ent { background: var(--c); padding-bottom: 9mm; }
+.e-bandeau .lv-nom { color: #fff; }
+.e-bandeau .lv-coord, .e-colonne .lv-coord { color: rgba(255,255,255,.88); }
+
+.e-centre .lv-ent { flex-direction: column; text-align: center; gap: 3mm; }
+.e-centre .lv-ent::after { content: ""; width: 18mm; height: .6mm; background: var(--c2); margin-top: 1mm; }
+.e-centre .lv-coord { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 6mm; }
+.e-centre .lv-coord li { justify-content: center; }
+
+.e-carte .lv-ent { margin: var(--mh) var(--mc) 0; padding: 7mm 8mm; border-radius: 4mm; background: {{ teinte }}; }
+
+.e-minimal .lv-nom { font-size: calc(var(--nom) * .8); }
+
+.e-colonne { display: grid; grid-template-columns: var(--col) minmax(0, 1fr); grid-template-rows: 1fr auto; }
+.e-colonne .lv-ent { grid-row: 1 / span 2; flex-direction: column; align-items: flex-start; gap: 5mm; background: var(--c); padding: var(--mh) 7mm var(--mb); }
+.e-colonne .lv-nom { color: #fff; }
+.e-colonne .lv-id { flex: none; }
+.e-colonne .lv-coord li { justify-content: flex-start; align-items: flex-start; }
+.e-colonne .lv-coord { display: grid; gap: 1.5mm; line-height: 1.4; word-break: break-word; }
+.e-colonne .lv-main { padding-left: 10mm; padding-top: var(--mh); }
+.e-colonne .lv-pied { grid-column: 2; }
+
+/* ---------- Corps ---------- */
+.lv-main { flex: 1; padding: 11mm var(--mc) var(--mb); }
+.pied-filet .lv-main, .pied-bande .lv-main { padding-bottom: 8mm; }
+.lv-dest { width: 78mm; font-size: .96em; }
+.d-droite .lv-dest { margin-left: auto; }
+.lv-date { font-size: .95em; color: #4A5658; }
+.lv-date.haut { text-align: right; margin-bottom: 8mm; }
+.lv-date.sous_dest { margin-top: 6mm; }
+.d-droite .lv-date.sous_dest { margin-left: auto; width: 78mm; }
+.lv-date.avant_objet { margin-top: 8mm; text-align: right; }
+.lv-objet { margin-top: 8mm; font-weight: 600; }
+.lv-pre { color: var(--c); }
+.o-majuscules .lv-objet { text-transform: uppercase; letter-spacing: .04em; font-size: .93em; }
+.o-souligne .lv-objet { display: inline-block; padding-bottom: 1.8mm; border-bottom: .5mm solid var(--c2); }
+.o-encadre .lv-objet { padding: 3mm 4mm; border-left: 1mm solid var(--c); background: {{ teinte }}; }
+.o-pastille .lv-pre { display: inline-block; background: var(--c); color: #fff; padding: .4mm 2.2mm; border-radius: 1mm; margin-right: 1.5mm; font-size: .85em; }
+.lv-ref { margin-top: 1.2mm; font-size: .9em; color: #4A5658; }
+.lv-appel { margin-top: 7mm; }
+.lv-corps p { margin-top: var(--ep); }
+.just .lv-corps p, .just .lv-politesse { text-align: justify; hyphens: auto; }
+.alinea .lv-corps p { text-indent: 7mm; }
+.lettrine .lv-corps p:first-child { text-indent: 0; }
+.lettrine .lv-corps p:first-child::first-letter { float: left; font-family: var(--titres); font-size: 3.2em; line-height: .82; padding: 1.2mm 2mm 0 0; color: var(--c); }
+.lv-politesse { margin-top: calc(var(--ep) + 1.5mm); }
+.lv-sign { margin-top: 10mm; width: 70mm; }
+.s-droite .lv-sign { margin-left: auto; text-align: center; }
+.lv-sign img { display: block; max-width: 60mm; max-height: 20mm; margin: 0 auto 2mm; }
+.s-gauche .lv-sign img { margin-left: 0; }
+.lv-sign b { font-family: var(--titres); font-size: 1.15em; font-weight: 600; color: var(--c); }
+.filet-sign .lv-sign b { display: block; padding-top: 2mm; border-top: .3mm solid #C9CDD2; }
+.lv-pj { margin-top: 9mm; font-size: .86em; color: #4A5658; }
+.lv-vide { color: #B9763F; font-style: italic; }
+
+/* ---------- Pied ---------- */
+.lv-pied { padding: 0 var(--mc) var(--mb); font-size: 8pt; color: #6B7578; }
+.lv-pied div { display: flex; flex-wrap: wrap; justify-content: center; gap: 1mm 6mm; }
+.pied-filet .lv-pied div { padding-top: 3mm; border-top: .3mm solid var(--c2); }
+.pied-bande .lv-pied { padding: 4mm var(--mc); background: var(--c); color: rgba(255,255,255,.88); }
+.e-colonne.pied-bande .lv-pied { padding-left: 10mm; }
+</style>
+<div class="lv {{ v.classes }}" style="{{ v.style }}">
+  {% if v.decor != "aucun" %}<div class="lv-decor" aria-hidden="true">{% if v.decor == "vague" %}<svg viewBox="0 0 210 30" preserveAspectRatio="none"><path d="M0 18 C 40 4, 80 30, 120 16 S 190 6, 210 14 L210 30 L0 30 Z" fill="{{ teinte }}"/><path d="M0 24 C 50 14, 100 32, 150 22 S 200 18, 210 22 L210 30 L0 30 Z" fill="{{ couleur2 }}" opacity=".35"/></svg>{% endif %}</div>{% endif %}
+
+  <header class="lv-ent">
+    {% if v.photo != "aucune" %}{% if visuel %}<img class="lv-photo" src="{{ visuel }}" alt="Photo de {{ nom }}">{% elif v.initiales %}<div class="lv-photo" aria-hidden="true">{{ initiales }}</div>{% endif %}{% endif %}
+    <div class="lv-id">
+      <p class="lv-nom">{{ nom }}</p>
+      {% if titre_pro %}<p class="lv-titre">{{ titre_pro }}</p>{% endif %}
+    </div>
+    <ul class="lv-coord">
+      {% if telephone %}<li>{% if v.coord_icones %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>{% endif %}{{ telephone }}</li>{% endif %}
+      {% if email %}<li>{% if v.coord_icones %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>{% endif %}{{ email }}</li>{% endif %}
+      {% if ville_nom %}<li>{% if v.coord_icones %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>{% endif %}{{ ville_nom }}{% if pays_nom %}, {{ pays_nom }}{% endif %}</li>{% endif %}
+    </ul>
+  </header>
+
+  <main class="lv-main">
+    {% if v.date_pos == "haut" %}<p class="lv-date haut">{% include "lettres/_lv_date.html" %}</p>{% endif %}
+    <div class="lv-dest">
+      {% if lettre.destinataire_nom %}<b>{{ lettre.destinataire_nom }}</b><br>{% endif %}
+      {% if lettre.destinataire_fonction %}{{ lettre.destinataire_fonction }}<br>{% endif %}
+      <b>{{ lettre.entreprise }}</b>{% if lettre.destinataire_adresse %}<br>{{ lettre.destinataire_adresse|linebreaksbr }}{% endif %}
+    </div>
+    {% if v.date_pos == "sous_dest" %}<p class="lv-date sous_dest">{% include "lettres/_lv_date.html" %}</p>{% endif %}
+    {% if v.date_pos == "avant_objet" %}<p class="lv-date avant_objet">{% include "lettres/_lv_date.html" %}</p>{% endif %}
+
+    <p class="lv-objet">{% if v.objet_prefixe or v.objet_style == "pastille" %}<span class="lv-pre">{{ t.objet }}</span> {% endif %}{{ lettre.objet }}</p>
+    {% if lettre.reference_offre %}<p class="lv-ref">{{ t.reference }} {{ lettre.reference_offre }}</p>{% endif %}
+
+    <p class="lv-appel">{{ lettre.formule_appel }}</p>
+    <div class="lv-corps">{% for p in paragraphes %}<p>{{ p.contenu|linebreaksbr }}</p>{% empty %}<p class="lv-vide">{{ t.vide }}</p>{% endfor %}</div>
+    <p class="lv-politesse">{{ lettre.formule_politesse }}</p>
+
+    <div class="lv-sign">
+      {% if lettre.signature %}<img src="{{ lettre.signature.url }}" alt="Signature">{% endif %}
+      <b>{{ nom }}</b>
+    </div>
+    {% if lettre.pieces_jointes %}<p class="lv-pj">{{ t.pj }} {{ lettre.pieces_jointes }}</p>{% endif %}
+  </main>
+
+  {% if v.pied != "aucun" %}
+  <footer class="lv-pied"><div>{% if telephone %}<span>{{ telephone }}</span>{% endif %}{% if email %}<span>{{ email }}</span>{% endif %}{% if ville_nom %}<span>{{ ville_nom }}{% if pays_nom %}, {{ pays_nom }}{% endif %}</span>{% endif %}</div></footer>
+  {% endif %}
+</div>

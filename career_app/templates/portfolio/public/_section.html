@@ -1,0 +1,273 @@
+<section class="section s-{{ s.type }}" id="{{ s.ancre }}" aria-labelledby="t-{{ s.ancre }}">
+  <div class="env{% if famille == 'academique' %} etroit{% endif %}">
+    <h2 id="t-{{ s.ancre }}" class="titre-section">{{ s.titre }}</h2>
+
+{% if s.type == "a_propos" %}
+    <div class="apropos texte-long">{{ s.elements.0 }}</div>
+    {% if famille != "dossier" and famille != "cabinet" and famille != "soin" and famille != "terrain" %}<div style="margin-top:28px">{% include "portfolio/public/_faits.html" %}</div>{% endif %}
+
+{% elif s.type == "projets" %}
+  {% if famille == "vitrine" %}
+    <ul class="mosaique">
+      {% for x in s.elements %}{% with img=x.image_couverture %}
+      <li class="projet">
+        <a href="{% if x.a_etude %}{% if apercu %}{{ base }}?projet={{ x.slug }}{% else %}{% url 'portfolio-projet-public' portfolio.slug x.slug %}{% endif %}{% elif x.lien_demo %}{{ x.lien_demo }}{% else %}#{{ s.ancre }}{% endif %}">
+          {% if img %}<img src="{{ img.image.url }}" alt="{{ img.texte_alternatif|default:x.nom }}" loading="lazy">{% else %}<span class="mosaique-vide">{{ x.nom }}</span>{% endif %}
+          <span class="mosaique-legende"><b>{{ x.nom }}</b><span>{% for c in x.categories.all %}{{ c.nom }}{% if not forloop.last %}, {% endif %}{% empty %}{{ x.client }}{% endfor %}{% if x.date_debut %} · {{ x.date_debut|date:"Y" }}{% endif %}</span></span>
+        </a>
+      </li>
+      {% endwith %}{% endfor %}
+    </ul>
+
+  {% elif famille == "code" %}
+    <ul class="depots">
+      {% for x in s.elements %}
+      <li class="projet depot">
+        <div class="depot-tete">
+          <h3>{% if x.a_etude %}<a href="{% if apercu %}{{ base }}?projet={{ x.slug }}{% else %}{% url 'portfolio-projet-public' portfolio.slug x.slug %}{% endif %}">{{ x.nom }}</a>{% else %}{{ x.nom }}{% endif %}</h3>
+          {% if x.est_phare %}<span class="depot-epingle">{% if en %}pinned{% else %}épinglé{% endif %}</span>{% endif %}
+          <span class="depot-date">{{ x.date_debut|date:"Y" }}</span>
+        </div>
+        <p>{{ x.description }}</p>
+        {% with comps=x.competences_utilisees.all %}{% if comps %}<ul class="depot-pile">{% for c in comps %}<li>{{ c.nom }}</li>{% endfor %}</ul>{% endif %}{% endwith %}
+        <p class="depot-liens">{% if x.lien_code %}<a href="{{ x.lien_code }}" target="_blank" rel="noopener">code</a>{% endif %}{% if x.lien_demo %}<a href="{{ x.lien_demo }}" target="_blank" rel="noopener">démo</a>{% endif %}{% if x.a_etude %}<a href="{% if apercu %}{{ base }}?projet={{ x.slug }}{% else %}{% url 'portfolio-projet-public' portfolio.slug x.slug %}{% endif %}">{% if en %}case study{% else %}étude de cas{% endif %}</a>{% endif %}</p>
+      </li>
+      {% endfor %}
+    </ul>
+
+  {% elif famille == "atelier" %}
+    <ul class="galerie-atelier">
+      {% for x in s.elements %}{% with img=x.image_couverture %}
+      <li class="projet">
+        <a href="{% if x.a_etude %}{% if apercu %}{{ base }}?projet={{ x.slug }}{% else %}{% url 'portfolio-projet-public' portfolio.slug x.slug %}{% endif %}{% else %}#{{ s.ancre }}{% endif %}">
+          <span class="ga-image">{% if img %}<img src="{{ img.image.url }}" alt="{{ img.texte_alternatif|default:x.nom }}" loading="lazy">{% endif %}{% with n=x.images.all|length %}{% if n > 1 %}<span class="ga-nombre">{{ n }} photos</span>{% endif %}{% endwith %}</span>
+          <b>{{ x.nom }}</b>
+          <span class="doux">{% if x.client %}{{ x.client }}{% endif %}{% if x.client and x.date_debut %} · {% endif %}{{ x.date_debut|date:"M Y" }}</span>
+        </a>
+      </li>
+      {% endwith %}{% endfor %}
+    </ul>
+
+  {% elif famille == "scene" %}
+    <ol class="grands">
+      {% for x in s.elements %}{% with img=x.image_couverture %}
+      <li class="projet">
+        <div class="grand-image">{% if img %}<img src="{{ img.image.url }}" alt="{{ img.texte_alternatif|default:x.nom }}" loading="lazy">{% endif %}</div>
+        <div class="grand-texte">
+          <p class="doux">{{ x.date_debut|date:"Y" }}{% if x.client %} — {{ x.client }}{% endif %}</p>
+          <h3>{{ x.nom }}</h3>
+          <p>{{ x.description }}</p>
+          {% if x.a_etude %}<a class="btn ligne" href="{% if apercu %}{{ base }}?projet={{ x.slug }}{% else %}{% url 'portfolio-projet-public' portfolio.slug x.slug %}{% endif %}">{{ t.voir }}</a>{% elif x.video %}<a class="btn ligne" href="{{ x.video }}" target="_blank" rel="noopener">{% if en %}Watch{% else %}Voir la vidéo{% endif %}</a>{% endif %}
+        </div>
+      </li>
+      {% endwith %}{% endfor %}
+    </ol>
+
+  {% elif famille == "academique" or famille == "cabinet" %}
+    <ul class="liste-sobre">
+      {% for x in s.elements %}
+      <li class="projet ligne-cv">
+        <p class="periode">{% if x.date_debut %}{{ x.date_debut|date:"Y" }}{% if x.date_fin and x.date_fin|date:"Y" != x.date_debut|date:"Y" %}–{{ x.date_fin|date:"Y" }}{% endif %}{% endif %}</p>
+        <div>
+          <h3>{% if x.a_etude %}<a href="{% if apercu %}{{ base }}?projet={{ x.slug }}{% else %}{% url 'portfolio-projet-public' portfolio.slug x.slug %}{% endif %}">{{ x.nom }}</a>{% else %}{{ x.nom }}{% endif %}</h3>
+          <p class="doux">{{ x.role }}{% if x.role and x.client %}, {% endif %}{{ x.client }}</p>
+          <p style="margin-top:6px">{{ x.description }}</p>
+          {% with reals=x.realisations.all %}{% if reals %}<ul class="chiffres-poste">{% for r in reals %}<li>{% if r.valeur is not None %}<b>{{ r.valeur|floatformat:"-2" }}{{ r.unite }}</b>{% endif %}{{ r.texte }}</li>{% endfor %}</ul>{% endif %}{% endwith %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+
+  {% else %}
+    <ul class="etudes">
+      {% for x in s.elements %}{% with img=x.image_couverture %}
+      <li class="projet etude{% if not img %} sans-image{% endif %}">
+        {% if img %}<div class="etude-image"><img src="{{ img.image.url }}" alt="{{ img.texte_alternatif|default:x.nom }}" loading="lazy"></div>{% endif %}
+        <div class="etude-texte">
+          <p class="etude-meta">{% if x.client %}{{ x.client }}{% endif %}{% if x.client and x.date_debut %} · {% endif %}{{ x.date_debut|date:"Y" }}{% if x.est_phare %} · <span class="etude-une">{% if en %}Featured{% else %}À la une{% endif %}</span>{% endif %}</p>
+          <h3>{{ x.nom }}</h3>
+          {% if x.role %}<p class="doux">{{ x.role }}</p>{% endif %}
+          <p class="etude-resume">{{ x.description }}</p>
+          {% with reals=x.realisations.all %}{% if reals %}<ul class="etude-chiffres">{% for r in reals|slice:":3" %}<li>{% if r.valeur is not None %}<b>{{ r.valeur|floatformat:"-2" }}<small>{{ r.unite }}</small></b>{% endif %}<span>{{ r.texte }}</span></li>{% endfor %}</ul>{% endif %}{% endwith %}
+          {% with cats=x.categories.all %}{% if cats %}<ul class="etiquettes">{% for c in cats %}<li>{{ c.nom }}</li>{% endfor %}</ul>{% endif %}{% endwith %}
+          {% if x.a_etude %}<a class="etude-lien" href="{% if apercu %}{{ base }}?projet={{ x.slug }}{% if langues %}&lang={{ langue }}{% endif %}{% else %}{% url 'portfolio-projet-public' portfolio.slug x.slug %}{% if langues %}?lang={{ langue }}{% endif %}{% endif %}">{{ t.voir }}</a>
+          {% elif x.lien_demo %}<a class="etude-lien" href="{{ x.lien_demo }}" target="_blank" rel="noopener">{{ t.demo }}</a>{% endif %}
+        </div>
+      </li>
+      {% endwith %}{% endfor %}
+    </ul>
+  {% endif %}
+
+{% elif s.type == "experiences" %}
+  {% if famille == "impact" %}
+    <ul class="postes-impact">
+      {% for e in s.elements %}
+      <li class="ligne-cv">
+        <p class="periode">{{ e.date_debut|date:"M Y" }} – {% if e.en_cours %}{{ t.aujourdhui }}{% else %}{{ e.date_fin|date:"M Y" }}{% endif %}</p>
+        <div>
+          <h3>{{ e.poste }} <span class="doux" style="font-weight:400">· {{ e.entreprise }}</span></h3>
+          {% if e.chiffres %}<div class="kpi kpi-poste">{% for r in e.chiffres %}<div>{% if r.valeur is not None %}<b>{{ r.valeur|floatformat:"-2" }}<small>{{ r.unite }}</small></b>{% endif %}<span>{{ r.texte }}</span></div>{% endfor %}</div>{% endif %}
+          {% if e.missions %}<p class="texte-long" style="margin-top:10px">{{ e.missions }}</p>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  {% elif famille == "terrain" or s.mise == "chronologie" %}
+    <ol class="frise">
+      {% for e in s.elements %}
+      <li>
+        <p class="periode">{{ e.date_debut|date:"M Y" }} – {% if e.en_cours %}{{ t.aujourdhui }}{% else %}{{ e.date_fin|date:"M Y" }}{% endif %}{% if e.lieu %} · <b class="frise-lieu">{{ e.lieu }}</b>{% endif %}</p>
+        <h3>{{ e.poste }}</h3>
+        <p class="doux">{{ e.entreprise }}{% if e.secteur %} · {{ e.secteur }}{% endif %}{% if e.type_contrat %} · {{ e.get_type_contrat_display }}{% endif %}</p>
+        {% if e.missions %}<p class="texte-long" style="margin-top:8px">{{ e.missions }}</p>{% endif %}
+        {% if e.chiffres %}<ul class="chiffres-poste">{% for r in e.chiffres %}<li>{% if r.valeur is not None %}<b>{{ r.valeur|floatformat:"-2" }}{{ r.unite }}</b>{% endif %}{{ r.texte }}</li>{% endfor %}</ul>{% endif %}
+        {% if e.outils %}<ul class="etiquettes" style="margin-top:10px">{% for o in e.outils %}<li>{{ o }}</li>{% endfor %}</ul>{% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <ul>
+      {% for e in s.elements %}
+      <li class="ligne-cv">
+        <p class="periode">{{ e.date_debut|date:"M Y" }} – {% if e.en_cours %}{{ t.aujourdhui }}{% else %}{{ e.date_fin|date:"M Y" }}{% endif %}</p>
+        <div>
+          <h3>{{ e.poste }}</h3>
+          <p class="doux">{% if e.site_entreprise %}<a href="{{ e.site_entreprise }}" target="_blank" rel="noopener">{{ e.entreprise }}</a>{% else %}{{ e.entreprise }}{% endif %}{% if e.lieu %} · {{ e.lieu }}{% endif %}{% if e.type_contrat %} · {{ e.get_type_contrat_display }}{% endif %}</p>
+          {% if e.missions %}<p class="texte-long" style="margin-top:8px">{{ e.missions }}</p>{% endif %}
+          {% if e.chiffres %}<ul class="chiffres-poste">{% for r in e.chiffres %}<li>{% if r.valeur is not None %}<b>{{ r.valeur|floatformat:"-2" }}{{ r.unite }}</b>{% endif %}{{ r.texte }}</li>{% endfor %}</ul>{% endif %}
+          {% if e.outils %}<ul class="etiquettes" style="margin-top:10px">{% for o in e.outils %}<li>{{ o }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+{% elif s.type == "competences" %}
+  {% if famille == "code" %}
+    <div class="matrice-wrap"><table class="matrice">
+      <thead><tr><th scope="col">{% if en %}Skill{% else %}Compétence{% endif %}</th><th scope="col">{% if en %}Level{% else %}Niveau{% endif %}</th><th scope="col">{% if en %}Years{% else %}Années{% endif %}</th><th scope="col">{{ t.prouve }}</th></tr></thead>
+      {% for groupe, liste in s.elements %}
+      <tbody>{% if groupe %}<tr class="matrice-groupe"><th colspan="4" scope="rowgroup">{{ groupe }}</th></tr>{% endif %}
+        {% for c in liste %}<tr><th scope="row">{{ c.nom }}</th><td>{% if c.niveau %}<span class="barres" aria-label="{{ c.get_niveau_display }}">{% for i in "1234" %}<i{% if forloop.counter <= c.niveau %} class="plein"{% endif %}></i>{% endfor %}</span>{% endif %}</td><td>{{ c.annees_pratique|default:"" }}</td><td class="doux">{% for n in c.preuves_projets %}{{ n }}{% if not forloop.last %}, {% endif %}{% empty %}{% if c.preuves_postes %}{{ c.preuves_postes.0 }}{% endif %}{% endfor %}</td></tr>{% endfor %}
+      </tbody>
+      {% endfor %}
+    </table></div>
+  {% else %}
+    <div class="sf-groupes">
+      {% for groupe, liste in s.elements %}
+      <div class="sf-groupe">
+        {% if groupe %}<h3>{{ groupe }}</h3>{% endif %}
+        <ul class="sf-liste">
+          {% for c in liste %}
+          <li class="sf">
+            <div class="sf-tete"><b>{{ c.nom }}</b><span>{% if c.niveau %}{{ c.get_niveau_display }}{% endif %}{% if c.annees_pratique %} · {{ c.annees_pratique }} an{{ c.annees_pratique|pluralize }}{% endif %}</span></div>
+            {% if c.pourcent %}<div class="sf-jauge"><i style="width:{{ c.pourcent }}%"></i></div>{% endif %}
+            {% if c.nb_preuves %}<details><summary>{{ t.prouve }} {{ c.nb_preuves }} {% if en %}place{{ c.nb_preuves|pluralize }}{% else %}{% if c.nb_preuves > 1 %}réalisations{% else %}réalisation{% endif %}{% endif %}</summary><ul>{% for n in c.preuves_projets %}<li>{{ n }}</li>{% endfor %}{% for n in c.preuves_postes %}<li>{{ n }}</li>{% endfor %}</ul></details>{% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+{% elif s.type == "temoignages" %}
+    <ul class="avis-liste">
+      {% for a in s.elements %}
+      <li class="avis">
+        {% if a.note %}<span class="note" aria-label="{{ a.note }} sur 5">{% for i in "12345" %}{% if forloop.counter <= a.note %}★{% else %}☆{% endif %}{% endfor %}</span>{% endif %}
+        <blockquote>{{ a.texte }}</blockquote>
+        <div class="auteur">
+          {% if a.auteur_photo %}<img src="{{ a.auteur_photo.url }}" alt="" loading="lazy">{% else %}<span class="rond" aria-hidden="true">{{ a.auteur_nom|first|upper }}</span>{% endif %}
+          <div><b>{% if a.auteur_lien %}<a href="{{ a.auteur_lien }}" target="_blank" rel="noopener">{{ a.auteur_nom }}</a>{% else %}{{ a.auteur_nom }}{% endif %}</b><br><span class="doux">{{ a.auteur_poste }}{% if a.auteur_poste and a.auteur_entreprise %}, {% endif %}{{ a.auteur_entreprise }}</span></div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+
+{% elif s.type == "services" %}
+  {% if famille == "atelier" or famille == "cabinet" %}
+    <ul class="tarifs">
+      {% for sv in s.elements %}
+      <li><div class="tarif-ligne"><h3>{{ sv.titre }}</h3><span class="tarif-points" aria-hidden="true"></span><b>{{ sv.tarif_indicatif|default:"" }}</b></div><p class="doux texte-long">{{ sv.description }}</p></li>
+      {% endfor %}
+    </ul>
+    {% if whatsapp and famille == "atelier" %}<p style="margin-top:22px"><a class="btn wa" href="https://wa.me/{{ whatsapp }}?text={% if en %}Hello, I'd like a quote{% else %}Bonjour, je souhaite un devis{% endif %}" target="_blank" rel="noopener">{% if en %}Ask for a quote on WhatsApp{% else %}Demander un devis sur WhatsApp{% endif %}</a></p>{% endif %}
+  {% else %}
+    <ul class="services">
+      {% for sv in s.elements %}<li class="service"><h3>{{ sv.titre }}</h3><p class="doux texte-long">{{ sv.description }}</p>{% if sv.tarif_indicatif %}<p class="tarif">{{ sv.tarif_indicatif }}</p>{% endif %}</li>{% endfor %}
+    </ul>
+  {% endif %}
+
+{% elif s.type == "contact" %}
+    <div class="contact-grille">
+      <div>
+        <p style="font-size:18px">{% if en %}A position, a mission, a question? Write to me, I answer quickly.{% else %}Un poste, une mission, une question ? Écrivez-moi, je réponds rapidement.{% endif %}</p>
+        <div class="canaux">
+          {% if whatsapp %}<a class="canal" href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#1F9E55"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Z"/></svg>WhatsApp</a>{% endif %}
+          {% if email_contact %}<a class="canal" href="mailto:{{ email_contact }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg>{{ email_contact }}</a>{% endif %}
+          {% if telephone %}<a class="canal" href="tel:{{ telephone }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg>{{ telephone }}</a>{% endif %}
+          {% if profil.linkedin %}<a class="canal" href="{{ profil.linkedin }}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="#0A66C2"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM3 9.5h4V21H3V9.5Zm7 0h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.2c0-1.3 0-2.9-1.8-2.9s-2 1.4-2 2.8V21h-4V9.5Z"/></svg>LinkedIn</a>{% endif %}
+          {% if not apercu %}<a class="canal" href="{% url 'portfolio-vcard' portfolio.slug %}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 17c.6-1.8 2-2.8 3.5-2.8s2.9 1 3.5 2.8M15 9h3M15 13h3"/></svg>{{ t.enregistrer }}</a>{% endif %}
+        </div>
+      </div>
+      {% if portfolio.formulaire_contact_actif %}
+      <form class="contact-f" method="post" action="{% if apercu %}#{% else %}{% url 'portfolio-contact' portfolio.slug %}{% if en %}?lang=en{% endif %}{% endif %}" data-contact>
+        {% csrf_token %}
+        <input type="hidden" name="jeton" value="{{ jeton }}">
+        <div class="piege" aria-hidden="true"><label>Site internet <input type="text" name="site_internet" tabindex="-1" autocomplete="off"></label></div>
+        <div class="retour-f ok" data-retour {% if not envoye %}hidden{% endif %} role="status">{% if envoye %}{% if en %}Message sent. Thank you!{% else %}Message envoyé. Merci, je vous réponds rapidement.{% endif %}{% endif %}</div>
+        <div class="deux">
+          <div class="champ"><label for="c-nom">{% if en %}Your name{% else %}Votre nom{% endif %}</label><input id="c-nom" name="nom" required maxlength="150" autocomplete="name"></div>
+          <div class="champ"><label for="c-email">E-mail</label><input id="c-email" name="email" type="email" required autocomplete="email"></div>
+        </div>
+        <div class="deux">
+          <div class="champ"><label for="c-org">{% if en %}Organisation (optional){% else %}Organisation (facultatif){% endif %}</label><input id="c-org" name="entreprise" maxlength="150" autocomplete="organization"></div>
+          <div class="champ"><label for="c-tel">{% if en %}Phone (optional){% else %}Téléphone (facultatif){% endif %}</label><input id="c-tel" name="telephone" type="tel" maxlength="30" autocomplete="tel"></div>
+        </div>
+        {% if services_contact %}<div class="champ"><label for="c-serv">{% if en %}Subject{% else %}Objet{% endif %}</label><select id="c-serv" name="service"><option value="">{% if en %}A job offer or another subject{% else %}Une offre d'emploi ou autre sujet{% endif %}</option>{% for sv in services_contact %}<option value="{{ sv.pk }}">{{ sv.titre }}</option>{% endfor %}</select></div>
+        {% else %}<div class="champ"><label for="c-sujet">{% if en %}Subject{% else %}Objet{% endif %}</label><input id="c-sujet" name="sujet" maxlength="200"></div>{% endif %}
+        <div class="champ"><label for="c-msg">Message</label><textarea id="c-msg" name="message" rows="5" required minlength="10" maxlength="5000"></textarea></div>
+        <div><button class="btn" type="submit"{% if apercu %} disabled title="Désactivé dans l'aperçu"{% endif %}>{{ t.envoyer }}</button></div>
+      </form>
+      {% endif %}
+    </div>
+
+{% elif s.type == "cv" %}
+    {% include "portfolio/public/_cv.html" %}
+
+{% elif s.type == "galerie" %}
+    {% include "portfolio/public/_galerie.html" %}
+
+{% elif s.type == "video" %}
+    {% include "portfolio/public/_video.html" %}
+
+{% elif s.type == "personnalisee" %}
+    <ul>{% for e in s.elements %}<li class="ligne-cv"><p class="periode">{{ e.date_debut|date:"Y"|default:"" }}{% if e.date_fin %} – {{ e.date_fin|date:"Y" }}{% endif %}</p><div><h3>{% if e.lien %}<a href="{{ e.lien }}" target="_blank" rel="noopener">{{ e.titre }}</a>{% else %}{{ e.titre }}{% endif %}</h3>{% if e.sous_titre %}<p class="doux">{{ e.sous_titre }}</p>{% endif %}{% if e.description %}<p class="texte-long">{{ e.description }}</p>{% endif %}</div></li>{% endfor %}</ul>
+
+{% elif s.type == "certifications" and famille == "terrain" or s.type == "certifications" and famille == "soin" %}
+    <ul class="badges">{% for e in s.elements %}<li><b>{{ e.intitule }}</b><span class="doux">{{ e.organisme }}{% if e.date_obtention %} · {{ e.date_obtention|date:"Y" }}{% endif %}</span>{% if e.lien_verification %}<a href="{{ e.lien_verification }}" target="_blank" rel="noopener">{% if en %}Verify{% else %}Vérifier{% endif %}</a>{% endif %}</li>{% endfor %}</ul>
+
+{% elif s.type == "langues" %}
+    <ul class="langues-liste">{% for e in s.elements %}<li><b>{{ e.nom }}</b><span class="doux">{{ e.get_niveau_display }}</span></li>{% endfor %}</ul>
+
+{% elif s.type == "centres_interet" %}
+    <ul class="etiquettes interets">{% for e in s.elements %}<li>{{ e.nom }}</li>{% endfor %}</ul>
+
+{% else %}
+    <ul>
+      {% for e in s.elements %}
+      <li class="ligne-cv">
+        {% if s.type == "formations" %}<p class="periode">{{ e.date_debut|date:"Y" }}{% if e.date_fin %} – {{ e.date_fin|date:"Y" }}{% elif e.en_cours %} – {{ t.aujourdhui }}{% endif %}</p><div><h3>{{ e.diplome }}</h3><p class="doux">{{ e.etablissement }}{% if e.domaine %} · {{ e.domaine }}{% endif %}{% if e.mention %} · {{ e.mention }}{% endif %}</p>{% if e.description %}<p class="texte-long">{{ e.description }}</p>{% endif %}</div>
+        {% elif s.type == "certifications" %}<p class="periode">{{ e.date_obtention|date:"M Y" }}</p><div><h3>{{ e.intitule }}</h3><p class="doux">{{ e.organisme }}{% if e.identifiant %} · n° {{ e.identifiant }}{% endif %}{% if e.lien_verification %} · <a href="{{ e.lien_verification }}" target="_blank" rel="noopener">{% if en %}Verify{% else %}Vérifier{% endif %}</a>{% endif %}</p></div>
+        {% elif s.type == "distinctions" %}<p class="periode">{{ e.date|date:"Y" }}</p><div><h3>{{ e.titre }}</h3><p class="doux">{{ e.decernee_par }}</p>{% if e.description %}<p class="texte-long">{{ e.description }}</p>{% endif %}</div>
+        {% elif s.type == "publications" %}<p class="periode">{{ e.date|date:"Y" }}</p><div><h3 class="publication">{% if e.lien %}<a href="{{ e.lien }}" target="_blank" rel="noopener">{{ e.titre }}</a>{% else %}{{ e.titre }}{% endif %}</h3><p class="doux">{{ nom }}{% if e.editeur %}. <i>{{ e.editeur }}</i>{% endif %}{% if e.date %}, {{ e.date|date:"Y" }}{% endif %}{% if e.get_type_display %} · {{ e.get_type_display }}{% endif %}</p>{% if e.resume %}<p class="texte-long" style="margin-top:6px">{{ e.resume|truncatewords:60 }}</p>{% endif %}</div>
+        {% elif s.type == "benevolats" %}<p class="periode">{{ e.date_debut|date:"Y" }}{% if e.date_fin %} – {{ e.date_fin|date:"Y" }}{% elif e.en_cours %} – {{ t.aujourdhui }}{% endif %}</p><div><h3>{{ e.role }}</h3><p class="doux">{{ e.organisation }}{% if e.cause %} · {{ e.cause }}{% endif %}</p>{% if e.description %}<p class="texte-long">{{ e.description }}</p>{% endif %}</div>
+        {% elif s.type == "references" %}<p class="periode">{{ e.relation }}</p><div><h3>{{ e.nom_complet }}</h3><p class="doux">{{ e.poste }}{% if e.entreprise %}, {{ e.entreprise }}{% endif %}</p><p class="doux" style="font-size:14px">{% if en %}Contact details on request{% else %}Coordonnées sur demande{% endif %}</p></div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+{% endif %}
+  </div>
+</section>

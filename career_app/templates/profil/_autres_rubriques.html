@@ -1,0 +1,39 @@
+{% comment %}
+  Section « Autres rubriques » de la page Profil : projets, bénévolat, distinctions,
+  publications, centres d'intérêt, références. Contexte : autres_rubriques (parcours.autres_rubriques).
+{% endcomment %}
+<section id="rubriques" class="carte-p" aria-labelledby="t-rubriques">
+  <h2 id="t-rubriques" class="font-titre text-[20px] font-semibold">Autres rubriques</h2>
+  <p class="mt-0.5 text-[14px] text-gris">Ce qui vous distingue au-delà du parcours. Chaque rubrique remplie peut apparaître dans vos CV et votre portfolio.</p>
+  <div class="mt-5 grid gap-3 sm:grid-cols-2">
+    {% for ru in autres_rubriques %}
+    <div class="rb-carte{% if not ru.nb %} rb-carte-vide{% endif %}" data-rubrique="{{ ru.cle }}">
+      <div class="flex items-center justify-between gap-2">
+        <h3 class="font-medium">{{ ru.pluriel }}{% if ru.nb %} <span class="text-gris">({{ ru.nb }})</span>{% endif %}</h3>
+        <button type="button" class="rounded-full border border-gris-trait px-3 py-1 text-[13px] font-medium hover:bg-creme" data-rubrique-ajouter="{{ ru.cle }}">+ Ajouter</button>
+      </div>
+      {% if ru.elements %}
+      <ul class="mt-2 space-y-0.5">
+        {% for o in ru.elements|slice:":4" %}
+        <li><button type="button" class="rb-element rb-element-compact" data-rubrique-modifier="{{ ru.cle }}" data-id="{{ o.pk }}">
+          <span class="min-w-0 flex-1"><span class="block truncate text-[14px] font-medium">{{ o.titre_liste }}</span>{% if o.sous_titre_liste %}<span class="block truncate text-[12.5px] text-gris">{{ o.sous_titre_liste }}</span>{% endif %}</span>
+          <span class="rb-modifier-texte">Modifier</span>
+        </button></li>
+        {% endfor %}
+      </ul>
+      {% if ru.nb > 4 %}<button type="button" class="mt-1 text-[13px] text-gris underline underline-offset-4" data-rubrique-liste="{{ ru.cle }}">Voir les {{ ru.nb }}</button>{% endif %}
+      {% else %}
+      <p class="mt-1.5 text-[13.5px] text-gris">
+        {% if ru.cle == "projet" %}Un projet mené de bout en bout montre ce que vous savez faire.
+        {% elif ru.cle == "benevolat" %}Association, église, club : l'engagement compte pour les recruteurs.
+        {% elif ru.cle == "distinction" %}Prix, bourse, major de promotion : ne le gardez pas pour vous.
+        {% elif ru.cle == "publication" %}Rapport, article, présentation lors d'un atelier.
+        {% elif ru.cle == "centre_interet" %}Deux ou trois, précis : « basket-ball en club » plutôt que « sport ».
+        {% elif ru.cle == "reference" %}Une personne qui peut parler de votre travail.
+        {% endif %}
+      </p>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>

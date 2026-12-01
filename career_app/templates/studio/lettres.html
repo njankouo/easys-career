@@ -1,0 +1,157 @@
+{% extends 'admin.html' %}
+{% block titre %}Studio des mises en page de lettre{% endblock %}
+{% block titre_page %}Studio des lettres{% endblock %}
+
+{% block rubrique %}modeles{% endblock %}
+{% block fil_groupe %}Documents{% endblock %}
+
+{% block styles %}
+<style>
+  .st-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 18px; }
+  .st-btn { display: inline-flex; align-items: center; gap: 7px; border: 0; cursor: pointer; border-radius: 999px; padding: 10px 18px; font: 500 14.5px inherit; font-family: inherit; color: #fff; background: var(--a); text-decoration: none; }
+  .st-btn:hover { background: var(--a2); }
+  .st-btn.sec { background: #FFFDF9; color: #17262A; box-shadow: inset 0 0 0 1.5px #E6DFD3; }
+  .st-btn.pt { padding: 6px 12px; font-size: 13px; }
+  .st-btn.danger { background: #FBE7E4; color: #8E2E22; }
+  .st-filtres { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .st-filtre { border-radius: 999px; padding: 7px 14px; font-size: 13.5px; background: #FFFDF9; color: #4A5658; text-decoration: none; box-shadow: 0 1px 2px rgba(23,38,42,.05); }
+  .st-filtre[aria-current="true"] { background: var(--a); color: #fff; }
+  .st-grille { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+  .st-carte { background: #FFFDF9; border-radius: 22px; overflow: hidden; box-shadow: 0 1px 2px rgba(23,38,42,.04), 0 10px 30px -22px rgba(23,38,42,.25); display: flex; flex-direction: column; }
+  .st-vig { aspect-ratio: 210/297; max-height: 360px; background: #EFE8DC; display: block; overflow: hidden; }
+  .st-vig img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .st-vig .vide { display: grid; place-items: center; height: 100%; color: #8A9496; font-size: 13px; }
+  .st-corps { padding: 14px 16px; display: grid; gap: 4px; flex: 1; }
+  .st-badges { display: flex; flex-wrap: wrap; gap: 5px; }
+  .st-badge { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: #EFE8DC; color: #5B676A; }
+  .st-badge.publie { background: #E5F1EA; color: #2F7A55; }
+  .st-badge.retire { background: #FBE7E4; color: #8E2E22; }
+  .st-badge.modif { background: #FBF1E1; color: #8A6A3E; }
+  .st-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 14px; }
+  .st-aide { font-size: 13.5px; color: #6B7476; }
+  .st-vide { background: #FFFDF9; border-radius: 26px; padding: 34px; text-align: center; }
+  dialog.st-dialogue { border: 0; border-radius: 22px; padding: 24px; width: min(520px, 100% - 24px); }
+  dialog.st-dialogue::backdrop { background: rgba(23,38,42,.45); }
+  .st-champ { display: grid; gap: 6px; margin-top: 14px; }
+  .st-champ label { font-size: 14px; font-weight: 500; }
+  .st-champ input, .st-champ select { border: 1.5px solid #E6DFD3; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14.5px; }
+</style>
+{% endblock %}
+
+{% block main %}
+<div class="mx-auto max-w-[1300px] px-4 pb-10 sm:px-6">
+  {% csrf_token %}
+  <div class="st-tete">
+    <div>
+      <h1 class="font-titre text-[30px] font-semibold leading-tight tracking-tight">Studio des mises en page de lettre</h1>
+      <p class="st-aide">Concevez la mise en page d'une lettre, testez-la avec des lettres longues et courtes, publiez-la : chaque candidat la choisit dans son éditeur de lettre.</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <label class="st-btn sec" style="cursor:pointer">Importer un fichier<input type="file" accept="application/json,.json" id="st-fichier" hidden></label>
+      <button type="button" class="st-btn" id="st-nouveau">Nouvelle mise en page</button>
+    </div>
+  </div>
+
+  {% if base_restants %}
+  <div class="st-vide" style="text-align:left;margin-bottom:18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">
+    <div><p style="font-weight:600">{{ base_restants|length }} mise{{ base_restants|length|pluralize }} en page de départ à importer</p><p class="st-aide">{% for b in base_restants %}{{ b.nom }}{% if not forloop.last %} · {% endif %}{% endfor %} — prêtes à modifier.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="st-btn sec" data-importer-base="0">Importer en brouillon</button><button type="button" class="st-btn" data-importer-base="1">Importer et publier</button></div>
+  </div>
+  {% endif %}
+
+  <nav class="st-filtres" aria-label="Filtrer">
+    <a class="st-filtre" href="?" aria-current="{% if not filtre %}true{% else %}false{% endif %}">Tous ({{ total }})</a>
+    <a class="st-filtre" href="?statut=publie" aria-current="{% if filtre == 'publie' %}true{% else %}false{% endif %}">Publiés ({{ nb.publie }})</a>
+    <a class="st-filtre" href="?statut=brouillon" aria-current="{% if filtre == 'brouillon' %}true{% else %}false{% endif %}">Brouillons ({{ nb.brouillon }})</a>
+    <a class="st-filtre" href="?statut=retire" aria-current="{% if filtre == 'retire' %}true{% else %}false{% endif %}">Retirés ({{ nb.retire }})</a>
+  </nav>
+
+  {% if themes %}
+  <ul class="st-grille">
+    {% for t in themes %}
+    <li class="st-carte" data-id="{{ t.pk }}">
+      <a class="st-vig" href="{% url 'studio-lettre' t.pk %}">{% if t.vignette %}<img src="{{ t.vignette.url }}" alt="" loading="lazy">{% else %}<span class="vide">Vignette créée à la publication</span>{% endif %}</a>
+      <div class="st-corps">
+        <a href="{% url 'studio-lettre' t.pk %}" style="font-weight:600;text-decoration:none">{{ t.nom }}</a>
+        <p class="st-aide">{{ t.usage|default:"Toutes candidatures" }}</p>
+        <div class="st-badges">
+          <span class="st-badge {{ t.statut }}">{{ t.get_statut_display }}{% if t.version %} · v{{ t.version }}{% endif %}</span>
+          {% if t.a_des_modifications and t.version %}<span class="st-badge modif">Modifications non publiées</span>{% endif %}
+          {% if t.est_premium %}<span class="st-badge">Premium</span>{% endif %}
+          <span class="st-badge">{{ t.nb_lettres }} lettre{{ t.nb_lettres|pluralize }}</span>
+        </div>
+      </div>
+      <div class="st-actions">
+        <a class="st-btn pt" href="{% url 'studio-lettre' t.pk %}">Concevoir</a>
+        <button type="button" class="st-btn sec pt" data-action="dupliquer">Dupliquer</button>
+        <a class="st-btn sec pt" href="{% url 'studio-lettre-exporter' t.pk %}">Exporter</a>
+        {% if t.statut == "publie" %}<button type="button" class="st-btn sec pt" data-action="retirer">Retirer</button>{% elif t.statut == "retire" %}<button type="button" class="st-btn sec pt" data-action="remettre">Remettre en ligne</button>{% endif %}
+        {% if not t.nb_lettres %}<button type="button" class="st-btn danger pt" data-action="supprimer" data-nom="{{ t.nom }}">Supprimer</button>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="st-vide"><p style="font-weight:600">Aucune mise en page ici.</p><p class="st-aide">Créez-en une ou importez les mises en page de départ.</p></div>
+  {% endif %}
+
+  <dialog class="st-dialogue" id="st-dialogue">
+    <form method="post" action="{% url 'studio-lettre-nouveau' %}">
+      {% csrf_token %}
+      <h2 style="font-size:20px;font-weight:600">Nouvelle mise en page</h2>
+      <div class="st-champ"><label for="n-nom">Nom</label><input id="n-nom" name="nom" required maxlength="80" placeholder="Ex. : Moderne à colonne"></div>
+      <div class="st-champ"><label for="n-usage">Conseillé pour</label><input id="n-usage" name="usage" maxlength="150" placeholder="Ex. : candidatures en banque"></div>
+      <div class="st-champ"><label for="n-depart">Partir de</label>
+        <select id="n-depart" name="depart">
+          <optgroup label="Éditeur visuel (sans code)"><option value="visuel:lisere" selected>Liseré</option><option value="visuel:bandeau">Bandeau</option><option value="visuel:colonne">Colonne</option><option value="visuel:classique">Classique centré</option><option value="visuel:minimal">Minimal</option><option value="visuel:carte">Carte</option><option value="visuel:prestige">Prestige</option><option value="visuel:creatif">Créatif</option><option value="visuel:ats">Sobre concours</option></optgroup>
+          <optgroup label="Code HTML/CSS : une mise en page de départ"><option value="assortie">Sobre</option><option value="bandeau">Bandeau</option><option value="elegance">Élégance</option></optgroup>
+          {% if tous %}<optgroup label="Une mise en page existante">{% for t in tous %}<option value="theme:{{ t.pk }}">{{ t.nom }}</option>{% endfor %}</optgroup>{% endif %}
+        </select>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:20px"><button type="button" class="st-btn sec" data-fermer>Annuler</button><button class="st-btn" type="submit">Créer et concevoir</button></div>
+    </form>
+  </dialog>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  "use strict";
+  var jeton = document.querySelector("[name=csrfmiddlewaretoken]").value;
+  function dire(m, ko) { if (window.ecToast) window.ecToast(m, ko ? "erreur" : undefined); else alert(m); }
+  function post(u, corps) {
+    var o = { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": jeton, "Accept": "application/json" } };
+    if (corps instanceof FormData) o.body = corps; else { o.body = JSON.stringify(corps || {}); o.headers["Content-Type"] = "application/json"; }
+    return fetch(u, o).then(function (r) { return r.json(); });
+  }
+  var dlg = document.getElementById("st-dialogue");
+  document.getElementById("st-nouveau").addEventListener("click", function () { dlg.showModal(); });
+  {% if ouvrir_nouveau %}dlg.showModal();{% endif %}
+  dlg.addEventListener("click", function (e) { if (e.target === dlg || e.target.closest("[data-fermer]")) dlg.close(); });
+  var modele = "{% url 'studio-lettre-action' 0 'X' %}";
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-action]");
+    if (b) {
+      var a = b.dataset.action, id = b.closest("[data-id]").dataset.id;
+      if (a === "supprimer" && !confirm("Supprimer définitivement « " + b.dataset.nom + " » ?")) return;
+      if (a === "retirer" && !confirm("Retirer cette mise en page ? Les lettres concernées reviendront à la mise en page assortie au CV.")) return;
+      post(modele.replace("/0/", "/" + id + "/").replace("/X/", "/" + a + "/"), {}).then(function (j) {
+        if (!j.ok) return dire(j.erreur || "Action impossible.", true);
+        dire(j.message); if (j.url) location.href = j.url; else setTimeout(function () { location.reload(); }, 400);
+      });
+    }
+    var ib = e.target.closest("[data-importer-base]");
+    if (ib) {
+      var fd = new FormData(); fd.append("base", "1"); if (ib.dataset.importerBase === "1") fd.append("publier", "1");
+      ib.disabled = true; ib.textContent = "Import en cours…";
+      post("{% url 'studio-lettre-importer' %}", fd).then(function (j) { dire(j.message || j.erreur, !j.ok); location.reload(); });
+    }
+  });
+  document.getElementById("st-fichier").addEventListener("change", function () {
+    var fd = new FormData(); fd.append("fichier", this.files[0]);
+    post("{% url 'studio-lettre-importer' %}", fd).then(function (j) { if (!j.ok) return dire(j.erreur, true); location.href = j.url; });
+  });
+})();
+</script>
+{% endblock %}

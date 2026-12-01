@@ -1,0 +1,7 @@
+<dl class="faits">
+  {% if faits.lieu %}<div><dt>{% if en %}Location{% else %}Localisation{% endif %}</dt><dd>{{ faits.lieu }}{% if faits.mobilite %} · {{ t.mobile|lower }}{% endif %}</dd></div>{% endif %}
+  {% if faits.annees %}<div><dt>{% if en %}Experience{% else %}Expérience{% endif %}</dt><dd>{{ faits.annees }} {% if en %}years{% else %}ans{% endif %}{% if faits.organisations > 1 %} · {{ faits.organisations }} {{ t.orgs }}{% endif %}</dd></div>{% endif %}
+  {% if faits.langues %}<div><dt>{% if en %}Languages{% else %}Langues{% endif %}</dt><dd>{% for nom_l, niv in faits.langues %}{{ nom_l }}{% if niv %} <span class="doux">({{ niv }})</span>{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</dd></div>{% endif %}
+  {% if options_pf.disponibilite and t.disponible %}<div><dt>{% if en %}Availability{% else %}Disponibilité{% endif %}</dt><dd class="dispo">{{ t.disponible }}</dd></div>{% endif %}
+  {% if faits.permis %}<div><dt>{{ t.permis }}</dt><dd>{{ faits.permis }}</dd></div>{% endif %}
+</dl>
